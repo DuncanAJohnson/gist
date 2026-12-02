@@ -9,13 +9,18 @@
  *      PARAMS (angle/rise/run/slopeLength, highSide, colors); this pass
  *      delegates to makeRamp to synthesize sprite + collider and derive
  *      y/width/height/svg (grounded, static). Mirrors the container pass.
+ *   1b. BENCH pass (R6, BN-A 2026-09-15) — objects carrying a `bench` field
+ *      author a flat lane / table / ledge (`y` = TOP-SURFACE height, `from`/
+ *      `to` span, default = the whole scene); delegates to makeBench. Same
+ *      slot as ramps: both are synthesized STATIC surfaces that riders and
+ *      containers may reference.
  *   2. CONTAINER pass — the existing expandContainerObjects, unchanged
  *      (also the completeness gate that drops width/height/svg-less
  *      objects). Runs after ramps so freshly-expanded ramps read complete.
- *   3. SEAT pass — objects carrying `seatOn: "<rampId>"` get y and angle
- *      DERIVED from their authored x: flush contact on the named ramp's
- *      surface. Runs last so any complete object — including an expanded
- *      container (wagon-on-ramp) — can ride.
+ *   3. SEAT pass — objects carrying `seatOn` get y (and, on a ramp, angle)
+ *      DERIVED from their authored x: flush contact on the named surface —
+ *      `"ground"`, a ramp id, or a bench id. Runs last so any complete
+ *      object — including an expanded container (wagon-on-ramp) — can ride.
  *
  * `seatOn` is a START-POSE / EDIT-TIME relation, never a runtime constraint
  * (ratified 2026-08-05): at t > 0 the rider is free and departure from the
@@ -42,12 +47,15 @@
 import type { ObjectConfig, ExpandedObjectConfig, ControlConfig } from '../schemas/simulation';
 import { expandContainerObjects, type ExpansionEnv } from './containerExpansion';
 import { makeRamp, type Ramp } from './ramp';
+import { makeBench, type Bench } from './bench';
 import { isPolarVector } from './unitConversion';
 import { reportDiagnostic } from './diagnosticsBus';
 
 export interface ObjectExpansionEnv extends ExpansionEnv {
   /** Authored-angle → radians multiplier (angleUnitToRadians(env.angleUnit)). */
   angleScale: number;
+  /** Scene width in configured units — a `bench` with no from/to spans it. */
+  sceneWidth: number;
   /** environment.airResistance?.enabled — read by the chapter-split check
    *  below (drag is a force; forceless acceleration alongside it is the
    *  mixed-chapter case). */
@@ -145,6 +153,126 @@ function expandRampObjects(objects: ObjectConfig[], angleScale: number): {
 }
 
 /**
+ * Authoring shape of the `bench` field (R6 BN1–BN5). PRE-SCHEMA TYPING SITE
+ * (the SO-A `AuthorableExtras` precedent): local JSON sims carry the field
+ * through `asLocalSimConfig`'s cast with the schema and prompt untouched, and
+ * this type is RETIRED at BN-C when `bench` joins ObjectConfigSchema.
+ */
+export interface BenchAuthoring {
+  /** Height of the TOP SURFACE above the ground, configured units. */
+  y: number;
+  /** Left end, configured units. Omit for the scene's left edge. */
+  from?: number;
+  /** Right end, configured units. Omit for the scene's right edge. */
+  to?: number;
+  /** Slab thickness. Omit for the diorama default (1.5% of scene width). */
+  thickness?: number;
+  fill?: string;
+  stroke?: string;
+}
+type BenchAuthorable = ObjectConfig & { bench?: BenchAuthoring };
+
+/** Per-bench-id cache, same contract as rampCache. */
+const benchCache = new Map<string, { sig: string; result: Bench }>();
+
+/** Exposed for tests/harnesses only. */
+export function clearBenchExpansionCache(): void {
+  benchCache.clear();
+}
+
+function expandBenchObjects(objects: ObjectConfig[], sceneWidth: number): {
+  objects: ObjectConfig[];
+  benches: Map<string, Bench>;
+} {
+  const benches = new Map<string, Bench>();
+  const out: ObjectConfig[] = [];
+
+  for (const obj of objects as BenchAuthorable[]) {
+    const b = obj.bench;
+    if (!b) {
+      out.push(obj);
+      continue;
+    }
+
+    // Authoring checks outside the cache — ramp-pass precedent. Both x AND y
+    // are derived here (x from the span, y from the surface height), so an
+    // authored value of either is ignored, not just y.
+    if (
+      obj.width !== undefined || obj.height !== undefined || obj.svg !== undefined ||
+      (obj.x !== undefined && obj.x !== 0) || (obj.y !== undefined && obj.y !== 0)
+    ) {
+      reportDiagnostic(
+        `bench-derived-wins:${obj.id}`,
+        `expandBenchObjects: bench "${obj.id}" also authors width/height/svg/x/y — ` +
+          `derived values win (x and y come from bench.from/to and bench.y); the ` +
+          `authored ones are ignored.`,
+      );
+    }
+    if (obj.isStatic === false) {
+      reportDiagnostic(
+        `bench-not-static:${obj.id}`,
+        `expandBenchObjects: bench "${obj.id}" authors isStatic:false — benches are ` +
+          `static environment geometry; forced static.`,
+      );
+    }
+    if (b.y <= 0) {
+      // Not an error: a bench at y = 0 IS the ground, so say so rather than
+      // synthesize an invisible slab under the floor.
+      reportDiagnostic(
+        `bench-at-ground:${obj.id}`,
+        `expandBenchObjects: bench "${obj.id}" has bench.y = ${b.y} — its top surface ` +
+          `is at or below the ground, so it adds nothing over the floor. Raise ` +
+          `bench.y, or seat riders with seatOn: "ground" instead.`,
+      );
+    }
+
+    const sig = JSON.stringify([
+      obj.id, b.y, b.from, b.to, b.thickness, b.fill, b.stroke,
+      obj.friction, obj.restitution, sceneWidth,
+    ]);
+    const cached = benchCache.get(obj.id);
+    let result: Bench;
+    if (cached && cached.sig === sig) {
+      result = cached.result;
+    } else {
+      try {
+        result = makeBench({
+          id: obj.id,
+          sceneWidth,
+          friction: obj.friction,
+          restitution: obj.restitution,
+          ...b,
+        });
+      } catch (err) {
+        reportDiagnostic(
+          `bench-synthesize-failed:${obj.id}`,
+          `expandBenchObjects: bench "${obj.id}" failed to synthesize — dropped ` +
+            `(${String(err)}).`,
+          err,
+        );
+        continue;
+      }
+      benchCache.set(obj.id, { sig, result });
+    }
+    benches.set(obj.id, result);
+
+    out.push({
+      ...obj,
+      x: result.object.x,
+      y: result.object.y,
+      width: result.object.width,
+      height: result.object.height,
+      svg: result.object.svg,
+      friction: result.object.friction,
+      restitution: result.object.restitution,
+      isStatic: true,
+    });
+  }
+
+  return { objects: out, benches };
+}
+
+/**
  * Flush pose on `ramp`'s surface for a rider whose CENTER x is `x` (Bill's
  * drag contract: x stays where you put it, y snaps). The contact point P is
  * found by backing the half-height normal offset out of x, clamping P onto
@@ -220,15 +348,43 @@ const GROUND_LEVEL = 0;
  * imperceptibly on the first step. Compare the bug this replaces: an LLM
  * writing `y: 0` buried the same sled 0.17 m THROUGH the floor.
  */
+function restingHalfExtent(width: number, height: number, angleRad: number): number {
+  return (Math.abs(width * Math.sin(angleRad)) + Math.abs(height * Math.cos(angleRad))) / 2;
+}
+
 function groundSeatY(width: number, height: number, angleRad: number): number {
-  const halfExtent =
-    (Math.abs(width * Math.sin(angleRad)) + Math.abs(height * Math.cos(angleRad))) / 2;
-  return GROUND_LEVEL + halfExtent;
+  return GROUND_LEVEL + restingHalfExtent(width, height, angleRad);
+}
+
+/**
+ * Max-rule friction masking on a declared seatOn contact (Bill, 2026-08-06
+ * remix drive): the engines combine contact friction as max-of-the-pair, so a
+ * rider whose µ is BELOW its surface's µ is silently governed by the surface —
+ * and any friction slider bound to the rider is dead across [0, surface µ).
+ * The seatOn pair is the declared contact, so this is live config-state truth
+ * (the bus's semantic). Deliberately a DIAGNOSTIC, not a prompt change: how
+ * GIST represents pair friction to users and the LLM is a held design
+ * question (see the ramps note, Open questions). Shared by the ramp and bench
+ * seats.
+ */
+function reportSeatFrictionMasking(obj: ExpandedObjectConfig, surfaceMu: number): void {
+  const riderMu = obj.friction ?? 0;
+  if (riderMu >= surfaceMu) return;
+  reportDiagnostic(
+    `seat-friction-masked:${obj.id}`,
+    `seatRiders: "${obj.id}" has friction ${riderMu}, but its seatOn surface ` +
+      `"${obj.seatOn}" has ${surfaceMu} (delta ${Math.round((riderMu - surfaceMu) * 1e4) / 1e4}). ` +
+      `Engines take the MAX of the pair, so the contact runs at µ = ${surfaceMu} — ` +
+      `the rider's own friction, and any friction slider bound to it, do nothing ` +
+      `below ${surfaceMu}. For a slider-governed contact, author the surface at 0 ` +
+      `and put µ on the rider.`,
+  );
 }
 
 function seatRiders(
   objects: ExpandedObjectConfig[],
   ramps: Map<string, Ramp>,
+  benches: Map<string, Bench>,
   angleScale: number,
   hasBottomWall: boolean,
 ): ExpandedObjectConfig[] {
@@ -253,12 +409,13 @@ function seatRiders(
     // in the vocabulary it already reaches for, instead of adding a rule that
     // has to out-argue an idiom the schema itself taught.
     if (obj.seatOn === GROUND_SEAT_TARGET) {
-      if (ramps.has(GROUND_SEAT_TARGET)) {
+      if (ramps.has(GROUND_SEAT_TARGET) || benches.has(GROUND_SEAT_TARGET)) {
         reportDiagnostic(
           `seat-ground-shadowed:${obj.id}`,
           `seatRiders: "${obj.id}" seats on "ground", which is RESERVED for the flat ` +
-            `ground — but this sim also has a ramp object with id "ground", which is ` +
-            `therefore unreachable as a seatOn target. Rename that ramp.`,
+            `ground — but this sim also has a ${ramps.has(GROUND_SEAT_TARGET) ? 'ramp' : 'bench'} ` +
+            `object with id "ground", which is therefore unreachable as a seatOn ` +
+            `target. Rename that object.`,
         );
       }
       if (!hasBottomWall) {
@@ -278,46 +435,74 @@ function seatRiders(
       continue;
     }
 
+    // BENCH SEATING (R6 BN6, 2026-09-15). A bench is a flat synthesized
+    // surface, so this is ground seating lifted to the bench's top face:
+    // y derived by bounding-box extent (angle honoured in the extent, never
+    // set — the ground precedent), x authored and clamped into the span
+    // (SO4 — the CENTER clamps to the edge, so a rider can start right at a
+    // table's lip and still be on it), no velocity seeding (nothing to aim
+    // along on a flat surface — authored velocity stays world-frame).
+    const bench = benches.get(obj.seatOn);
+    if (bench) {
+      reportSeatFrictionMasking(obj, bench.object.friction);
+      const angleRad = (obj.angle ?? 0) * angleScale;
+      const half = restingHalfExtent(obj.width, obj.height, angleRad);
+      const { from, to, surfaceY } = bench.dims;
+      let x = obj.x;
+      if (x < from) x = from;
+      else if (x > to) x = to;
+      if (x !== obj.x) {
+        reportDiagnostic(
+          `seat-off-span:${obj.id}`,
+          `seatRiders: "${obj.id}" at x=${obj.x} is past the "${obj.seatOn}" bench span ` +
+            `[${from}, ${to}] — seated at the nearest edge (x=${x}). Remove seatOn to ` +
+            `place it freely.`,
+        );
+      }
+      // Lane clearance: a rider taller than the gap to the bench above it (over
+      // this x) starts embedded in that slab — live config-state truth, and the
+      // stacked-lanes idiom makes it the common mistake, so name it.
+      for (const [otherId, other] of benches) {
+        if (otherId === obj.seatOn) continue;
+        const od = other.dims;
+        if (x < od.from || x > od.to) continue;
+        const slabBottom = od.surfaceY - od.thickness;
+        if (slabBottom <= surfaceY) continue;
+        const gap = slabBottom - surfaceY;
+        if (gap < 2 * half) {
+          reportDiagnostic(
+            `bench-lane-clearance:${obj.id}`,
+            `seatRiders: "${obj.id}" (extent ${Math.round(2 * half * 1e4) / 1e4}) is seated on ` +
+              `"${obj.seatOn}" but bench "${otherId}" hangs only ${Math.round(gap * 1e4) / 1e4} ` +
+              `above that surface at x=${x} — the rider starts inside the upper slab. ` +
+              `Raise "${otherId}" (bench.y) or shorten the rider.`,
+          );
+        }
+      }
+      out.push({ ...obj, x, y: surfaceY + half });
+      continue;
+    }
+
     const target = ramps.get(obj.seatOn);
     if (!target) {
       if (typeof obj.y === 'number') {
         reportDiagnostic(
           `seat-target-missing:${obj.id}`,
-          `seatRiders: "${obj.id}" seats on "${obj.seatOn}", which is not a ramp-field ` +
-            `object in this sim — left un-seated at its authored y.`,
+          `seatRiders: "${obj.id}" seats on "${obj.seatOn}", which is not a ramp or ` +
+            `bench object in this sim — left un-seated at its authored y.`,
         );
         out.push(obj);
       } else {
         reportDiagnostic(
           `seat-target-missing:${obj.id}`,
-          `seatRiders: "${obj.id}" seats on "${obj.seatOn}", which is not a ramp-field ` +
-            `object in this sim — dropped (no authored y to fall back to).`,
+          `seatRiders: "${obj.id}" seats on "${obj.seatOn}", which is not a ramp or ` +
+            `bench object in this sim — dropped (no authored y to fall back to).`,
         );
       }
       continue;
     }
 
-    // Max-rule friction masking (Bill, 2026-08-06 remix drive): the engines
-    // combine contact friction as max-of-the-pair, so a rider whose µ is
-    // BELOW its surface's µ is silently governed by the surface — and any
-    // friction slider bound to the rider is dead across [0, surface µ). The
-    // seatOn pair is the declared contact, so this is live config-state
-    // truth (the bus's semantic). Deliberately a DIAGNOSTIC, not a prompt
-    // change: how GIST represents pair friction to users and the LLM is a
-    // held design question (see the ramps note, Open questions).
-    const riderMu = obj.friction ?? 0;
-    const surfaceMu = target.object.friction;
-    if (riderMu < surfaceMu) {
-      reportDiagnostic(
-        `seat-friction-masked:${obj.id}`,
-        `seatRiders: "${obj.id}" has friction ${riderMu}, but its seatOn surface ` +
-          `"${obj.seatOn}" has ${surfaceMu} (delta ${Math.round((riderMu - surfaceMu) * 1e4) / 1e4}). ` +
-          `Engines take the MAX of the pair, so the contact runs at µ = ${surfaceMu} — ` +
-          `the rider's own friction, and any friction slider bound to it, do nothing ` +
-          `below ${surfaceMu}. For a slider-governed contact, author the surface at 0 ` +
-          `and put µ on the rider.`,
-      );
-    }
+    reportSeatFrictionMasking(obj, target.object.friction);
 
     const pose = seatAtX(target, obj.x, obj.height);
     if (pose.clamped) {
@@ -420,6 +605,45 @@ export function applyEditCommitToObject(
   obj: ObjectConfig,
   partial: { x: number; y: number; width: number; height: number },
 ): ObjectConfig {
+  const bench = (obj as BenchAuthorable).bench;
+  if (bench) {
+    // Bench (R6): the committed box IS the slab, so a resize rewrites the
+    // span and thickness and re-derives the surface height from the box top;
+    // a move translates the span and the surface height. A full-width bench
+    // (no from/to) that is MOVED materializes explicit from/to — the drag
+    // said "this span, here", and a scene-spanning slab has nowhere to go.
+    const cached = benchCache.get(obj.id)?.result;
+    const eps = 1e-6;
+    const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+    const resized =
+      !cached ||
+      Math.abs(partial.width - cached.dims.length) > eps ||
+      Math.abs(partial.height - cached.dims.thickness) > eps;
+    if (!resized) {
+      const dx = partial.x - cached.dims.centerX;
+      const dy = partial.y - cached.dims.centerY;
+      return {
+        ...obj,
+        bench: {
+          ...bench,
+          y: r4(bench.y + dy),
+          from: r4(cached.dims.from + dx),
+          to: r4(cached.dims.to + dx),
+        },
+      } as ObjectConfig;
+    }
+    return {
+      ...obj,
+      bench: {
+        ...bench,
+        y: r4(partial.y + partial.height / 2),
+        thickness: r4(partial.height),
+        from: r4(partial.x - partial.width / 2),
+        to: r4(partial.x + partial.width / 2),
+      },
+    } as ObjectConfig;
+  }
+
   if (!obj.ramp) return { ...obj, ...partial };
 
   const cached = rampCache.get(obj.id)?.result;
@@ -684,8 +908,11 @@ export function expandObjects(
   env: ObjectExpansionEnv,
 ): ExpandedObjectConfig[] {
   const ramped = expandRampObjects(objects, env.angleScale);
-  const complete = expandContainerObjects(ramped.objects, env);
-  const seated = seatRiders(complete, ramped.ramps, env.angleScale, env.hasBottomWall);
+  const benched = expandBenchObjects(ramped.objects, env.sceneWidth);
+  const complete = expandContainerObjects(benched.objects, env);
+  const seated = seatRiders(
+    complete, ramped.ramps, benched.benches, env.angleScale, env.hasBottomWall,
+  );
   // Runs last, on settled ids, and mutates nothing — a pure authoring check.
   checkChapterSplit(seated, env.airResistanceEnabled);
   return seated;

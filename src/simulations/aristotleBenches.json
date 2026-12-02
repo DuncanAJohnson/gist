@@ -1,0 +1,150 @@
+{
+  "title": "Was Aristotle Right? — Three Benches, Three Surfaces (B23)",
+  "description": "Three identical carts start at the same speed on three parallel lab benches: frictionless (bottom), very low friction (middle), medium friction (top). Aristotle claimed a constant force is needed to keep a body moving; Newton's first law says a body keeps its velocity unless a net force acts. Watch the three carts: the frictionless one never slows, the medium-friction one stops. Then use each cart's push slider — find the push that holds the medium-friction cart at a CONSTANT speed (F_push = F_friction, net zero: Aristotle's observation explained), and see that the same push on the frictionless bench makes its cart ACCELERATE (Newton's). The lane-stack pattern — several experiments at once, different y, same x, gravity on — is what the `bench` element exists for (ramps note R6).",
+  "environment": {
+    "walls": ["bottom"],
+    "gravity": 9.8,
+    "unit": "m",
+    "pixelsPerUnit": 20,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "bench_medium",
+      "x": 0,
+      "y": 0,
+      "friction": 0.5,
+      "bench": { "y": 24 }
+    },
+    {
+      "id": "bench_low",
+      "x": 0,
+      "y": 0,
+      "friction": 0.02,
+      "bench": { "y": 15 }
+    },
+    {
+      "id": "bench_frictionless",
+      "x": 0,
+      "y": 0,
+      "friction": 0,
+      "bench": { "y": 6 }
+    },
+    {
+      "id": "cart_medium",
+      "x": 3,
+      "y": 0,
+      "seatOn": "bench_medium",
+      "width": 1.6,
+      "height": 0.8,
+      "svg": "dynamics_cart",
+      "mass": 1,
+      "friction": 0.5,
+      "restitution": 0,
+      "velocity": { "x": 2, "y": 0 },
+      "appliedForce": { "x": 0, "y": 0 },
+      "showVectors": ["velocity", "force-applied", "force-friction", "force-net"]
+    },
+    {
+      "id": "cart_low",
+      "x": 3,
+      "y": 0,
+      "seatOn": "bench_low",
+      "width": 1.6,
+      "height": 0.8,
+      "svg": "dynamics_cart",
+      "mass": 1,
+      "friction": 0.02,
+      "restitution": 0,
+      "velocity": { "x": 2, "y": 0 },
+      "appliedForce": { "x": 0, "y": 0 },
+      "showVectors": ["velocity", "force-applied", "force-friction", "force-net"]
+    },
+    {
+      "id": "cart_frictionless",
+      "x": 3,
+      "y": 0,
+      "seatOn": "bench_frictionless",
+      "width": 1.6,
+      "height": 0.8,
+      "svg": "dynamics_cart",
+      "mass": 1,
+      "friction": 0,
+      "restitution": 0,
+      "velocity": { "x": 2, "y": 0 },
+      "appliedForce": { "x": 0, "y": 0 },
+      "showVectors": ["velocity", "force-applied", "force-friction", "force-net"]
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Push on the medium-friction cart (N)",
+      "targetObj": "cart_medium",
+      "property": "appliedForce.x",
+      "min": 0,
+      "max": 8,
+      "step": 0.1,
+      "defaultValue": 0
+    },
+    {
+      "type": "slider",
+      "label": "Push on the low-friction cart (N)",
+      "targetObj": "cart_low",
+      "property": "appliedForce.x",
+      "min": 0,
+      "max": 8,
+      "step": 0.1,
+      "defaultValue": 0
+    },
+    {
+      "type": "slider",
+      "label": "Push on the frictionless cart (N)",
+      "targetObj": "cart_frictionless",
+      "property": "appliedForce.x",
+      "min": 0,
+      "max": 8,
+      "step": 0.1,
+      "defaultValue": 0
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Medium friction (µ = 0.5)",
+      "values": [
+        { "label": "Velocity x", "targetObj": "cart_medium", "property": "velocity.x", "unit": "m/s" },
+        { "label": "Friction force", "targetObj": "cart_medium", "property": "force-friction.magnitude", "unit": "N" },
+        { "label": "Net force x", "targetObj": "cart_medium", "property": "force-net.x", "unit": "N" }
+      ]
+    },
+    {
+      "title": "Low friction (µ = 0.02)",
+      "values": [
+        { "label": "Velocity x", "targetObj": "cart_low", "property": "velocity.x", "unit": "m/s" },
+        { "label": "Friction force", "targetObj": "cart_low", "property": "force-friction.magnitude", "unit": "N" },
+        { "label": "Net force x", "targetObj": "cart_low", "property": "force-net.x", "unit": "N" }
+      ]
+    },
+    {
+      "title": "Frictionless (µ = 0)",
+      "values": [
+        { "label": "Velocity x", "targetObj": "cart_frictionless", "property": "velocity.x", "unit": "m/s" },
+        { "label": "Friction force", "targetObj": "cart_frictionless", "property": "force-friction.magnitude", "unit": "N" },
+        { "label": "Net force x", "targetObj": "cart_frictionless", "property": "force-net.x", "unit": "N" }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Velocity of each cart vs time — which one needs a push to keep going?",
+      "yAxisRange": { "min": -1, "max": 6 },
+      "yAxisLabel": "velocity x (m/s)",
+      "lines": [
+        { "label": "medium friction", "targetObj": "cart_medium", "property": "velocity.x", "color": "#e74c3c" },
+        { "label": "low friction", "targetObj": "cart_low", "property": "velocity.x", "color": "#f39c12" },
+        { "label": "frictionless", "targetObj": "cart_frictionless", "property": "velocity.x", "color": "#2ecc71" }
+      ]
+    }
+  ]
+}

@@ -20,6 +20,8 @@ import PolarAuthoredVelocitySimulation from './simulations/PolarAuthoredVelocity
 import CupCatchSimulation from './simulations/CupCatchSimulation'
 import BoxCatchSimulation from './simulations/BoxCatchSimulation'
 import WagonStopSimulation from './simulations/WagonStopSimulation'
+import AristotleBenchesSimulation from './simulations/AristotleBenchesSimulation'
+import MarbleOffTableSimulation from './simulations/MarbleOffTableSimulation'
 import DynamicSimulation from './pages/DynamicSimulation'
 import { CreateSimulationProvider } from './contexts/CreateSimulationContext'
 import { LanguageProvider } from './contexts/LanguageContext'
@@ -68,6 +70,8 @@ function AppContent() {
         <Route path="/simulation/cup-catch" element={<CupCatchSimulation />} />
         <Route path="/simulation/box-catch" element={<BoxCatchSimulation />} />
         <Route path="/simulation/wagon-stop" element={<WagonStopSimulation />} />
+        <Route path="/simulation/aristotle-benches" element={<AristotleBenchesSimulation />} />
+        <Route path="/simulation/marble-off-table" element={<MarbleOffTableSimulation />} />
         <Route path="/simulation/dynamic" element={<DynamicSimulation />} />
         <Route path="/simulation/:id" element={<DynamicSimulation />} />
         <Route

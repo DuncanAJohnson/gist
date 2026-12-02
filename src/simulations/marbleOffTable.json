@@ -1,0 +1,87 @@
+{
+  "title": "Marble Off the Table — Where Does It Land?",
+  "description": "A marble rolls along a frictionless 6 m-high table at a set speed, leaves the edge at x = 10 m, and falls under gravity. Predict where it lands, then slide the cup there. Horizontal speed stays constant after the edge (no force acts sideways); the drop takes t = √(2h/g), so range = v·t — with h measured from the table top to the cup rim, not the floor. The table is a `bench` (ramps note R6): `y` is the height of its TOP surface, `from`/`to` are its ends, and the marble is seated on it with `seatOn`. The cup is a synthesized `container`.",
+  "environment": {
+    "walls": ["left", "right", "bottom"],
+    "gravity": 9.8,
+    "unit": "m",
+    "pixelsPerUnit": 40,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "table",
+      "x": 0,
+      "y": 0,
+      "friction": 0,
+      "bench": { "y": 6, "from": 0, "to": 10, "thickness": 0.4 }
+    },
+    {
+      "id": "marble",
+      "x": 8,
+      "y": 0,
+      "seatOn": "table",
+      "width": 0.6,
+      "height": 0.6,
+      "svg": "marble",
+      "mass": 0.05,
+      "friction": 0,
+      "restitution": 0.1,
+      "velocity": { "x": 3, "y": 0 },
+      "showVectors": ["velocity", { "kind": "velocity", "components": true }]
+    },
+    {
+      "id": "cup",
+      "x": 12.9,
+      "y": 0,
+      "container": { "innerWidth": 1.4, "wallHeight": 1.0, "mode": "grounded" },
+      "friction": 0.5,
+      "restitution": 0.1
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Marble speed along the table (m/s)",
+      "targetObj": "marble",
+      "property": "velocity.x",
+      "min": 0.5,
+      "max": 6,
+      "step": 0.1,
+      "defaultValue": 3
+    },
+    {
+      "type": "slider",
+      "label": "Cup position x (m)",
+      "targetObj": "cup",
+      "property": "position.x",
+      "min": 10.5,
+      "max": 19,
+      "step": 0.1,
+      "defaultValue": 12.9
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Marble",
+      "values": [
+        { "label": "x", "targetObj": "marble", "property": "position.x", "unit": "m" },
+        { "label": "y", "targetObj": "marble", "property": "position.y", "unit": "m" },
+        { "label": "vₓ", "targetObj": "marble", "property": "velocity.x", "unit": "m/s" },
+        { "label": "v_y", "targetObj": "marble", "property": "velocity.y", "unit": "m/s" }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Marble velocity components — vₓ flat, v_y ramps only after the edge",
+      "yAxisRange": { "min": -12, "max": 7 },
+      "yAxisLabel": "velocity (m/s)",
+      "lines": [
+        { "label": "vₓ", "targetObj": "marble", "property": "velocity.x", "color": "#2ecc71" },
+        { "label": "v_y", "targetObj": "marble", "property": "velocity.y", "color": "#3498db" }
+      ]
+    }
+  ]
+}

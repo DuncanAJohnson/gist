@@ -399,6 +399,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       applyRampControlOverrides(dedupeObjectIds(objects), rampOverrides),
       {
         sceneMin: Math.min(SIMULATION_WIDTH, SIMULATION_HEIGHT) / configPixelsPerUnit,
+        sceneWidth: SIMULATION_WIDTH / configPixelsPerUnit,
         hasBottomWall: (environment.walls ?? []).includes('bottom'),
         angleScale,
         airResistanceEnabled: environment.airResistance?.enabled === true,

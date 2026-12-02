@@ -108,6 +108,8 @@ alongside `containerExpansion.ts`.
   sibling of `ramp` and the THIRD `seatOn` target (ground · ramp · bench).
   Decisions BN1–BN8 + phasing BN-A…BN-D in Findings 2026-09-15. Eval bench:
   **B23** (PROPOSED). Evidence: sims #1474–1486.
+  **BN-A BUILT + headless-verified 2026-09-15** (same session as scoping) —
+  see the Findings entry; pending the BN-B drive gate (Bill).
 
 ## Design rationale (v1 decisions)
 
@@ -854,3 +856,74 @@ projectile lab wants the edge to move, arguably more than the height).
 **CLAUDE.md:** invariant #1 currently reads *"`seatOn` takes a ramp id OR the
 reserved literal `"ground"`"* — that sentence changes when R6 SHIPS (ground ·
 ramp · bench), not at scoping.
+
+### Findings 2026-09-15 (later) — BN-A BUILT + headless-verified (seam pass, bench seat, edit back-feed, two exhibits); pending the BN-B drive
+
+**Built (SO-A playbook — local JSON sims only; schema + prompt untouched):**
+
+- `src/lib/bench.ts` — `makeBench`: full-viewBox rectangle sprite + 4-vertex
+  `type:"polygon"` collider, registered as `bench-<id>`. Params: `y` (TOP
+  SURFACE height — BN3 as confirmed), `from`/`to` (default 0 / `sceneWidth`),
+  `thickness` (default 1.5% of scene width — 0.54 at the Aristotle drive's
+  36 m scene, which is what Bill hand-authored), µ 0 / e 0 defaults, fill
+  `#c4915c` / stroke `#7c4a1e` (warm oak — distinct from the slate floor and
+  the stone ramp). Throws on `to ≤ from` / non-positive thickness (seam drops
+  + `bench-synthesize-failed`). `dims` carries surfaceY/from/to/length/
+  thickness/center for the seat and the edit back-feed.
+- `src/lib/objectExpansion.ts` — **pass 1b `expandBenchObjects`** in the
+  ramp slot (ramps → benches → containers → riders), per-id signature cache,
+  `BenchAuthoring` as the PRE-SCHEMA TYPING SITE (retired at BN-C, the
+  `AuthorableExtras` precedent). Diagnostics: `bench-derived-wins` (authored
+  width/height/svg or non-zero x/y — x is derived too, unlike ramps),
+  `bench-not-static` (forced static), `bench-at-ground` (bench.y ≤ 0 — "that
+  is the ground; use seatOn: 'ground'"), `bench-synthesize-failed`. **Seat
+  pass:** `seatOn: "<benchId>"` → y = surfaceY + resting half-extent (the
+  ground formula, angle honoured in extent, never set), x clamped into
+  [from, to] + `seat-off-span`, friction masking via the now-shared
+  `reportSeatFrictionMasking` (ramp + bench), NO velocity seeding, and the
+  new **`bench-lane-clearance`** diagnostic (rider extent > gap to a bench
+  above it over that x → "starts inside the upper slab"). Ground-shadow check
+  covers a bench named `ground`; the dangling-ref message now says "not a
+  ramp or bench object". `ObjectExpansionEnv.sceneWidth` added
+  (JsonSimulation passes `SIMULATION_WIDTH / configPixelsPerUnit`).
+- **Edit back-feed** (`applyEditCommitToObject`): move → translates
+  `from`/`to` and `bench.y` by the drag delta (a full-width bench that is
+  moved MATERIALIZES explicit from/to — the drag said "this span, here");
+  resize → the committed box IS the slab: from/to from the box ends,
+  thickness from its height, `y` from its top edge. Values rounded to 1e-4
+  (drag coordinates like 36.16155786697357 were the #1476 specimen).
+- **Exhibits:** `/simulation/aristotle-benches` (B23's scene: three
+  full-width benches y = 24 / 15 / 6, µ 0.5 / 0.02 / 0 authored on bench AND
+  cart — the pairing rule; three `dynamics_cart` riders at x = 3, v = 2 m/s,
+  per-cart `appliedForce.x` sliders 0–8 N, friction/applied/net arrows,
+  velocity graph) and `/simulation/marble-off-table` (bench `from: 0, to: 10,
+  y: 6`, marble seated at x = 8 with vₓ = 3, grounded `container` cup at
+  x = 12.9 with a `position.x` slider — the "predict where it lands" lab;
+  the composition bench + seat + container works with zero hand arithmetic).
+
+**Harness (out-of-repo, session scratchpad, `npx tsx` — 38 checks green):**
+expansion (full-width default, from/to, one-end default, thickness default,
+field preserved); all four authoring diagnostics; seat (y = surface + h/2,
+90° extent, clamp + off-span, dangling ref, ground shadow, masked /
+unmasked, lane clearance fires / silent when gap suffices / silent when the
+upper bench is elsewhere in x); container-on-bench ordering; edit back-feed
+(move, resize, full-width materialization); cache; both exhibits expand with
+zero diagnostics; **Planck end-to-end on the Aristotle config** — after 0.25 s
+the frictionless cart holds 2.0000 m/s, the µ = 0.5 cart decelerates at
+**4.900 m/s² (µg exact)**, no penetration (cart y 6.415 ≥ 6.38). A 7-check
+ramp regression (both ramp exhibits + masking) also green — the seat-pass
+refactor did not move the ramp path. Lint = the known 4-item react-refresh
+baseline; `vite build` passes; `tsc` clean apart from the da.ts baseline.
+
+**Not built (deliberately):** the `bench.y` slider (BN-D — after the seat
+lands, Bill's sequencing), the schema field / prompt / docs (BN-C), the
+teacher vocabulary surface (held in DesignPhilosophy follow-on #1).
+
+**NEXT — BN-B drive gate (Bill):** on `/simulation/aristotle-benches` drag a
+cart along its bench (x moves, y snaps), drag one past a bench's end (clamps
++ badge), drag a bench up/down (riders re-seat — the lane-stack feel), resize
+a bench's span; run it (frictionless cart never slows; push slider on the
+µ 0.5 cart finds the balanced-force constant speed). On
+`/simulation/marble-off-table` move the cup with its slider, change the
+marble speed, confirm the landing matches range = v·√(2h/g) with h to the
+cup rim. Then BN-C.

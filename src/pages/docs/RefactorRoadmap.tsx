@@ -184,7 +184,7 @@ flowchart LR
     RT4["R4 · rotated-basis components<br/>+ FBD normal/friction on incline<br/>(converges w/ FBD steps 3+5)"]
     RT5["R5 · track generator<br/>chains / hills / coasters<br/>energy-drift harness first"]
     RT6["object-to-object relative positioning<br/><b>SPUN OUT of this workstream 2026-08-14</b><br/>stacks / billiard rack / Galileo level drop /<br/>CM-aligned collision / 'N m apart'<br/>→ GIST_Physics_Wishlist.md §1 · candidate next dev task"]
-    RT7["R6 · bench (flat lane / table / ledge)<br/>third seatOn target · from/to span · µ 0<br/>slab-only, always static · then bench.y slider<br/>eval bench B23 (proposed)<br/><b>SCOPED 2026-09-15</b> · ahead of R4/R5 + wishlist §1"]
+    RT7["R6 · bench (flat lane / table / ledge)<br/>third seatOn target · from/to span · µ 0<br/>slab-only, always static · then bench.y slider<br/>eval bench B23 (proposed)<br/><b>SCOPED + BN-A BUILT 2026-09-15</b> · headless-verified;<br/>BN-B drive gate pending · ahead of R4/R5 + wishlist §1"]
     RT1 --> RT2 --> RT3 --> RT4
     RT2 --> RT5
     RT3 --> RT7
