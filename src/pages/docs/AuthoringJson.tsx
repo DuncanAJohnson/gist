@@ -491,6 +491,62 @@ function AuthoringJson() {
         <code>Notes_on_Ramps_and_Tracks_Refactor.md</code>.
       </p>
 
+      <h3><code>bench</code> — synthesized flat surfaces: lab benches, tables, lanes (R6, three places landed 2026-12-03)</h3>
+      <p>
+        The <strong>third seatable surface family</strong>, after the ground plane and the
+        ramp: a flat slab with a known top face, at an authored height, over a finite
+        span. When an object carries <code>bench</code>, the runtime synthesizes a static
+        slab sprite + a 4-vertex polygon collider — <strong>omit <code>svg</code>,{' '}
+        <code>width</code>, <code>height</code>; author <code>y: 0</code></strong> (derived),
+        and do not emit <code>isStatic</code> (benches are <em>always</em> static, which makes
+        the "start all three benches moving" failure class structurally impossible).{' '}
+        <code>environment.walls</code> must include <code>"bottom"</code>.
+      </p>
+      <p>
+        <strong><code>bench.y</code> is the TOP SURFACE height, not the slab's center or its
+        thickness.</strong> That is the number the physics uses — the fall height for a marble
+        leaving the edge, the lane height in a comparison — so the slab hangs below it and the
+        object's own center y is derived. Friction defaults to <strong>0</strong>, for the same
+        max-rule reason as ramps: static geometry carrying a default µ would silently
+        out-friction every slipperier rider.
+      </p>
+      <p>
+        <strong>Why a bench is safe where seating on an arbitrary sprite is not.</strong> A
+        synthesized bench has a top face that is <em>known at the expansion seam</em> — no
+        manifest lookup, no collider inset on the surface side, no chain of dependent poses.
+        That is exactly what object-to-object relative positioning (wishlist §1) cannot assume,
+        and it is why <code>bench</code> was sequenced ahead of it rather than waiting for it.
+      </p>
+      <FieldTable
+        rows={[
+          { name: 'y', type: 'number (required)', desc: <>Height of the <strong>top surface</strong> above the ground, in configured units. The slab hangs below; the rider's y derives from this.</> },
+          { name: 'from, to', type: 'number', desc: <>X endpoints of the span. Omit <em>both</em> for a full-scene bench (the "lanes across the screen" default); an edge a body rolls off needs an explicit <code>to</code> (or <code>from</code>).</> },
+          { name: 'thickness', type: 'number', desc: 'Slab thickness. Default 1.5% of the scene width. Cosmetic — the surface stays at y.' },
+          { name: 'fill, stroke', type: 'string (CSS color)', desc: 'Optional slab colors.' },
+        ]}
+      />
+      <p>
+        A rider declares <code>seatOn: "&lt;benchId&gt;"</code> and authors only <code>x</code>:
+        y derives as a flush pose on the surface, <strong>no angle is set</strong> (the surface is
+        flat, so an authored tilt is the author's business, honoured in the extent), and an x past
+        either end is <strong>clamped onto the span</strong> — so a rider can start right at a
+        table's lip and still be on it. The seam also warns when a rider is taller than the gap to
+        the bench above it, which is the common mistake in the stacked-lane idiom.
+      </p>
+      <p>
+        <strong>The multi-lane idiom is the point.</strong> Several benches at different{' '}
+        <code>bench.y</code>, each with its own rider, run one experiment under several conditions
+        at once — three carts at µ = 0 / 0.02 / 0.5, or turtle-vs-hare with one rider on constant
+        acceleration and the other on constant velocity. It replaces the old workaround of turning
+        gravity off to fake a top-down view: gravity stays on and the riders rest on real surfaces.
+      </p>
+      <p>
+        Living exhibits: <code>/simulation/aristotle-benches</code> (three µ lanes, eval bench B23)
+        and <code>/simulation/marble-off-table</code> (projectile off an edge, range = v·√(2h/g)
+        with h measured to the cup rim). Canonical doc:{' '}
+        <code>Notes_on_Ramps_and_Tracks_Refactor.md</code> (BN1–BN8).
+      </p>
+
       <h3><code>showVectors</code> — arrows on a body</h3>
       <p>
         An array where each entry is either a <strong>kind string</strong> for default styling, or a{' '}

@@ -153,24 +153,13 @@ function expandRampObjects(objects: ObjectConfig[], angleScale: number): {
 }
 
 /**
- * Authoring shape of the `bench` field (R6 BN1–BN5). PRE-SCHEMA TYPING SITE
- * (the SO-A `AuthorableExtras` precedent): local JSON sims carry the field
- * through `asLocalSimConfig`'s cast with the schema and prompt untouched, and
- * this type is RETIRED at BN-C when `bench` joins ObjectConfigSchema.
+ * RETIRED 2026-12-03 (BN-C): `bench` is now a real field on ObjectConfigSchema,
+ * so the local `BenchAuthoring` interface and the `BenchAuthorable` cast that
+ * carried it pre-schema (the SO-A `AuthorableExtras` precedent) are gone —
+ * `obj.bench` types straight off ObjectConfig. `BenchConfig` is re-exported
+ * here for the factory and harness call sites that imported the old name.
  */
-export interface BenchAuthoring {
-  /** Height of the TOP SURFACE above the ground, configured units. */
-  y: number;
-  /** Left end, configured units. Omit for the scene's left edge. */
-  from?: number;
-  /** Right end, configured units. Omit for the scene's right edge. */
-  to?: number;
-  /** Slab thickness. Omit for the diorama default (1.5% of scene width). */
-  thickness?: number;
-  fill?: string;
-  stroke?: string;
-}
-type BenchAuthorable = ObjectConfig & { bench?: BenchAuthoring };
+export type { BenchConfig } from '../schemas/simulation';
 
 /** Per-bench-id cache, same contract as rampCache. */
 const benchCache = new Map<string, { sig: string; result: Bench }>();
@@ -187,7 +176,7 @@ function expandBenchObjects(objects: ObjectConfig[], sceneWidth: number): {
   const benches = new Map<string, Bench>();
   const out: ObjectConfig[] = [];
 
-  for (const obj of objects as BenchAuthorable[]) {
+  for (const obj of objects) {
     const b = obj.bench;
     if (!b) {
       out.push(obj);
@@ -605,7 +594,7 @@ export function applyEditCommitToObject(
   obj: ObjectConfig,
   partial: { x: number; y: number; width: number; height: number },
 ): ObjectConfig {
-  const bench = (obj as BenchAuthorable).bench;
+  const bench = obj.bench;
   if (bench) {
     // Bench (R6): the committed box IS the slab, so a resize rewrites the
     // span and thickness and re-derives the surface height from the box top;

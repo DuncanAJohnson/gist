@@ -483,6 +483,49 @@ rule + dup-id resolution:
 [Notes_on_Concave_Colliders_Refactor.md](Notes_on_Concave_Colliders_Refactor.md)
 → Findings 2026-07-20.
 
+### 🔵 Bus messages as a FUTURE USER-FACING surface — raised + deferred 2026-12-03 (Bill)
+The bus is dev-gated today (debug panel only, `?simdebug=1` era affordance), and
+that is the right default. But the BN-B bench drive surfaced a message whose
+content is not a developer diagnostic at all — it is **instruction to whoever is
+holding the mouse**:
+
+> `seatRiders: "cart_rough" at x=-0.81 is past the "lane_rough" bench span`
+> `[0, 40] — seated at the nearest edge (x=0). Remove seatOn to place it freely.`
+
+Bill's framing: *"Some of our debug messages will turn into information we may
+want to share with the user. E.g. 'turn off seatOn to drag freely.'"* The
+observation generalizes — the producers now split into two kinds:
+
+- **Developer diagnostics** — CC2 over-cap warns, `bench-synthesize-failed`,
+  the dup-id rename backstop. These report that the SYSTEM is in a state its
+  author did not intend; a teacher can do nothing with them.
+- **Authoring guidance** — `seat-off-span`, `bench-lane-clearance`,
+  `seat-ground-no-bottom`, `seat-friction-masked`. These report that the
+  CONFIG says something its author probably did not mean, and each already ends
+  in an actionable imperative aimed at a human editing a sim.
+
+The second kind is the **teacher** audience (audience #4 in the design-philosophy
+audience model) arriving by a route nobody planned for it: the register at
+`/docs/design-philosophy` → Known follow-ons #1 (`/about`) was scoped to answer
+*"can GIST do X?"*, while these messages answer *"why did my sim do that?"* —
+the same audience, a different question, and the text is already written. That
+makes the bus a candidate **second surface** for follow-on #1 rather than a
+separate build, and it is the only teacher-facing text in the app today that was
+authored without the register's *state the primitives, not the verdicts* rule
+applied to it.
+
+**Deferred, not scoped.** Prerequisites a graduation would have to settle:
+per-producer audience tagging at `reportDiagnostic()` (the split above is not
+currently expressed anywhere in code); wording passes, since dev text names
+fields and ids (`seatRiders:`, `x=-0.8118106696826917`) that mean nothing to a
+teacher; and the ratified LIVE-config-state semantic would need to survive the
+move — a user-facing panel that clears on every re-expansion is correct but
+unfamiliar. Related deferral in the same drive: whether a drag past a bench end
+should persist the CLAMPED x (clearing the badge) or keep the raw x (keeping it
+lit) — held pending exactly this question
+([Notes_on_Ramps_and_Tracks_Refactor.md](Notes_on_Ramps_and_Tracks_Refactor.md)
+→ Findings 2026-12-03).
+
 ### 🔴 No automated test for setter idempotency / cross-engine parity
 The Rapier mass-setter bug was caught by hand. A small test harness that pumps each public `PhysicsBody` setter twice with the same value and diffs the resulting state across both engines would catch a whole class of regressions. Same for "after restore, every setter returns to a documented baseline."
 

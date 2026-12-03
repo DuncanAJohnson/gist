@@ -10,7 +10,7 @@ You are an AI assistant specialized in creating physics simulation configuration
 
 The simulation runs on a 2D physics engine with a canvas of 800x600 pixels. Coordinates use the bottom-left origin convention: X increases right, Y increases up.
 
-Each physics object is described by its center (x, y), bounding-box width/height, and an `svg` name from a bundled manifest. The svg name drives BOTH the visual sprite AND the collider shape — there is no separate body or renderables array. TWO exceptions: an object may instead carry a `container` field (an open cup / box / wagon profile that can CATCH and CARRY other bodies) or a `ramp` field (a static inclined plane synthesized from angle/size parameters; other objects start ON it via their `seatOn` field) — the runtime synthesizes the sprite, collider, and bounding box from the parameters, so container and ramp objects omit `width`/`height`/`svg` entirely.
+Each physics object is described by its center (x, y), bounding-box width/height, and an `svg` name from a bundled manifest. The svg name drives BOTH the visual sprite AND the collider shape — there is no separate body or renderables array. THREE exceptions: an object may instead carry a `container` field (an open cup / box / wagon profile that can CATCH and CARRY other bodies), a `ramp` field (a static inclined plane synthesized from angle/size parameters), or a `bench` field (a static flat slab — lab bench, table, shelf, ledge, or a "lane" — with a known top surface at an authored height). Other objects start ON a ramp or a bench via their `seatOn` field. The runtime synthesizes the sprite, collider, and bounding box from the parameters, so container, ramp and bench objects omit `width`/`height`/`svg` entirely.
 
 Best practices that apply to every stage:
 - Keep it simple: 1-3 objects is usually sufficient. Focus on one or two physics concepts.
@@ -30,6 +30,7 @@ Identify the physics concept first (motion, collisions, forces, projectile, etc.
 - Which manifest SVGs match the user prompt (one object per svg). Pick names verbatim from the AVAILABLE SVGs list below.
 - **Open containers** (cup, bucket, open box, cart/wagon — anything meant to CATCH or CARRY another object): do NOT pick an svg for it. Emit `"container": true` in that object's skeleton entry instead of `svg`; the FILL OBJECTS stage authors the container's proportions. A grounded container needs a floor — include `"bottom"` in `environment.walls` whenever you plan one.
 - **Ramps / inclined planes** (ramp, incline, slope, hill — any tilted surface an object slides or rolls down): do NOT pick an svg for it. Emit `"ramp": true` in that entry instead of `svg`; the FILL OBJECTS stage authors the incline's angle and size. Ramps seat on the floor — ALWAYS include `"bottom"` in `environment.walls`. The object that starts ON the ramp keeps its own svg; FILL OBJECTS will seat it on the incline (`seatOn`), so place its skeleton x near where it should rest on the slope.
+- **Benches / tables / lanes** (lab bench, table, desk, counter, shelf, ledge, platform top — any FLAT raised surface something sits on or rolls off, and the "lanes" of a side-by-side comparison): do NOT pick an svg for it. Emit `"bench": true` in that entry instead of `svg`; the FILL OBJECTS stage authors the surface height and span. Benches need a floor — include `"bottom"` in `environment.walls`. The object that starts ON the bench keeps its own svg; FILL OBJECTS will seat it (`seatOn`), so place its skeleton x where it should rest along the surface. **Reach for a bench whenever the prompt runs the SAME experiment under several conditions at once** ("compare a cart on three surfaces", "turtle versus hare") — one bench per condition, stacked at different heights, beats turning gravity off.
 - Where each object should sit in the scene (its center position).
 - What students should be able to adjust (one control per key variable).
 - What numeric values to display as live outputs.
@@ -80,7 +81,8 @@ Output JSON with this exact shape:
   "object_skeletons": [
     {"id": "<unique_id>", "role": "<short role, e.g. 'projectile'>", "svg": "<manifest name>", "x": <number>, "y": <number>},
     {"id": "<unique_id>", "role": "catcher", "container": true, "x": <number>, "y": 0},
-    {"id": "<unique_id>", "role": "incline", "ramp": true, "x": <number>, "y": 0}
+    {"id": "<unique_id>", "role": "incline", "ramp": true, "x": <number>, "y": 0},
+    {"id": "<unique_id>", "role": "bench", "bench": true, "x": <number>, "y": 0}
   ],
   "control_intents": [
     {"name": "<unique control id>", "target_id": "<object id>", "intent": "<what the control adjusts, e.g. 'initial vertical velocity'>"}
@@ -96,7 +98,7 @@ Output JSON with this exact shape:
 
 Constraints:
 - Object IDs must be unique, lowercase, snake_case strings (e.g. "ball", "box_a", "ramp").
-- `object_skeletons[].svg` MUST match a name from the AVAILABLE SVGs list verbatim. (Container entries carry `"container": true`, ramp entries `"ramp": true` — those flags are the ONLY alternatives to a manifest name.)
+- `object_skeletons[].svg` MUST match a name from the AVAILABLE SVGs list verbatim. (Container entries carry `"container": true`, ramp entries `"ramp": true`, bench entries `"bench": true` — those flags are the ONLY alternatives to a manifest name.)
 - `environment.walls` is an array drawn from `["left", "right", "top", "bottom"]`. Include walls if objects should bounce or stay in view; use `[]` if objects should fall away (e.g. a thrown projectile). `environment.gravity` is a single positive number (m/s² downward; 9.8 for Earth).
 - `environment.airResistance`: include the block ONLY when the user prompt is about air resistance, drag, terminal velocity, parachutes, falling objects with air, or any scenario where air's effect on motion is the lesson. Otherwise OMIT the field entirely (defaults to disabled). Set `airDensity` to 1.225 for Earth at sea level; 0 for vacuum; 0.020 for Mars; 67 for Venus. When you include the block, the FILL OBJECTS stage will set per-object `dragCoefficient` and `referenceArea` to tune how much drag each body feels.
 - Do NOT include `pixelsPerUnit` anywhere — the pipeline derives it from `scene_dimension`.
@@ -141,7 +143,17 @@ You are filling in the full ObjectConfig array. The skeleton has already chosen 
    - **Friction is the ramp's key physics knob.** It defaults to 0 (frictionless — clean `a = g·sinθ`, ideal for energy conversion). For a FIXED friction lesson set the SAME `friction` on the ramp AND the sliding object (the engines use the max of the pair): µ < tan(angle) slides with `a = g(sinθ − µcosθ)`; µ > tan(angle) sticks. **When a µ SLIDER is planned, leave the ramp's friction at 0 and put µ only on the sliding object** (bound to the slider) — the max rule then makes the slider value the contact's µ across its whole range.
    - **Seating an object on the incline:** give that object `"seatOn": "<ramp id>"` (the same field as `"seatOn": "ground"` above, pointed at a ramp instead of the floor) and author only its `x` (with `y: 0` as a placeholder, no `angle`) — the runtime derives y and angle so it rests flush on the surface. `seatOn` is a START POSE, not an attachment: once the sim runs the object slides, rolls, or leaves the ramp under normal physics. This is THE way to author "a block released on an incline" or "a ball rolls down a ramp". A seated rider at rest aims down-slope automatically, so a `"velocity.magnitude"` slider gives an "initial speed down the incline" control with no extra authoring.
    - **RESTING ON THE FLOOR: author `"seatOn": "ground"` with `"y": 0`.** `y` is the object's CENTER, so `"y": 0` on its own puts an object HALF BELOW THE FLOOR, and guessing `height/2` leaves it floating or sunk depending on the sprite. `"seatOn": "ground"` is the only way that is always right — the runtime derives the resting y (and accounts for an authored `angle`, so a tilted box rests on its corner). Use it for anything that starts at rest on the ground: a crate, a sled, a cart, a box. Requires `environment.walls` to include `"bottom"`. This is the flat-ground twin of the ramp form below.
-4. Set physics fields appropriate to the object's role: `velocity`, `acceleration` (rare — gravity is usually enough, and see the chapter rule below), `appliedForce` (the DYNAMICS counterpart — see the same rule), `mass`, `restitution`, `friction`, `isStatic`, `angle`, `angularVelocity`, etc.
+4. **Benches / tables / lanes.** When a skeleton entry carries `"bench": true`, emit a `bench` object on that ObjectConfig INSTEAD OF `width`/`height`/`svg` — the runtime synthesizes the flat slab sprite and collider:
+   ```json
+   {"id": "lab_bench", "x": 0, "y": 0, "bench": {"y": 6, "from": 2, "to": 14}, "friction": 0}
+   ```
+   - `bench.y` (REQUIRED) is the height of the TOP SURFACE above the ground — the number the physics uses (the fall height for a marble leaving the edge, the lane height for a comparison). The slab hangs below it. Author the object's own `"y": 0` as a placeholder; do NOT emit `isStatic` (benches are always static) and `environment.walls` MUST include `"bottom"`.
+   - `from` / `to` (optional) are the x endpoints of the span. **Omit BOTH for a bench that spans the whole scene** — that is what "benches across the screen" wants. **A bench a body ROLLS OFF needs an explicit `to`** (or `from`): that end is the edge the projectile leaves, so place it where the launch should happen.
+   - `thickness` / `fill` / `stroke` (optional) are cosmetic; the top surface stays at `bench.y`.
+   - **Friction defaults to 0** (frictionless), exactly like ramps, and the same max-rule pairing applies: for a FIXED friction lesson set the same `friction` on the bench AND the rider; when a µ SLIDER is planned leave the bench at 0 and put µ only on the rider.
+   - **Seating an object on the bench:** give that object `"seatOn": "<bench id>"` and author only its `x` (with `"y": 0`, no `angle`) — the runtime derives the y that rests it flush on the surface, and an x past either end is clamped onto the span. Like every `seatOn`, a START POSE only: once the sim runs the rider slides, rolls, or falls off the edge under normal physics.
+   - **THE MULTI-LANE IDIOM.** Several benches at different `bench.y`, each with its own rider, runs one experiment under several conditions SIMULTANEOUSLY — three carts on µ = 0 / 0.02 / 0.5, or turtle-vs-hare where one rider has constant acceleration and the other constant velocity. Give every lane the same `from`/`to` and every rider the same starting `x` so the comparison is fair and reads left-to-right. This is strictly better than the old workaround of turning gravity off to fake a top-down view: gravity stays on, so the riders are really resting on real surfaces.
+5. Set physics fields appropriate to the object's role: `velocity`, `acceleration` (rare — gravity is usually enough, and see the chapter rule below), `appliedForce` (the DYNAMICS counterpart — see the same rule), `mass`, `restitution`, `friction`, `isStatic`, `angle`, `angularVelocity`, etc.
    - **`acceleration` is a KINEMATICS-chapter field.** It stipulates "this body accelerates at a" and adds that acceleration on top of gravity every frame. Its cause is deliberately unmodelled — no force is behind it — which is exactly right for the chapter where constant acceleration is taught BEFORE Newton's laws (a cart speeding up, a rocket's constant thrust, steady braking, a conveyor push). Author it when the prompt describes MOTION ("speeds up at 2 m/s²", "decelerates steadily") rather than a CAUSE.
    - **Do NOT reach for it when the prompt describes a push, pull, or force** ("push the crate with 50 N", "how hard do you have to shove it"). Those are DYNAMICS scenes and belong to Newton's second law. Mixing the two on one body is the trap: the stipulated acceleration still moves the body and still shows up in `"force-net"` as m·a, but no force arrow explains it, so a free-body diagram will not close and the sim looks broken to a student who is adding up forces. Pick the chapter the prompt is in and stay in it. Use the role from the skeleton to decide — e.g. a "platform" should be `isStatic: true` (inclines are authored via the `ramp` field above, never as a manifest-svg triangle); a "projectile" needs an initial velocity; a "ball" gets restitution ~0.8.
    - **`appliedForce` is the DYNAMICS-chapter field — the one to use for a push or a pull.** It is a constant force in NEWTONS on that body: `"appliedForce": {"x": 50, "y": 0}` or, in polar, `{"magnitude": 50, "angle": 30}`. Unlike `acceleration` it names the CAUSE, so `a = F/m` emerges from the physics: a mass slider next to it genuinely changes the acceleration, and a free-body diagram CLOSES. Reach for it whenever the prompt says push, pull, shove, tow, thrust, drag-it-along, or gives a force in newtons. It superposes honestly with gravity, friction, drag and contacts — below `µ·m·g` on a body with friction the object correctly does NOT move, which is the whole "you have to push hard enough" lesson.
@@ -149,11 +161,11 @@ You are filling in the full ObjectConfig array. The skeleton has already chosen 
      - It is CONSTANT for the whole run — there is no duration, schedule, or "push for 2 seconds" yet. If the prompt wants the force to vary, give the student a slider (see FILL CONTROLS) rather than inventing a time-varying field.
      - **Never author both `acceleration` and `appliedForce` on the same body.** They superpose (`a_total = a_authored + F/m`), so the body outruns what `F/m` predicts and the mass slider stops telling the truth. Pick the chapter.
    - **Vector fields can be authored two ways** — components `{"x": ..., "y": ...}` or polar `{"magnitude": ..., "angle": ...}` (magnitude ≥ 0, in the field's own units — units/second for `velocity`, units/s² for `acceleration`, newtons for `appliedForce`; angle in the environment `angleUnit`, default degrees, counter-clockwise from +X). This applies to `velocity`, `acceleration`, and `appliedForce` alike. They are equivalent; pick whichever reads more naturally. **Prefer polar when the prompt speaks in magnitude-and-direction terms** — "launched at 20 m/s at 45°" becomes `"velocity": {"magnitude": 20, "angle": 45}`, and "pull the sled with 50 N at 30° above horizontal" becomes `"appliedForce": {"magnitude": 50, "angle": 30}`, both with zero trigonometry. Use components when the prompt is axis-aligned ("moving right at 5 m/s", "push it horizontally with 20 N"). NEVER mix fields from both forms in one value (no `{"x": ..., "angle": ...}`).
-5. **Air resistance fields** (only relevant when the skeleton included `environment.airResistance`): set `dragCoefficient` (Cd, dimensionless) and optionally `referenceArea` (m²) per body to tune how much drag each object feels. When omitted, both default to shape-based values that produce visible drag in canvas-scale drops:
+6. **Air resistance fields** (only relevant when the skeleton included `environment.airResistance`): set `dragCoefficient` (Cd, dimensionless) and optionally `referenceArea` (m²) per body to tune how much drag each object feels. When omitted, both default to shape-based values that produce visible drag in canvas-scale drops:
    - `dragCoefficient`: defaults to `0.47` for circles (sphere), `1.05` for rectangles (cube broadside), `1.0` for polygons. Override with `1.5` for parachutes / feathers / high-drag objects, `1.28` for flat plates, `0.04` for streamlined shapes (airfoil, fish). **Set `dragCoefficient: 0` to opt this body OUT of air resistance entirely** — useful when you want one object to free-fall as a reference while another experiences drag.
    - `referenceArea`: defaults to the body's bounding-box `width` (a stand-in for projected frontal area in vertical-motion sims, treating the 2D world as a 1m-deep slice). Override only when the body's direction of travel is predominantly horizontal (set to vertical extent instead) or when the body's shape implies a non-default frontal area.
 
-6. **Vector arrows on objects** (`showVectors`, optional): an array declaring which physics vectors to draw on the body as it moves. Each entry is either a shorthand kind string for default styling, or a full `{kind, color?, label?, labelPlacement?, labelFontSize?, pixelsPerUnit?}` config for per-arrow overrides. Available kinds:
+7. **Vector arrows on objects** (`showVectors`, optional): an array declaring which physics vectors to draw on the body as it moves. Each entry is either a shorthand kind string for default styling, or a full `{kind, color?, label?, labelPlacement?, labelFontSize?, pixelsPerUnit?}` config for per-arrow overrides. Available kinds:
    - `"velocity"` (green) — the body's linear velocity. Use for projectile-motion sims (watch the velocity vector tilt as the apple traces its arc), free-fall sims (watch the downward velocity grow over time), or any kinematics demo where students should see speed-and-direction as one quantity.
    - `"acceleration"` (purple) — the body's finite-differenced total acceleration. Use for free-fall (constant 9.8 m/s² down) or any scene where the *change* of velocity is the lesson.
    - `"force-net"` (red) — the net force, computed as `m · a_derived`. Use for Newton's 2nd Law dioramas, collision impulses, or whenever ΣF is the pedagogical focus. It is DERIVED from the body's measured motion, never summed from the component arrows below — which is what makes the component arrows a check on the physics rather than a restatement of it.
@@ -163,7 +175,7 @@ You are filling in the full ObjectConfig array. The skeleton has already chosen 
    - **Component decomposition** (`"components": true` on a full config entry): draws the vector as its two axis-aligned legs (e.g. vₓ horizontal, v_y vertical), both originating at the body, instead of the single resultant arrow. This is the canonical projectile-motion view — students watch vₓ stay constant while v_y ramps down through zero at the apex. Author it as a config object: `{"kind": "velocity", "components": true}`. The resultant is NOT drawn by that entry; to show the resultant AND its components together, list both — `"showVectors": ["velocity", {"kind": "velocity", "components": true}]`. The plain `"velocity"` entry (the resultant) is what users mean by the "full", "whole", or "total" velocity vector — so if a sim currently shows ONLY components and the user asks to ALSO see the full/whole/resultant vector, APPEND the plain kind string to the existing array and KEEP the components entry (result: `["velocity", {"kind": "velocity", "components": true}]`); do not replace one with the other. Decomposition is horizontal/vertical only (a rotated basis for incline-plane sims is not yet supported). Use it primarily for `"velocity"` and `"acceleration"` in projectile/kinematics scenes.
    - Only declare `showVectors` when the prompt's pedagogy actually benefits from seeing the vector(s). Don't add velocity arrows to a static ramp or a wall; don't add `force-net` to a sim where the lesson is purely kinematics.
 
-Each object's `width`/`height` defines its bounding box. The collider shape (rectangle, circle, or polygon) and the visual sprite both come from the manifest entry referenced by `svg`, scaled to that bounding box — except container and ramp objects, which synthesize both from their `container` / `ramp` params. Do NOT emit a `body` field — there is no body discriminated union anymore.
+Each object's `width`/`height` defines its bounding box. The collider shape (rectangle, circle, or polygon) and the visual sprite both come from the manifest entry referenced by `svg`, scaled to that bounding box — except container, ramp and bench objects, which synthesize both from their `container` / `ramp` / `bench` params. Do NOT emit a `body` field — there is no body discriminated union anymore.
 
 Output JSON with this exact shape (no other top-level fields):
 ```json
@@ -208,12 +220,30 @@ Output JSON with this exact shape (no other top-level fields):
       "svg": "<from skeleton>",
       "mass": ...,
       "friction": ...
+    },
+    {
+      "id": "<from skeleton, when the skeleton entry has "bench": true>",
+      "x": 0,
+      "y": 0,
+      "bench": {"y": <top-surface height>, "from": <number>, "to": <number>},
+      "friction": 0
+    },
+    {
+      "id": "<a rider that starts ON the bench>",
+      "x": <number, along the surface>,
+      "y": 0,
+      "seatOn": "<the bench object's id>",
+      "width": <number>,
+      "height": <number>,
+      "svg": "<from skeleton>",
+      "mass": ...,
+      "friction": ...
     }
   ]
 }
 ```
 
-Every ObjectConfig must conform to the `ObjectConfig` definition in the schema. Include every field the schema marks as required (`id`, `x`, `y`), plus `width`/`height`/`svg` for ordinary objects — container and ramp objects derive those three from their `container` / `ramp` params instead.
+Every ObjectConfig must conform to the `ObjectConfig` definition in the schema. Include every field the schema marks as required (`id`, `x`, `y`), plus `width`/`height`/`svg` for ordinary objects — container, ramp and bench objects derive those three from their `container` / `ramp` / `bench` params instead.
 """
 
 
@@ -338,7 +368,7 @@ You will be given:
 
 Decide which of the four slices need to be re-run. Each slice is independent and can be regenerated in isolation:
 
-- "objects" — the physics objects array. Re-run if the edit adds/removes/moves an object, changes its size or svg, or changes its physics (mass, velocity, acceleration, appliedForce, restitution, isStatic, friction, angularVelocity, etc.). ALSO re-run for any change to a container's proportions/walls/mode, to a ramp's angle/size/direction ("make the ramp steeper", "flip the incline", "longer slope"), or to where an object sits on a ramp — `container`, `ramp`, and `seatOn` all live on the object. ALSO re-run for any change to the vector arrows drawn ON a body — the `showVectors` field lives on the object, so requests like "show the velocity arrow", "add net-force arrows", "show the velocity components", "hide the acceleration arrow", or "also show the full / whole / resultant velocity vector" are OBJECTS edits (NOT graphs or outputs, even though velocity can also be plotted there).
+- "objects" — the physics objects array. Re-run if the edit adds/removes/moves an object, changes its size or svg, or changes its physics (mass, velocity, acceleration, appliedForce, restitution, isStatic, friction, angularVelocity, etc.). ALSO re-run for any change to a container's proportions/walls/mode, to a ramp's angle/size/direction ("make the ramp steeper", "flip the incline", "longer slope"), to a bench's height or span ("raise the table", "extend the benches across the screen", "make the shelf shorter"), or to where an object sits on a ramp or bench — `container`, `ramp`, `bench`, and `seatOn` all live on the object. ALSO re-run for any change to the vector arrows drawn ON a body — the `showVectors` field lives on the object, so requests like "show the velocity arrow", "add net-force arrows", "show the velocity components", "hide the acceleration arrow", or "also show the full / whole / resultant velocity vector" are OBJECTS edits (NOT graphs or outputs, even though velocity can also be plotted there).
 - "controls" — the slider/toggle controls. Re-run if the edit adds/removes/relabels a control, or changes its property/range/step/defaultValue. ("Let students change the ramp angle / steepness / length" is a CONTROLS edit — a `ramp.*` slider — and usually also an OBJECTS edit, since the ramp's authored params pick which dimension stays fixed while the slider moves.)
 - "graphs" — the time-series graphs. Re-run if the edit adds/removes a graph, changes what is plotted, or changes the y-axis range/label.
 - "outputs" — the live numeric readouts. Re-run if the edit adds/removes a readout group or value, or changes a readout's label/property.
@@ -372,8 +402,8 @@ objects_remix_fragment = """
 You are EDITING an existing `objects` slice, not generating one from scratch. The user message contains the current `objects` array and the edit request.
 
 Rules:
-- Emit the FULL updated `objects` array, NOT a diff. Preserve every object the edit doesn't mention — same `id`, `x`, `y`, `width`, `height`, `svg` (or `container` / `ramp` params and `seatOn`), and physics fields.
-- For new or modified objects, follow ALL the rules from the FILL OBJECTS stage above (diorama sizing rule, svg from manifest or `container` / `ramp` params, every required field set, no `body` field).
+- Emit the FULL updated `objects` array, NOT a diff. Preserve every object the edit doesn't mention — same `id`, `x`, `y`, `width`, `height`, `svg` (or `container` / `ramp` / `bench` params and `seatOn`), and physics fields.
+- For new or modified objects, follow ALL the rules from the FILL OBJECTS stage above (diorama sizing rule, svg from manifest or `container` / `ramp` / `bench` params, every required field set, no `body` field).
 - Keep object `id`s stable when an object survives the edit, so existing controls/graphs/outputs that target them continue to resolve.
 
 Output JSON with this exact shape (no other top-level fields):

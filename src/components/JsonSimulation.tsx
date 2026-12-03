@@ -528,6 +528,25 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // handleControlChange and commitObjectEdit arm it.
   const pendingRecaptureRef = useRef(false);
 
+  // Id of an object whose body must be RE-POSED from the seam on the next
+  // deferred pass (BN-B drive finding, 2026-12-03). commitObjectEdit writes
+  // the raw dragged pose straight into the live body, but the seam's derived
+  // pose reaches that body only through ObjectRenderer's creation effect,
+  // which is keyed on [id, x, y, width, height, svg, angle, mass, isStatic].
+  // When the derived pose is IDENTICAL to the pre-drag one — a seatOn rider
+  // dragged straight up (y re-derives to the same surface contact), or dragged
+  // past a bench end it was already clamped to — those deps don't change, no
+  // body is rebuilt, and nothing ever undoes the imperative write. The rider
+  // then renders (and plays, via recaptureInitialSnapshot) from the dragged
+  // pose while the bus correctly reports it seated: the config half of the
+  // seam was right all along, only the body was stale.
+  //
+  // Scoped to the one edited id ON PURPOSE: the recapture flag is also armed
+  // by add/remove/control paths, and a blanket "sync every body to its seam
+  // pose" there would teleport mid-flight bodies back to their start poses if
+  // an object is imported while paused mid-run.
+  const pendingPoseSyncRef = useRef<string | null>(null);
+
   // State for output values
   const [outputValues, setOutputValues] = useState<Record<string, number>>({});
 
@@ -1434,6 +1453,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         body.position.x = partial.x * unitScale;
         body.position.y = partial.y * unitScale;
       }
+      // Arm the seam re-pose for this body. The raw write above keeps the drag
+      // visually attached to the pointer on release; the deferred pass then
+      // hands the seam the last word, whether or not a rebuild happens.
+      pendingPoseSyncRef.current = id;
       simulationControlsRef.current?.recaptureInitialSnapshot();
       // The immediate recapture above catches the raw committed pose, but the
       // seam may still transform it (seatOn riders re-seat, ramps re-derive)
@@ -1462,6 +1485,24 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   useEffect(() => {
     if (!pendingRecaptureRef.current) return;
     pendingRecaptureRef.current = false;
+    // SEAM RE-POSE, before the slider pass (BN-B drive finding, 2026-12-03).
+    // Emulates for the no-rebuild case exactly what a rebuild does: the body
+    // takes the seam-derived pose, then sliders layer on top. Hence the order
+    // — a position.x slider must still win over the spawn pose, as it does on
+    // a real rebuild. Position only: the commit's imperative write touches
+    // nothing else, so that is the whole surface of the staleness (and angle
+    // in siObjects is still in authoring units — not ours to convert here).
+    // Idempotent when a rebuild DID happen: the values already agree.
+    const poseSyncId = pendingPoseSyncRef.current;
+    pendingPoseSyncRef.current = null;
+    if (poseSyncId) {
+      const body = objRefs.current[poseSyncId];
+      const seated = siObjects.find((o) => o.id === poseSyncId);
+      if (body && seated) {
+        body.position.x = seated.x;
+        body.position.y = seated.y;
+      }
+    }
     // Re-apply slider values to the rebuilt bodies BEFORE recapturing: a
     // seam-driven rebuild spawns bodies from config state, which drops any
     // slider-held state (e.g. a speed-along-incline slider's magnitude).

@@ -117,19 +117,19 @@
             "type": "number"
           },
           "y": {
-            "description": "Initial Y position of the object's CENTER, in configured units. With default settings, canvas is 60m tall. Y=0 is bottom edge, Y increases upward. Because y is the center, `y: 0` places an object HALF BELOW THE FLOOR — it is a placeholder value, never a way to say \"on the ground\". For container objects with mode \"grounded\" (the default), ramp objects (always ground-seated), and objects carrying `seatOn` (including `seatOn: \"ground\"`), y is derived at load — author 0 as a placeholder. For anything that should rest on the floor, author `seatOn: \"ground\"` with `y: 0` rather than computing a height offset by hand.",
+            "description": "Initial Y position of the object's CENTER, in configured units. With default settings, canvas is 60m tall. Y=0 is bottom edge, Y increases upward. Because y is the center, `y: 0` places an object HALF BELOW THE FLOOR — it is a placeholder value, never a way to say \"on the ground\". For container objects with mode \"grounded\" (the default), ramp objects (always ground-seated), bench objects (whose surface height is `bench.y`), and objects carrying `seatOn` (including `seatOn: \"ground\"`), y is derived at load — author 0 as a placeholder. For anything that should rest on the floor, author `seatOn: \"ground\"` with `y: 0` rather than computing a height offset by hand.",
             "type": "number"
           },
           "width": {
-            "description": "Bounding-box width in configured units. REQUIRED unless `container` or `ramp` is present (then derived from those parameters — omit it). DIORAMA-SIZED, not real-world: pick from the SKELETON's scene_dimension so the largest object is ~10% of the smaller scene dimension and the smallest stays ≥ 4%. A \"real\" soccer ball is 0.22 m, but at a 30 m scene that's invisible — emit ~3 m instead. The actual collider shape (rectangle, circle, or polygon) is looked up from the SVG manifest by `svg` and scaled into this box.",
+            "description": "Bounding-box width in configured units. REQUIRED unless `container`, `ramp` or `bench` is present (then derived from those parameters — omit it). DIORAMA-SIZED, not real-world: pick from the SKELETON's scene_dimension so the largest object is ~10% of the smaller scene dimension and the smallest stays ≥ 4%. A \"real\" soccer ball is 0.22 m, but at a 30 m scene that's invisible — emit ~3 m instead. The actual collider shape (rectangle, circle, or polygon) is looked up from the SVG manifest by `svg` and scaled into this box.",
             "type": "number"
           },
           "height": {
-            "description": "Bounding-box height in configured units. REQUIRED unless `container` or `ramp` is present (then derived — omit it). DIORAMA-SIZED, not real-world: pick to match the SVG's natural aspect ratio given `width`. The actual collider shape is looked up from the SVG manifest by `svg` and scaled into this box.",
+            "description": "Bounding-box height in configured units. REQUIRED unless `container`, `ramp` or `bench` is present (then derived — omit it). DIORAMA-SIZED, not real-world: pick to match the SVG's natural aspect ratio given `width`. The actual collider shape is looked up from the SVG manifest by `svg` and scaled into this box.",
             "type": "number"
           },
           "svg": {
-            "description": "Name of a renderable from public/renderables/manifest.json (e.g., \"soccer_ball\", \"brick_block\", \"boat\"). REQUIRED unless `container` is present (then the sprite and collider are synthesized — omit it). Drives both the visual sprite and the physical collider shape, scaled to width × height.",
+            "description": "Name of a renderable from public/renderables/manifest.json (e.g., \"soccer_ball\", \"brick_block\", \"boat\"). REQUIRED unless `container`, `ramp` or `bench` is present (then the sprite and collider are synthesized — omit it). Drives both the visual sprite and the physical collider shape, scaled to width × height.",
             "type": "string"
           },
           "container": {
@@ -237,8 +237,44 @@
             },
             "additionalProperties": false
           },
+          "bench": {
+            "description": "Bench synthesis parameters — STATIC environment geometry (a flat slab with a known top surface). Use it for ANY flat raised surface: lab bench, table, counter, desk, shelf, ledge, platform top, or a \"lane\"/\"track\" for side-by-side experiments. When present the runtime synthesizes this object's sprite and collider and derives width/height/svg and its center y — OMIT width/height/svg, author `y: 0` as a placeholder, and do not emit isStatic (benches are always static). Friction defaults to 0 (frictionless) for the same reason as ramps: the engines combine contact friction as the MAX of the pair, so a surface with default µ would silently out-friction every slipperier rider — for a friction lesson author the same µ on the bench AND the rider, or leave the bench at 0 and put µ only on the rider when a slider governs it. Objects start ON a bench via their own `seatOn` field. Two canonical uses: SEVERAL benches at different `y` for \"run the same experiment on three surfaces at once\" (one lane per condition), and ONE bench with an explicit `to` for \"a marble rolls off the table edge and falls\".",
+            "type": "object",
+            "properties": {
+              "y": {
+                "description": "Height of the bench's TOP SURFACE above the ground, in configured units — the number the physics uses (the fall height for a marble leaving the edge, the lane position for side-by-side experiments). The slab hangs BELOW this line and the object's own center y is derived, so author the surface height HERE and `y: 0` on the object.",
+                "type": "number"
+              },
+              "from": {
+                "description": "X coordinate of the LEFT end, in configured units. Omit for the scene's left edge.",
+                "type": "number"
+              },
+              "to": {
+                "description": "X coordinate of the RIGHT end, in configured units. Omit for the scene's right edge. Omit BOTH for a bench spanning the whole scene — the right default for parallel \"lanes across the screen\". A bench with an EDGE a body rolls off needs an explicit `to` (or `from`).",
+                "type": "number"
+              },
+              "thickness": {
+                "description": "Slab thickness in configured units. Omit for the diorama default (1.5% of the scene width). Cosmetic — the top surface is at `y` regardless.",
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "fill": {
+                "description": "CSS color for the synthesized slab's fill. Optional.",
+                "type": "string"
+              },
+              "stroke": {
+                "description": "CSS color for the synthesized slab's outline. Optional.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "y"
+            ],
+            "additionalProperties": false
+          },
           "seatOn": {
-            "description": "Where this object rests at t = 0 — either the literal \"ground\" or the id of a `ramp` object. Author `y: 0` as a placeholder either way; the runtime derives it. USE \"ground\" WHENEVER AN OBJECT SHOULD START RESTING ON THE FLOOR (a crate, a sled, a cart, a box on a table-less floor) — do NOT try to compute the y yourself: an object's y is its CENTER, so `y: 0` puts it half through the floor and only `seatOn: \"ground\"` is guaranteed correct. Requires environment.walls to include \"bottom\". An authored `angle` is preserved and accounted for (a tilted box rests on its corner). The rest of this field concerns the ramp form: id of a `ramp` object to seat this object on at t = 0. The runtime derives this object's y and angle so it rests flush on the incline surface at the authored x — author y: 0 as a placeholder and omit angle (x past the surface span is clamped to the nearest edge). A START POSE only, not an attachment: once the sim runs the object moves freely — it slides down or leaves the ramp under normal physics. Ideal for \"block released on an incline\" and \"ball rolls down a ramp\" scenarios.",
+            "description": "Where this object rests at t = 0 — the literal \"ground\", the id of a `ramp` object, or the id of a `bench` object. Author `y: 0` as a placeholder either way; the runtime derives it. USE \"ground\" WHENEVER AN OBJECT SHOULD START RESTING ON THE FLOOR (a crate, a sled, a cart, a box on a table-less floor) — do NOT try to compute the y yourself: an object's y is its CENTER, so `y: 0` puts it half through the floor and only `seatOn: \"ground\"` is guaranteed correct. Requires environment.walls to include \"bottom\". An authored `angle` is preserved and accounted for (a tilted box rests on its corner). FOR A BENCH/TABLE: give the bench's id and author only this object's `x` (with `y: 0`, no `angle`) — the runtime derives the y that rests it flush on that bench's top surface, and an x past either end is clamped onto the span. That is how a rider gets onto a lane, or how a marble starts on a table. The rest of this field concerns the ramp form: id of a `ramp` object to seat this object on at t = 0. The runtime derives this object's y and angle so it rests flush on the incline surface at the authored x — author y: 0 as a placeholder and omit angle (x past the surface span is clamped to the nearest edge). A START POSE only, not an attachment: once the sim runs the object moves freely — it slides down or leaves the ramp under normal physics. Ideal for \"block released on an incline\" and \"ball rolls down a ramp\" scenarios.",
             "type": "string"
           },
           "velocity": {

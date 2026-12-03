@@ -927,3 +927,191 @@ a bench's span; run it (frictionless cart never slows; push slider on the
 `/simulation/marble-off-table` move the cup with its slider, change the
 marble speed, confirm the landing matches range = v·√(2h/g) with h to the
 cup rim. Then BN-C.
+
+### Findings 2026-12-03 — BN-B drive PASSED (Bill); one seat failure found + FIXED: the seam's derived pose could not reach a body it did not change
+
+**The gate is cleared.** Bill drove the bench scene via the BYO-LLM path (a
+ChatGPT-authored three-lane cart scene pasted into GIST, not a repo exhibit —
+see `BYO_LLM_Prompt.md`), then re-drove all three failure cases after the fix:
+clean. BN-B → BN-C (three places + teacher-facing vocabulary).
+
+**The symptom, as reported:** "mostly works with one intermittent seat failure.
+If I drag the object a little bit up or left off the bench or right off the
+bench then seating fails. The cart stays in its dragged location. When the sim
+is run, the object runs from its dragged location."
+
+**The bus is what made this diagnosable in one round** — the badge read:
+
+> `seatRiders: "cart_rough" at x=-0.8118106696826917 is past the "lane_rough"`
+> `bench span [0, 40] — seated at the nearest edge (x=0). Remove seatOn to place`
+> `it freely.`
+
+The seam asserting `x=0` while the body sat at `x=-0.81` localized the fault
+instantly: **the config half of the seam was right all along; only the body was
+stale.** (Ratified bus semantic earning its keep — live config-state truth,
+reported whether or not anything downstream agrees.)
+
+**Root cause — two sources of truth for a body's pose, and the seam only wins
+when its answer CHANGES.** On drag commit, `commitObjectEdit` writes the raw
+dragged pose straight into the live body
+([src/components/JsonSimulation.tsx:1453](src/components/JsonSimulation.tsx#L1453)).
+The seam then re-derives the seated pose correctly — but that pose reaches the
+body ONLY through `ObjectRenderer`'s body-creation effect, keyed on
+`[adapter, id, x, y, width, height, svg, angle, mass, isStatic]`
+([src/components/simulation_components/objects/ObjectRenderer.tsx:162](src/components/simulation_components/objects/ObjectRenderer.tsx#L162)).
+When the derived pose is IDENTICAL to the pre-drag one, those deps do not
+change, no body is rebuilt, and nothing ever undoes the imperative write.
+`recaptureInitialSnapshot()` then reads the body's live position, which is why
+play started from the dragged pose and not the seat.
+
+That maps exactly onto the three reported cases:
+
+| Drag | Derived pose | Outcome |
+|---|---|---|
+| Along the bench | `x` changes → deps change | rebuilds, re-seats — the "mostly works" |
+| Straight **up** | `y` re-derives to `surfaceY + half` = the y it already had; `x` unchanged | no rebuild → floats |
+| Past an **end** | `x` clamps to `from`/`to` ([src/lib/objectExpansion.ts:451](src/lib/objectExpansion.ts#L451)) — identical if already clamped there | no rebuild → stays off |
+
+**Why "intermittent" was the real tell, not noise.** The move commit is
+unrounded — `computeMoveCommit` works from raw `clientX`
+([src/lib/editGeometry.ts:186](src/lib/editGeometry.ts#L186)) — so a vertical
+drag reproduces the bug only when the pointer moved ZERO whole horizontal
+pixels. Nudge sideways while dragging up and it re-seats correctly. Likewise
+the first drag past an end re-seats (the clamp result differs from the previous
+x) and the SECOND one sticks (the clamped pose now repeats). Intermittency was
+the signature of a value-identity condition, which is what pointed at the dep
+array rather than at the seat math.
+
+**NOT bench-specific — this was latent in SHIPPED R3.** Ramp riders and
+`seatOn: "ground"` have the same hole, dating to SO-B (2026-08-06): for a ramp
+rider the edit back-feed returns `{...obj, x: partial.x}` and never writes y at
+all, so a zero-dx vertical drag off a ramp cannot rebuild either. It survived
+three drives because ramp drags are naturally HORIZONTAL ("drag it up or down
+the ramp" is the rampEnergy exhibit's own instruction). A flat surface with ends
+is what invites the vertical drag and the drag-past-the-edge — the bench did not
+introduce the bug, it made it reachable.
+
+**The fix — seam re-pose in the deferred pass, one site.**
+`pendingPoseSyncRef` ([src/components/JsonSimulation.tsx:548](src/components/JsonSimulation.tsx#L548))
+carries the edited id into the existing deferred-recapture effect, which now
+re-poses that body from `siObjects`
+([src/components/JsonSimulation.tsx:1496](src/components/JsonSimulation.tsx#L1496))
+**before** the slider re-application and before the recapture. The design rule
+it follows: *emulate the rebuild*. On a real rebuild the body spawns at the seam
+pose and sliders layer on top, so the sync runs first — a `position.x` slider
+must still win over the spawn pose, exactly as it does on a rebuild.
+
+Three deliberate narrowings, each avoiding a worse bug than the one fixed:
+
+1. **Position only.** The commit's imperative write touches nothing else, so
+   that is the entire surface of the staleness. It also keeps the fix away from
+   `angle`, which `scaleObjectToSI` leaves in AUTHORING units
+   ([src/lib/unitConversion.ts:169](src/lib/unitConversion.ts#L169)) — syncing
+   it here would have planted a unit bug (invariant #10's polar/unit hazard
+   class).
+2. **Scoped to the edited id, not "every body".** The recapture flag is also
+   armed by the add/remove and control paths; a blanket sync would teleport
+   mid-flight bodies back to their start poses when an object is imported while
+   paused mid-run.
+3. **Idempotent.** When a rebuild DID happen the values already agree, so the
+   ordinary drag-along-the-surface path is untouched.
+
+Not a new invariant, but worth naming: this is the POSE analogue of invariant
+#14's corollary (b) (the drag precedent — a force handed to the engine and the
+same force stashed for its arrow must be computed at one site). One incident
+does not earn a CLAUDE.md line, so none was added; if a third such split shows
+up, "derived state reaches the engine by exactly one path" is the generalization
+waiting to be written.
+
+Verified: `tsc` and `npm run lint` at their known baselines (da.ts locale typing;
+4 react-refresh context splits) — no new diagnostics. Behavioral verification is
+Bill's re-drive, because the fault lives in React effect/body-ref wiring and no
+headless harness can reach it. **UNCOMMITTED as of this writing — invariant #11
+(both deploys bundle the working tree) applies.**
+
+**Decision deferred (Bill, 2026-12-03): the clamped-x write-back.** After the
+snap the config still holds the off-span `x: -0.81`, so the badge stays lit
+until the rider is dragged back on-span, and config and picture disagree about
+x. By SO2's own reasoning (a derived-wins badge would be permanent noise on any
+dragged rider) the drag back-feed arguably should persist the CLAMPED x, leaving
+the diagnostic for genuine authoring errors. Bill's ruling: **fine as-is for
+now — "it's a debug bus message."** Revisit if/when bus text becomes
+user-facing; see `GIST_Physics_System_Topics.md` → the diagnostics-bus entry,
+where that graduation question now lives.
+
+### Findings 2026-12-03 (later) — BN-C: `bench` three places LANDED; the pre-schema typing site is RETIRED
+
+`bench` is now a real capability rather than a local-sim affordance. The five
+audiences, with the judgment recorded for each (audience model —
+`/docs/design-philosophy`):
+
+1. **The contract** — `BenchConfigSchema` in
+   [src/schemas/simulation.ts](src/schemas/simulation.ts) (`y` REQUIRED,
+   optional `from`/`to`/`thickness`/`fill`/`stroke`, `thickness` positive) plus
+   `bench: BenchConfigSchema.optional()` on `ObjectConfigSchema`.
+   `npm run generate:schema` regenerated
+   `modal_functions/simulation_schema.json` (never hand-edited — invariant #1).
+   Four dependent describes also had to move, because they enumerate the fields
+   the runtime DERIVES and were silently wrong for benches: `y` (the
+   placeholder list), and `width`/`height`/`svg` ("REQUIRED unless `container`
+   or `ramp`" → "`container`, `ramp` or `bench`").
+2. **The LLM** — the same describe prose ships verbatim in the prompt, so it was
+   written to the budget discipline (the schema block is ~13.4k tokens × 5–6
+   stages): one paragraph on the field, one line per param, no worked example in
+   the describe. `seatOn`'s describe gained the bench form as a THIRD target,
+   stated before the ramp form it already carried.
+   [modal_functions/gist_instructions.py](modal_functions/gist_instructions.py)
+   took **13 edits** across every stage that can touch an object — intro ("TWO
+   exceptions" → THREE), SKELETON (a bench bullet + the `"bench": true` flag in
+   the example and in the flag constraint), FILL OBJECTS (a new numbered item 4
+   with the authoring rules, the old 4/5/6 renumbered, plus the output example
+   gaining a bench and a bench rider), and REMIX (re-run triggers for "raise the
+   table" / "extend the benches", and the preserve lists). Teaching the
+   multi-lane idiom explicitly was deliberate: the LLM's own failure in the
+   drive (sims #1474–1486) was not bad geometry, it was not knowing the idiom
+   existed and reaching for 2.7 m `oak_plank` sprites.
+3. **The dev team** — a `bench` section in
+   [src/pages/docs/AuthoringJson.tsx](src/pages/docs/AuthoringJson.tsx) beside
+   `ramp` + `seatOn`: the top-surface semantic, the µ-0 max-rule reason, the
+   field table, the clamp and lane-clearance behaviours, the multi-lane idiom,
+   both living exhibits, and why a bench is safe where seating on an arbitrary
+   sprite is not (the §1 hazards it dodges). Plus this note and the roadmap.
+4. **The teacher** — ALREADY SERVED, no write: the vocabulary requirement and
+   its synonym list (table, counter, shelf, ledge, lane, track) have been held
+   at `/docs/design-philosophy` → Known follow-ons #1 since 2026-09-15, naming
+   `bench` as the register's first customer. Re-recording it here would have
+   been a second copy to go stale.
+5. **The student** — unaffected: a bench carries no label, readout or arrow.
+
+**`BenchAuthoring` RETIRED** (the SO-A `AuthorableExtras` precedent closing as
+designed): the local interface and the `BenchAuthorable` cast are gone from
+[src/lib/objectExpansion.ts](src/lib/objectExpansion.ts) — `obj.bench` now types
+straight off `ObjectConfig`, with `BenchConfig` re-exported there for the
+factory/harness call sites. **CLAUDE.md invariant #1 updated at ship, as BN8
+specified:** the seam is now FOUR ordered passes (ramp → bench → container →
+riders) and `seatOn` takes a ramp id, a bench id, or `"ground"` — three surface
+families.
+
+**Verification — 23 checks green, and the claim is written to be RE-DERIVABLE**
+(the lesson from BN-A's lost harness). Entry point: `expandObjects` with
+`{sceneMin: 60, sceneWidth: 80, hasBottomWall: true, angleScale: π/180}`.
+Expected values: on `src/simulations/aristotleBenches.json`, zero diagnostics,
+three benches whose `y + height/2` equals `bench.y` EXACTLY (24, 15, 6), each
+`isStatic` with a synthesized `bench-<id>` svg, and three carts at
+`bench.y + height/2`; on `src/simulations/marbleOffTable.json`, zero
+diagnostics, `width === to − from`, surface at `bench.y`. A synthetic rider at
+x = −3 on a `[0, 10]` bench clamps to x = 0 and fires `seat-off-span`. NEW at
+BN-C: `BenchConfigSchema` accepts `{y: 6, from: 2, to: 14}`, REJECTS a bench
+with no `y` and a negative `thickness`, and the whole Aristotle exhibit now
+validates against `SimulationConfigSchema` — the authorings a cast used to carry
+are contract-legal. That parse is HARNESS-ONLY: nothing runs Zod at runtime
+(invariant #1), so it proves the contract, not the load path. `tsc` and lint at
+their known baselines.
+
+**NOT in BN-C, by the BN7 phasing:** BN-D, the `bench.y` expansion-aware slider
+(the `ramp.*` precedent — a lane that can be raised live). The prompt's slider
+section deliberately says nothing about `bench.*` paths yet, because the control
+does not exist; adding the prose first is the three-places failure mode in
+reverse. **Deploy note:** the prompt change is live the moment Bill runs
+`modal deploy` from this tree (invariant #11) — the schema and prompt travel
+together whether or not that was the intent of the deploy.
