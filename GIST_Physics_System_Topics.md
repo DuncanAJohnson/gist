@@ -526,6 +526,22 @@ lit) — held pending exactly this question
 ([Notes_on_Ramps_and_Tracks_Refactor.md](Notes_on_Ramps_and_Tracks_Refactor.md)
 → Findings 2026-12-03).
 
+### 🔴 Safari 27.2 breaks Rapier sims — accessor reads panic after a body is recreated (2026-12-03)
+Every Rapier sim throws in Safari 27.2 (dev AND production); Chrome, DuckDuckGo
+(WebKit via the system framework) and Node are clean. A wasm trap
+(`Unreachable code should not be executed`) fires on the first float read —
+`body.mass` or `wrapper.angularVelocity` — while pointer reads (`position`,
+`velocity`, `angle`) succeed. Isolated to a 5-line raw-Rapier reproduction with
+no GIST code: after `removeRigidBody` + recreate, `rigid.angvel()` is CLEAN but
+the same call reached through an ACCESSOR panics. GIST trips it constantly
+because `ObjectRenderer` removes and recreates a body on any pose/size/mass
+change. **Cause is INFERRED (JSC accessor mis-dispatch), not proven** — one
+prediction of that hypothesis (per-instance accessors) was already falsified.
+Full write-up, ranked fix paths, diagnostics and the twelve-probe elimination
+list: [parking_lot.md](parking_lot.md) → "Safari 27.2 panics reading Rapier
+floats through an ACCESSOR after a body is recreated". Parked by Bill pending a
+fresh-session review; no active users, so drive in Chrome meanwhile.
+
 ### 🔴 No automated test for setter idempotency / cross-engine parity
 The Rapier mass-setter bug was caught by hand. A small test harness that pumps each public `PhysicsBody` setter twice with the same value and diffs the resulting state across both engines would catch a whole class of regressions. Same for "after restore, every setter returns to a documented baseline."
 

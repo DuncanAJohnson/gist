@@ -824,3 +824,103 @@ field.
 **Diagnostic.** `/simulation/applied-force-2d` — the pull runs forever; there is
 no authoring way to stop it. Any prompt of the form "push it for N seconds"
 currently has to be re-scoped to "let the student push it".
+
+---
+
+## Safari 27.2 panics reading Rapier floats through an ACCESSOR after a body is recreated (2026-12-03)
+
+**Symptom.** In Safari 27.2 (and only Safari), every Rapier sim throws on load or
+on play. The console shows a Rust panic surfaced as a wasm trap —
+`RuntimeError: Unreachable code should not be executed` — naming whichever float
+read came first: `(evaluating 'body.mass')` from `resolveVectorKind` →
+`drawVectorArrow` → `RenderLayer.draw`, or `(evaluating 'wrapper.angularVelocity')`
+from `RapierAdapter.snapshot`. Pointer-returning reads (`position`, `velocity`,
+`angle`) succeed in the same breath. **Chrome, DuckDuckGo (WebKit, system
+framework) and Node all CLEAN**, dev and production builds both fail, and nothing
+in the repo had changed for 11 weeks — Safari auto-updated to 27.2 during the gap.
+No active users, so nothing was shipped broken; drive in Chrome meanwhile.
+
+**Reproduction — 5 lines, NO GIST code involved.** Raw Rapier 0.19.3, any world:
+
+```js
+const old = makeBody(world);          // dynamic body + one ball collider
+world.removeRigidBody(old);           // free it; Rapier reuses the arena slot
+const rb = makeBody(world);           // recreate -> handle comes back as (gen 1, index 0)
+
+rb.angvel();                          // CLEAN  -- direct call, repeatedly
+const w = { get av() { return rb.angvel(); } };
+w.av;                                 // PANIC  -- the SAME call via property access
+```
+
+Both halves run on the same object in the same instant. Also confirmed:
+`Object.getOwnPropertyDescriptor(proto,'angularVelocity').get.call(obj)` is
+**clean**, while `obj.angularVelocity` **panics**. The removal alone is harmless
+(reading a surviving sibling after a removal is clean); it is the
+**recreate-then-read-through-an-accessor** combination that trips.
+
+**Why GIST hits it constantly.** `ObjectRenderer`'s body-build effect is keyed on
+`[adapter, id, x, y, width, height, svg, angle, mass, isStatic]`
+([ObjectRenderer.tsx:162](src/components/simulation_components/objects/ObjectRenderer.tsx#L162)),
+so any pose, size or mass change REMOVES and RECREATES the body under the same
+id — on load when controls apply, and on every drag. `RapierPhysicsBody` then
+exposes `angularVelocity` and `mass` as accessors
+([RapierAdapter.ts:194-215](src/physics/rapier/RapierAdapter.ts#L194-L215)), and
+both `snapshot()` and `src/lib/vectorSources.ts` read them by property access.
+
+**Cause — INFERRED, NOT PROVEN. Treat this as the weakest link in the entry.**
+The pattern fits JavaScriptCore mis-optimizing accessor dispatch (the fast
+get-by-id inline-cache path) so that the wasm call it reaches is handed something
+stale from the freed arena slot. What is OBSERVED is only this: direct calls are
+clean, explicit `.get.call()` is clean, property access through an accessor
+panics, and it takes a recreated body to trigger it. The "inline cache"
+explanation is a hypothesis layered on those facts, and one prediction it made
+(that per-instance accessors would dodge it) was FALSIFIED — see fix path 1.
+
+**Why parked.** Bill's call 2026-12-03: write up the observations and let a fresh
+session evaluate them rather than fix on the back of a long inference chain. The
+diagnosis cost twelve probes and killed five intermediate theories, so the
+evidence deserves a cold read before code changes. No users are affected.
+
+**Suggested fix paths**, ranked — note 1 is already falsified, 2 and 3 are UNTESTED:
+
+1. ~~Per-instance accessors (`Object.defineProperty` in the constructor).~~
+   **FALSIFIED 2026-12-03** — probe v12 variant A panicked identically. The
+   accessor's location (prototype vs instance) is not the variable.
+2. **Replace the accessors with plain methods** on `PhysicsBody`
+   (`getAngularVelocity()`, `getMass()`). Untested, and the probe that would have
+   tested it never ran because variant A panicked first and poisoned the wasm
+   instance. Cost: a real interface change — `angularVelocity` and `mass` are
+   read from `snapshot()`, `vectorSources.ts` and the arrow renderer.
+3. **Computed-key access** (`body['angularVelocity']`, a different IC path).
+   Untested for the same reason. Cheapest to apply, hardest to justify in code,
+   and it only protects the call sites someone remembers to convert.
+4. **Stop removing and recreating bodies for pose changes.** MUTATE the existing
+   body (`setTranslation`/`setRotation`/`setLinvel`) and rebuild only when the
+   SHAPE genuinely changes. This removes the trigger for the common case, is a
+   performance win regardless, and is good design independent of the bug — but
+   it does not fix resize, and it leaves the underlying hazard live.
+5. **Report it upstream to WebKit.** The 5-line reproduction above has no GIST,
+   React or Vite in it. If this is a JSC regression in 27.2, an upstream fix is
+   the only thing that makes the whole class go away. Worth doing in parallel
+   with whichever workaround lands.
+
+**Diagnostics to run before fixing.** (a) Re-run the 5-line reproduction in the
+current Safari first — if a point release fixed it, everything below is moot.
+(b) Test fix paths 2 and 3 in a page that runs ONE variant per load: a panic
+poisons the module-scoped wasm instance, so several variants in one page make
+every result after the first worthless (this invalidated an early probe run).
+(c) `?simdebug=1` gives a free 3-way split from `BaseSimulation`'s own logs:
+`[sim] adapter ready` means the module and `init()` are fine, a printed
+`initial` snapshot means every body was created and `snapshot()` worked, and the
+per-step dump means stepping works.
+
+**Already ruled out — do not re-chase.** The Rapier version (0.21.0 behaves
+identically); the sim data and config (sim #1038 runs clean headlessly on both
+engines); body construction (`setCanSleep`, Max combine rules, `setMass`,
+`setRotation`, solver iterations); the Vite dep pre-bundle vs the jsdelivr build;
+module-namespace vs default-export interop; `world.timestep`; shared-world
+teardown and adapter overlap; StrictMode and HMR (production fails too); rAF and
+JIT tier-up (120 frames clean); Safari extensions and feature flags (none
+installed; reset changed nothing); and wasm-instance poisoning as the
+explanation for the selective failure — poisoning cannot be selective, and
+pointer reads keep working.
