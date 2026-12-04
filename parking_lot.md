@@ -827,69 +827,118 @@ currently has to be re-scoped to "let the student push it".
 
 ---
 
-## Adapter read-path performance — the per-frame wasm boundary is doing 50% more work than it needs to (2026-12-03)
+## Adapter read-path performance — the per-frame read path allocates and crosses the wasm seam far more than the data needs (2026-12-03)
 
-**Status: SURFACED, not scoped.** Found while chasing the Safari 27.2 regression
-(now closed — [GIST_Physics_System_Topics.md](GIST_Physics_System_Topics.md) →
-"Safari 27.2 broke Rapier sims"). Nothing here is a bug; the numbers are correct
-today. It is parked rather than shipped because Bill has not scoped it, and
-because the Safari bug that drew attention to it turned out to be upstream — so
-none of this is load-bearing for correctness.
+**Status: SURFACED, not scoped — and SPEED IS THE WEAKEST ARGUMENT FOR IT.**
+Found while chasing the Safari 27.2 regression (closed upstream —
+[GIST_Physics_System_Topics.md](GIST_Physics_System_Topics.md) → "Safari 27.2
+broke Rapier sims"). Nothing here is a bug; the numbers are correct today, and
+there is **no measured bottleneck and no user-visible symptom**. Parked because
+Bill has not scoped it and because, at diorama scale, the engine solve swamps
+all of it.
 
-**Symptom.** Every per-frame read crosses the JS↔wasm boundary more times than
-the data requires, and allocates to do it.
+**CORRECTED 2026-12-03 (later, on a code read).** The first version of this
+entry got two load-bearing claims wrong, and they would have sent the next
+person at the wrong function:
 
-1. **`Vec2Accessor` reads x and y separately, so every vector costs two wasm
-   calls and two throwaway objects.** `get x()` is `return this.read().x`, and
-   `read()` calls `rigid.translation()` and builds a fresh `{x, y}`
-   ([src/physics/vec2Accessor.ts:17-19](src/physics/vec2Accessor.ts#L17-L19);
-   constructed once per body at
-   [RapierAdapter.ts:169-187](src/physics/rapier/RapierAdapter.ts#L169-L187)).
-   So `snapshot()` costs, per dynamic body per frame: `translation()` ×2,
-   `linvel()` ×2, `rotation()`, `angvel()` — **6 boundary crossings and 4
-   discarded allocations where 4 crossings and 0 allocations would do**
-   ([RapierAdapter.ts:538-543](src/physics/rapier/RapierAdapter.ts#L538-L543)).
-   `restore()` has the mirror-image problem on writes
-   ([RapierAdapter.ts:551-562](src/physics/rapier/RapierAdapter.ts#L551-L562)).
-   This is the hottest loop in the app: precompute runs it flat out, not at
-   60 fps.
+- It called `snapshot()` "the hottest loop in the app: precompute runs it flat
+  out." **It does not.** `precompute` calls `snapshot()` **once per 60-frame
+  batch** (`PRECOMPUTE_BATCH = 60`,
+  [BaseSimulation.tsx:372](src/components/BaseSimulation.tsx#L372)), plus on
+  play/pause/recapture. It is the COLD path.
+- It claimed all three sites "sit inside the adapter or behind the existing
+  interface, so no consumer changes." **The hot site is a CONSUMER**, above the
+  adapter boundary, so the cheap framing of "tidy up the adapter" does not
+  reach it.
 
-2. **`mass` is re-read from wasm every frame for a value that only changes when
-   the setter runs.** `vectorSources.ts` reads `body.mass` **twice per line**, at
-   [vectorSources.ts:53](src/lib/vectorSources.ts#L53) and
-   [vectorSources.ts:58](src/lib/vectorSources.ts#L58) — so `force-net` and
-   `force-gravity` each cost two `rbMass()` calls, per arrow, per frame.
+**The actual hot path — `handleUpdate`, per dynamic body per FRAME**
+([JsonSimulation.tsx:1050-1210](src/components/JsonSimulation.tsx#L1050-L1210)),
+running flat out during precompute and once per rAF live. Because
+`Vec2Accessor.get x()` is `this.read().x` — one wasm call plus one throwaway
+`{x, y}` PER COMPONENT
+([vec2Accessor.ts:17-19](src/physics/vec2Accessor.ts#L17-L19)) — the per-body
+per-frame bill is roughly:
 
-3. **`ObjectRenderer` removes and recreates the body for pose changes.** Its
-   body-build effect is keyed on
-   `[adapter, id, x, y, width, height, svg, angle, mass, isStatic]`
-   ([ObjectRenderer.tsx:162](src/components/simulation_components/objects/ObjectRenderer.tsx#L162)),
-   so any pose, size or mass change frees and reallocates the colliders and
-   recomputes mass properties — on load when controls apply, and on **every
-   drag**. Mutating (`setTranslation`/`setRotation`/`setLinvel`) and rebuilding
-   only on a genuine SHAPE change would avoid that.
+| site | reads/writes | crossings |
+|---|---|---|
+| `acceleration` injection ([:1058](src/components/JsonSimulation.tsx#L1058)) | read-modify-write x and y separately (each setter reads first) | ~6 |
+| drag ([:1084-1092](src/components/JsonSimulation.tsx#L1084-L1092)) | `mass`, `hypot(v.x, v.y)`, then `v.x`/`v.y` again | ~5 |
+| derived acceleration ([:1130](src/components/JsonSimulation.tsx#L1130)) | `v.x`, `v.y` | 2 |
+| `prevVelocities` ([:1145](src/components/JsonSimulation.tsx#L1145)) | `v.x`, `v.y` | 2 |
+| frame record ([:1200-1204](src/components/JsonSimulation.tsx#L1200-L1204)) | `p.x`, `p.y`, `v.x`, `v.y` | 4 |
 
-**Suggested fix paths**, ranked — all three sit inside the adapter or behind the
-existing interface, so the accessors survive as the engine-agnostic public API
-and no consumer changes:
+**~15-20 crossings and as many discarded allocations, where two vector reads
+and one write would do.** Second hot site: `resolveVectorKind` reads
+`body.mass` **twice per force line**
+([vectorSources.ts:53](src/lib/vectorSources.ts#L53),
+[:58](src/lib/vectorSources.ts#L58)), per arrow, per frame.
 
-1. **Cache `mass` on the wrapper**, invalidated in the mass setter. Smallest
-   diff, removes 4 wasm calls per arrow per frame.
+`snapshot()`/`restore()` are the cold path but worth noting while anyone is in
+there: each `Vec2Accessor` setter reads before writing, so `restore()`'s
+`position.x = …; position.y = …` is four crossings and TWO `setTranslation`
+calls per vector, the first of which publishes a mixed old-y/new-x pose
+([RapierAdapter.ts:551-562](src/physics/rapier/RapierAdapter.ts#L551-L562)).
+Harmless today — nothing steps between the two writes — but it is a semantic
+wart, not just a slow one.
+
+**Magnitude, stated honestly.** Order of a microsecond per body-frame against a
+Rapier solve that dominates it by orders of magnitude, on scenes of 1-3 objects
+(invariant #5). The revisit triggers are the ones already recorded for the
+body-sleep decision — **object count, and low-performance hardware, especially
+Chromebooks** ([GIST_Physics_System_Topics.md](GIST_Physics_System_Topics.md) →
+Performance & tuning). Until one of those fires, the case for this work is that
+the code is wasteful and verbose, NOT that the app is slow.
+
+**Fix paths, re-ranked by value-over-risk:**
+
+1. **Hoist one `mass` local per call in `resolveVectorKind`.** Two lines, halves
+   those reads, zero staleness surface. **PREFER THIS OVER CACHING** — see the
+   hazard below.
 2. **`snapshot()`/`restore()` read and write raw off `rigid`** into locals
    instead of through the wrapper accessors. `Registered` already carries
-   `rigid` beside `wrapper` ([RapierAdapter.ts:71-75](src/physics/rapier/RapierAdapter.ts#L71-L75)),
-   so nothing new is plumbed. Symmetric change applies to `PlanckAdapter`.
-3. **Mutate instead of rebuild in `ObjectRenderer`.** Largest win and the best
-   design of the three, but the largest diff, and it cannot cover a genuine
-   resize.
+   `rigid` beside `wrapper`
+   ([RapierAdapter.ts:71-75](src/physics/rapier/RapierAdapter.ts#L71-L75)), so
+   nothing new is plumbed; it also retires the mixed intermediate pose. Cold
+   path, so this is cleanliness, not speed. Symmetric change in `PlanckAdapter`.
+3. **A batched state read on the adapter interface** (one call returning
+   position, velocity, angle, angvel) is what would actually fix the hot path,
+   since `handleUpdate` is a consumer and cannot be fixed from inside the
+   adapter. Legitimate under invariant #4 — the adapter IS the compatibility
+   layer — but it is an INTERFACE ADDITION both engines must implement, so it
+   wants a real reason to exist. Do not do this for a microsecond.
+4. **Mutate instead of rebuild in `ObjectRenderer`** — **NOT a performance item;
+   file it as architecture.** The build effect is keyed on `[adapter, id, x, y,
+   width, height, svg, angle, mass, isStatic]`
+   ([ObjectRenderer.tsx:162](src/components/simulation_components/objects/ObjectRenderer.tsx#L162)),
+   so any pose/size/mass change frees and reallocates colliders and recomputes
+   mass properties. That same dep array is the mechanism behind the BN-B
+   seat-staleness bug: it rebuilds on a CHANGED derived pose and silently fails
+   to rebuild on an IDENTICAL one, which is why `pendingPoseSyncRef` exists
+   ([Notes_on_Ramps_and_Tracks_Refactor.md](Notes_on_Ramps_and_Tracks_Refactor.md)
+   → Findings 2026-12-03). Mutating would make the seam pose reach the body by
+   exactly ONE path and could retire that workaround — the generalization that
+   note parked. Real behavioral surface, though: a rebuild RESETS body state to
+   authored config and a mutation does not, so this is a design task, and it
+   does not jump BN-D.
 
-**Explicitly NOT a Safari workaround.** An earlier framing of this session sold
-these as "fix the bug AND go faster". That framing is wrong and is recorded here
-so it is not revived: the Safari panic is an upstream WebKit defect already
-fixed in a newer WebKit, GIST cannot fix it, and none of the three paths above
-is known to dodge it. They are worth doing because the code is wasteful, and for
-no other reason.
+**The mass cache is a trap — do not take the obvious version.** Rapier has no
+body-level mass: it lives on the COLLIDERS, and the setter scales each one and
+calls `recomputeMassPropertiesFromColliders()`
+([RapierAdapter.ts:208-251](src/physics/rapier/RapierAdapter.ts#L208-L251)). So
+a wrapper-level cache must be invalidated by anything that touches colliders,
+not merely by our own setter. This is the exact field where `body.mass = X` was
+a SILENT NO-OP on Rapier until 2026-08-13, and a stale cache fails the same
+quiet way: `force-net = m·a` and `force-gravity = m·g` would read wrong, the FBD
+would stop closing, and nothing would throw. Fix path 1 buys most of the win
+with none of that.
 
-**Diagnostic.** No reproduction needed — read the three call sites above. A
-before/after measurement would use precompute wall-time on a multi-body sim,
-since that is the loop that runs the reads flat out.
+**Explicitly NOT a Safari workaround.** An earlier framing sold these as "fix
+the bug AND go faster". That framing is wrong and is recorded here so it is not
+revived: the Safari panic was an upstream WebKit defect already fixed in a newer
+WebKit, GIST could not fix it, and none of the paths above is known to dodge it.
+They are worth doing because the code is wasteful, and for no other reason.
+
+**Diagnostic.** No reproduction needed — read the call sites above. Any
+before/after measurement must profile `handleUpdate` during precompute (the
+per-frame loop), NOT `snapshot()`, and should run on Chromebook-class hardware,
+since that is the trigger that would make this worth doing at all.
