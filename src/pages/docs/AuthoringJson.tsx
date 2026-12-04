@@ -541,9 +541,36 @@ function AuthoringJson() {
         gravity off to fake a top-down view: gravity stays on and the riders rest on real surfaces.
       </p>
       <p>
+        <strong>Bench-dimension sliders (BN-D, 2026-12-03) — expansion-aware, like{' '}
+        <code>ramp.*</code>.</strong> A slider bound to <code>bench.y</code>,{' '}
+        <code>bench.from</code> or <code>bench.to</code> never touches a physics body: the value
+        overrides the authoring param <em>ahead of</em> the expansion seam, the slab is
+        re-synthesized, and seated riders re-seat onto the new surface. Because control values are
+        already in the frame-cache key, invariant #13 is satisfied for free.{' '}
+        <code>bench.y</code> moves the fall height (and every rider with it);{' '}
+        <code>bench.to</code> moves the <em>edge a body leaves</em>, which in a projectile lab is
+        arguably the more interesting knob. Two differences from the ramp precedent worth knowing:
+        there is <strong>no companion rule</strong> (a triangle needs two of four interdependent
+        params; a bench's three are independent, so an override replaces only itself), and{' '}
+        <code>bench.thickness</code> is deliberately <strong>not</strong> controllable — it is
+        cosmetic, so a slider on it would change the picture and teach nothing.
+      </p>
+      <p>
+        Two guards exist because a slider reaches states authoring rarely does. A span driven to
+        zero or inverted would make <code>makeBench</code> throw and the seam <em>drop</em> the
+        bench — taking its riders' seat target with it — so a moved end is clamped to a minimum
+        span and the clamp is reported as <code>bench-span-collapsed</code>. A rider left past a
+        moved end is clamped onto the shortened span (<code>seat-off-span</code>), and a height
+        slider dragged to the floor re-reports <code>bench-at-ground</code> on every expansion.
+        A <code>bench.*</code> slider pointed at an object with no <code>bench</code> field used
+        to no-op silently; it now reports <code>surface-control-wrong-target</code> — and so does
+        the equivalent <code>ramp.*</code> mistake, which had the same hole.
+      </p>
+      <p>
         Living exhibits: <code>/simulation/aristotle-benches</code> (three µ lanes, eval bench B23)
         and <code>/simulation/marble-off-table</code> (projectile off an edge, range = v·√(2h/g)
-        with h measured to the cup rim). Canonical doc:{' '}
+        with h measured to the cup rim — with live <code>bench.y</code> and <code>bench.to</code>
+        sliders, so the whole relation is explorable without editing JSON). Canonical doc:{' '}
         <code>Notes_on_Ramps_and_Tracks_Refactor.md</code> (BN1–BN8).
       </p>
 

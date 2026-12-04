@@ -25,6 +25,28 @@ export const VECTOR_KINDS = [
 
 export type VectorKind = (typeof VECTOR_KINDS)[number];
 
+/**
+ * The kinds with NO WRITABLE SOURCE — every `force-*` kind, and only those.
+ *
+ * Forces are read-only by physics, not by policy: `force-net` is DERIVED from
+ * measured motion and the component forces are read back out of the solver
+ * (invariant #14), so there is nothing to write. `appliedForce.*` is the one
+ * writable force path, and it is NOT a kind name (`force-applied` is its arrow).
+ *
+ * `velocity` and `acceleration` are deliberately ABSENT: both are writable —
+ * velocity straight onto the body, acceleration via `userData.
+ * configuredAcceleration` — and sliders on them are a taught, shipped
+ * capability. Conflating "readable as a vector kind" with "read-only" is what
+ * killed every `velocity.x` / `acceleration.x` slider between 2026-08-14 and
+ * 2026-12-03.
+ *
+ * DERIVED from VECTOR_KINDS on purpose: a new force kind joins this set for
+ * free, and no second list can fall out of step with the first.
+ */
+export const READ_ONLY_VECTOR_KINDS: readonly VectorKind[] = VECTOR_KINDS.filter(
+  (k): k is VectorKind => k.startsWith('force-'),
+);
+
 export const VECTOR_COLORS: Record<VectorKind, string> = {
   velocity: '#2ecc71',          // green    — motion / kinematics
   acceleration: '#9b59b6',      // purple   — change in motion

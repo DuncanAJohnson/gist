@@ -12,6 +12,7 @@
     {
       "id": "slideRamp",
       "x": 2.6,
+      "y": 0,
       "friction": 0.4,
       "ramp": { "angle": 15, "slopeLength": 5, "highSide": "left" }
     },

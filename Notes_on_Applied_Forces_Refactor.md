@@ -2891,3 +2891,131 @@ note; nothing authorable, so contract and LLM unaffected.
 **Next session leads off with:** whatever remains of applied forces through
 Phase 4 per the roadmap; object-to-object relative positioning (wishlist §1)
 stays the queued candidate behind it.
+
+### Findings 2026-12-03 — REGRESSION FOUND + FIXED: the force-path read-only guard also killed every `velocity.x` / `acceleration.x` slider (16 weeks live)
+
+**Found on the R6 BN-D drive** (ramps & tracks — a BYO-LLM marble-off-the-table
+sim), but it belongs here: the guard is this workstream's, added 2026-08-14 when
+force kinds became readable property paths.
+
+**Symptom Bill saw** — Chrome and DuckDuckGo, on page load and again on every
+slider/drag commit:
+
+> `setNestedValue: "velocity.x" is READ-ONLY — velocity is measured, not set.`
+> `Bind the control to "appliedForce.x" / "appliedForce.magnitude" instead.`
+
+The marble's speed slider rendered, moved, and did **nothing**.
+
+**Root cause — the right guard against the wrong SET.** Making `force-*` paths
+readable put them within a slider's reach, so `setNestedValue` grew a rejection
+branch; a `force-net.x` write would otherwise have thrown on `target[lastKey]`.
+Correct. But the branch tested membership in **`VECTOR_KINDS`**, which is the
+list of ARROW kinds — and that list contains `velocity` and `acceleration`
+alongside the six forces. Both are writable (velocity straight onto the body
+through the `Vec2Accessor` setter; acceleration via
+`userData.configuredAcceleration`), and both are taught as slider paths in the
+schema describe AND in FILL CONTROLS. Worse, the `acceleration.` redirect sits
+*below* the guard, so it was unreachable too.
+
+**Why it hid for sixteen weeks — and the lesson.** `applyControlToBody` routes
+`.magnitude` / `.angle` to `writeVectorPolar` BEFORE `setNestedValue` ever runs.
+Every polar slider therefore kept working, including the ramp "speed down the
+incline" sliders that were drive-validated in August and the projectile
+launch-speed/angle pair the prompt pushes hardest. The broken half was only the
+CARTESIAN form, and it failed with a console warning rather than a visible
+error — the same silent-no-op class as the µ slider with no friction accessor
+and `body.mass = X` before the Rapier setter. **A guard added for one kind of
+path must be scoped to that kind of path, and the set it tests is the whole
+bug.**
+
+**Blast radius: 7 of our own exhibits**, dead since 2026-08-14 —
+`appliedForce1D` (initial horizontal speed), `ballIntoCupArc` (both launch
+components), `bowlingBallAndFeather`, `freefallWithDrag`, `marbleOffTable`
+(BN-D's own lab), `tossBall`, `twoBoxes` (both boxes). Plus every
+LLM-generated sim that took the prompt at its word, which is most
+kinematics scenes: `"velocity.x"` is the first path the FILL CONTROLS list
+names.
+
+**Fix — one derived set, at the source of truth.**
+`READ_ONLY_VECTOR_KINDS` in `vectorTheme.ts` (the vector-kind source of truth
+per CLAUDE.md), computed as `VECTOR_KINDS.filter(k => k.startsWith('force-'))`,
+and the guard now tests that. Derived rather than hand-listed on purpose: a new
+force kind joins the read-only set for free and no second list can drift from
+the first. `appliedForce` is untouched by construction — it is not a kind name
+(`force-applied` is its arrow), which is exactly invariant #14's "the one force
+with a writable source".
+
+Verified: `READ_ONLY_VECTOR_KINDS` = the six `force-*` kinds and nothing else;
+`velocity`/`acceleration` are no longer members; every `force-` kind is covered;
+`tsc` and lint at their known baselines. **Behavioral confirmation is the
+re-drive** — the warning should disappear and the marble's speed slider should
+bite.
+
+**Open question for the dev team, not fixed here:** this is the third silent
+no-op of the same shape (friction accessor, Rapier mass setter, now the
+read-only guard). All three were writes that the runtime SWALLOWED while the
+control looked alive. The structural answer would be a control-path validation
+at the seam — every slider's `property` checked against a single registry of
+writable paths, reported on the diagnostics bus — which is a generalization of
+`checkForceControlTarget` and `checkSurfaceControlTarget` rather than new
+machinery. Parked for Bill to scope.
+
+---
+
+### Findings 2026-12-04 — the ⇧-click box now resolves the DECLARED CONTACT on one click (T10 follow-on, T11 disclosure)
+
+**The drive that found it.** The v3 BYO-LLM run (tilt-until-slip incline, see
+`BYO_LLM_Prompt.md`) produced exactly the masking the run log predicted: board
+µ 0.45, a roughness slider on the block over [0.05, 0.8], so the slider is dead
+across more than half its range and the bus said so verbatim. Bill ⇧-clicked
+the block to check the numbers and got the block's µ alone — **"when I shift
+click on the box, I should see the friction of the ramp as well."**
+
+**The gap was discoverability, not capability.** The interaction box has
+computed `max(µ_a, µ_b)` and named the governing body since 2026-08-26, but
+only via a SECOND gesture: keep ⇧ held and hover another target. A disclosure
+whose whole purpose is to make an invisible engine rule visible cannot require
+the user to already know it is there. The one pending drive confirmation on the
+2026-08-26 entry was literally "⇧-click boxes on a sim with a ramp and the
+floor" — this is that confirmation, and it came back as a UX finding.
+
+**Fix: `declaredContactFor` (`src/lib/infoTargets.ts`).** With one box pinned
+and nothing else pinned or hovered, the pin resolves a partner by itself and
+renders partner box + interaction box underneath. The relation used is
+`seatOn`, chosen for three reasons:
+
+1. it is the pair the AUTHOR declared, not one we inferred;
+2. it is config-state truth available BEFORE the first step — live engine
+   contacts are not, and the scene that prompted this was pre-run;
+3. it is already the pair `reportSeatFrictionMasking` reasons about, so the box
+   and the diagnostics bus agree by construction rather than by coincidence.
+
+Resolution is one hop, surface-first: a rider resolves to its surface, a
+surface to its single rider, `seatOn: "ground"` to the floor wall (whose box
+already explains that walls carry no material). More than one rider resolves to
+NOTHING rather than picking a favourite — a three-lane bench stack would
+otherwise show an arbitrary pair. A ⇧-hover on any other body still overrides
+the auto-pair, because the existing `second` target suppresses it.
+
+**It is labelled a hint, not a claim about the solver.** The partner box reads
+`declared contact · block rests on this`. `seatOn` is a start pose and never a
+runtime constraint (invariant #1), so a rider that has left its surface mid-run
+would still show the pair — which is honest about what the field means and
+avoids implying the contact-force seam was consulted.
+
+Verified: 11/11 on a resolver smoke test (rider→surface, surface→rider,
+ground→floor, unseated, dangling id, two-rider ambiguity, wall pin, unknown id,
+a 3-lane stack both directions, and a seated surface preferring downhill);
+`tsc` clean; lint at the known 4-item baseline; `vite build` ✓.
+
+**What this does for T11.** The pair-friction hold's stated precondition was
+that a teacher can SEE which body owns a contact. That was true in principle
+since August and false in practice until now — the observation cost two
+gestures and a piece of knowledge. It is now one click on the body you were
+already looking at. The forcing function (resolve before G6-with-friction
+ships) is unchanged, but the hold is better supported than it was this morning.
+
+**Still open, unchanged:** whether the interaction box should also say whether
+the pair is currently IN CONTACT (the contact-force seam knows) — now the
+natural next step rather than a nicety, since the auto-pair deliberately shows
+a DECLARED contact that the solver may have ended.

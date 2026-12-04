@@ -110,6 +110,68 @@ The schema lists three engines but says nothing about which fields/ranges work w
 ### 3.7 📋 Schema description prose is the prompt
 Already noted in [GIST_Physics_System_Topics.md](GIST_Physics_System_Topics.md). Every field's `.describe()` matters as much as its type. A description that's "correct for humans" can produce bad LLM behavior. Worth a periodic review pass — and worth treating as part of the same review surface as any new feature's documentation.
 
+### 3.8 🔴 Remix does not inherit the scene it is editing — the 2026-12-04 bench specimens
+
+**First exercise of the deployed `bench` vocabulary through GIST's own pipeline**
+(R6's BN-C gate, run by Bill after `modal deploy` of generate + remix). Both
+specimens are REMIXES of the v3 tilt-until-slip incline; both were expanded
+through `expandObjects` to get these numbers, so they are measured, not read.
+
+Source scene: `pixelsPerUnit` 32 → **25 × 18.75 m**. Ramp `board` occupies
+x[3.11, 16.89].
+
+**Remix A — "add a bench above the ramp with a block on it and an applied force
+slider."**
+
+| | |
+|---|---|
+| ✅ | `bench` emitted correctly: `{y, from, to}`, `friction: 0`, no width/height/svg, `x`/`y` as 0 placeholders |
+| ✅ | `seatOn: "table"` on the new block; mass parity with the ramp block (2 kg both) |
+| ✅ | `appliedForce: {magnitude: 0, angle: 0}` — polar form, correctly paired |
+| ✅ | **Added the output the lesson needs unprompted**: `force-net.x` on the ramp block, plus a graph of it. The teacher said "calculate"; the model made it checkable |
+| 🔴 | **The bench is authored in a scene that does not exist.** `from: 18, to: 62` in a **25 m** scene — 84% of the slab is off-canvas. The new block sits at x = 30, **entirely off-screen** |
+| 🔴 | **The applied-force slider was never added** — one of three clauses dropped (the known multi-instruction remix failure, 2026-09-03 register) |
+| 🟡 | `title`/`description` still describe only the tilt-until-slip lesson — the sim no longer matches its own description |
+
+**Remix B — "put the box on the bench and give it an applied force slider."**
+
+| | |
+|---|---|
+| 🔴 | **The slider went on the WRONG body** — `bench_block` (from remix A), not the `bench_box` just added. "It" was mis-resolved |
+| 🔴 | `bench_box` instead got a HARDCODED `appliedForce.magnitude: 10` with no control: a 2 kg body under a permanent 10 N push the teacher cannot touch |
+| 🔴 | **Unrequested mutation of an object it was not asked to edit**: the bench moved from `{y: 6, from: 18, to: 62}` to `{y: 7.5971, from: -0.5108, to: 43.4892}`. Note the span is preserved to the millimetre (44.0000 both times) — it re-centred the slab and invented four decimals of precision while doing it |
+| 🔴 | The slider that DID appear drives the off-screen block, so a student moving it sees nothing |
+| 🟡 | `bench_box` friction 0.1 against a µ 0 bench → contact runs at 0.1, which pollutes the very comparison the lesson is built on |
+| 🟡 | Force graph range `[-10, 10]` N; with the mass slider at 10 kg and the angle at 45° the ramp block's `force-net.x` reaches ~46 N — **fourth instance** of "every control correct alone, wrong against the others" |
+
+**The one-line diagnosis: remix edits the JSON, not the SCENE.** Every geometric
+defect above is the same fault — new objects are placed in a coordinate space the
+model invented rather than the one `environment.pixelsPerUnit` already fixed.
+The generate pipeline gets `scene_dimension` from its skeleton stage; the remix
+stages get the slice they are editing and the user's words, and nothing tells
+them how big the world is. §6.1's skeleton-gate check *"object positions are
+inside the implied canvas"* exists precisely for this and has no remix analogue.
+
+**Corroboration for the held friction question:** the carried-over slider is
+labelled "Surface friction coefficient (µ)" and targets the BLOCK. The model
+conflated the two sides of the contact in the label itself — which is exactly
+the vary-the-rider / vary-the-surface ambiguity recorded in
+`Notes_on_Ramps_and_Tracks_Refactor.md` → Open questions (2026-12-04).
+
+**One defect from this run WAS fixed, because it was ours, not the prompt's:**
+both specimens tripped `ramp-derived-wins` — a seam diagnostic that fired on
+`y: 0`, the placeholder the schema itself tells authors to write. It was the
+only entry on the bus for either sim. Backported the bench pass's existing
+zero-exemption to the ramp pass; both specimens now expand with an empty bus.
+See `Notes_on_Ramps_and_Tracks_Refactor.md` Findings 2026-12-04 (later). Worth
+noting for this doc's purposes: **the schema-conformant output is what exposed
+it.** Our hand-authored exhibits omitted the required field and stayed silent;
+the LLM wrote it because the schema says it is required.
+
+**Bill's call (2026-12-04): note the rest, do not fix it.** No prompt edits from these
+specimens; the dev-testing workflow stays on BYO-LLM, where the spec is one
+hand-written file we can read in full. See §6.7 for the direction these feed.
+
 ---
 
 ## 4. Improvements: prompt content
@@ -346,6 +408,37 @@ Run the suite on every prompt change. Catches "tightening this rule fixed projec
 
 ### 6.6 ⭐ Cross-pipeline shared validator
 Both the full pipeline and the remix pipeline assemble final configs and validate them. The validator should be the same code path — and ideally run *server-side, before SSE-emitting the final content* — so the frontend never receives a malformed config. Probably already this way; worth verifying.
+
+### 6.7 ⭐⭐⭐ ONE prompt truth, three surfaces (BYO · generate · remix) — *direction set by Bill, 2026-12-04*
+
+Today the same vocabulary is taught in three unrelated texts: the staged prompt
+assembled from `gist_instructions.py` + the generated schema, the remix router's
+stage prompts, and the hand-written `BYO_LLM_Prompt.md`. The 2026-12-04 bench
+run showed all three teaching `bench` differently well — a cold ChatGPT handed
+the BYO spec emitted a cleaner bench scene than GIST's own remix did.
+
+**The target:** a single source of prompt truth, projected onto each surface,
+with each surface adding only what is genuinely its own:
+
+- **BYO** adds the paste-path framing and the curated subset (the full schema
+  will never fit a free-tier context — §3.5).
+- **Generate** adds the stage decomposition and the skeleton's `scene_dimension`.
+- **Remix** adds the delta layer — and this is the part the specimens prove is
+  missing: *what already exists, and what the user asked to change about it.*
+  A remix that cannot see the scene's dimensions cannot place anything in it.
+
+**Why this is the right shape rather than "fix the remix prompt":** a capability
+lands in three places today (schema + prompt, docs, renderers — invariant #2),
+and the BYO direction already reframed that by moving one prompt OUT of the repo.
+If each surface keeps its own hand-maintained copy of the vocabulary, every
+future capability lands in five places and drifts in four. One truth with
+projections keeps the three-places rule intact as the surfaces multiply.
+
+**Relation to existing items:** this subsumes §6.2 (state-aware remix prompts)
+and gives §6.1's skeleton gate a remix-side twin; §5.2's per-stage tailoring is
+the mechanism, not a competing idea. **Not scoped, not sequenced** — it is a
+direction with two specimens behind it (§3.8), recorded so the next capability
+does not get built against three prompts by reflex.
 
 ---
 

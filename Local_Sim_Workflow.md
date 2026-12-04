@@ -108,6 +108,26 @@ schema is the source of truth; when in doubt, read it.
 Required per object: `id`, `x`, `y`, `width`, `height`, `svg` (the renderable
 name, matched against the manifest).
 
+**AUTHOR TO THE CONTRACT, even where the runtime would forgive you**
+(2026-12-04). Nothing in the frontend runs Zod `.parse()` (CLAUDE.md invariant
+#1), so a local sim that omits a REQUIRED field loads perfectly well — and that
+is a trap, because it makes our exhibits a weaker test than real input. Worked
+example: every ramp exhibit omitted `y`, so none of them ever wrote the field
+the schema demands, and a seam diagnostic that mis-fired on the documented
+`y: 0` placeholder went unnoticed until the first LLM-generated ramp — which
+obeyed the schema — tripped it. **An exhibit more minimal than the contract is
+a test that cannot fail the way real input does.**
+
+For objects whose geometry is DERIVED — `ramp`, `bench`, `container`, or
+anything carrying `seatOn` — the rule reads:
+
+- **Author `"y": 0`** as the documented placeholder (and `"x": 0` too for a
+  `bench`, whose x comes from the span). Do not omit it, and do not compute a
+  real height: `y` is an object's CENTER, so a hand-computed value is the exact
+  mistake these fields exist to prevent.
+- **OMIT `width`, `height`, `svg` and `isStatic`** — those are synthesized, and
+  authoring them raises a `*-derived-wins` diagnostic on the bus.
+
 Common optional fields (with engine defaults):
 - `velocity` — `{ x, y }`, default `{0,0}`.
 - `acceleration` — `{ x, y }`, default `{0,0}`. **Additive on top of gravity**,
@@ -117,7 +137,9 @@ Common optional fields (with engine defaults):
 - `restitution` — default `0.8`.
 - `isStatic` — default `false`.
 - `showVectors` — array of arrow kinds to draw, e.g. `["velocity"]`,
-  `["netForce"]`. Source of truth for kinds/colors is `vectorTheme.ts`.
+  `["force-net"]`. Source of truth for kinds/colors is `vectorTheme.ts`
+  (`VECTOR_KINDS`); the force kinds are all `force-` prefixed, so `"netForce"`
+  is not a kind and silently draws nothing.
 
 A fuller real example with controls/outputs/graphs:
 [src/simulations/ballIntoCupDrop.json](src/simulations/ballIntoCupDrop.json).

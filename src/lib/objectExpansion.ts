@@ -69,6 +69,36 @@ const RAD_TO_DEG = 180 / Math.PI;
  *  no re-registration, no new blob URL). */
 const rampCache = new Map<string, { sig: string; result: Ramp }>();
 
+/**
+ * The fields a synthesized-geometry object (`ramp` / `bench`) authored that the
+ * seam DERIVES and therefore ignores — the body of the `*-derived-wins`
+ * diagnostics. Returns the offending names so the message can list what is
+ * actually wrong instead of reciting the whole set.
+ *
+ * `y` (and `x`, where the surface derives it) is EXEMPT AT 0, because `0` is
+ * not a value here — it is the placeholder the schema itself instructs authors
+ * to write, on a field the schema also makes REQUIRED. Reporting it meant every
+ * contract-conformant ramp raised a warning: our hand-authored exhibits omit
+ * `y` entirely and stayed silent, while the first LLM-generated ramp to reach
+ * the seam wrote the required field and tripped it (2026-12-04 remix
+ * specimens — it was the ONLY entry on the bus for both). A disclosure that
+ * fires on correct authoring teaches people to ignore the badge, which costs
+ * far more than this check is worth. A NON-zero y is still a real mistake and
+ * still reported: it means the author believes they are placing the object.
+ *
+ * The bench pass has had this exemption since BN-A; the ramp pass predates it
+ * (R3/SO-C) and this is the backport, with the two now sharing one rule.
+ */
+function derivedWinsFields(obj: ObjectConfig, derivesX: boolean): string[] {
+  const hit: string[] = [];
+  if (obj.width !== undefined) hit.push('width');
+  if (obj.height !== undefined) hit.push('height');
+  if (obj.svg !== undefined) hit.push('svg');
+  if (derivesX && obj.x !== undefined && obj.x !== 0) hit.push('x');
+  if (obj.y !== undefined && obj.y !== 0) hit.push('y');
+  return hit;
+}
+
 /** Exposed for tests/harnesses only. */
 export function clearRampExpansionCache(): void {
   rampCache.clear();
@@ -90,11 +120,14 @@ function expandRampObjects(objects: ObjectConfig[], angleScale: number): {
 
     // Authoring checks outside the cache (bus cleared per re-expansion;
     // keyed dedupe keeps repeats to one entry) — container-pass precedent.
-    if (obj.width !== undefined || obj.height !== undefined || obj.svg !== undefined || obj.y !== undefined) {
+    const rampDerived = derivedWinsFields(obj, false);
+    if (rampDerived.length > 0) {
       reportDiagnostic(
         `ramp-derived-wins:${obj.id}`,
-        `expandRampObjects: ramp "${obj.id}" also authors width/height/svg/y — ` +
-          `derived values win; the authored ones are ignored.`,
+        `expandRampObjects: ramp "${obj.id}" also authors ${rampDerived.join(', ')} — ` +
+          `the ramp derives ${rampDerived.length === 1 ? 'it' : 'those'} from its own ` +
+          `parameters, so the authored ${rampDerived.length === 1 ? 'value is' : 'values are'} ` +
+          `ignored. (y: 0 is the documented placeholder and is fine.)`,
       );
     }
     if (obj.isStatic === false) {
@@ -185,16 +218,16 @@ function expandBenchObjects(objects: ObjectConfig[], sceneWidth: number): {
 
     // Authoring checks outside the cache — ramp-pass precedent. Both x AND y
     // are derived here (x from the span, y from the surface height), so an
-    // authored value of either is ignored, not just y.
-    if (
-      obj.width !== undefined || obj.height !== undefined || obj.svg !== undefined ||
-      (obj.x !== undefined && obj.x !== 0) || (obj.y !== undefined && obj.y !== 0)
-    ) {
+    // authored value of either is ignored, not just y. Zero is exempt on both:
+    // see derivedWinsFields.
+    const benchDerived = derivedWinsFields(obj, true);
+    if (benchDerived.length > 0) {
       reportDiagnostic(
         `bench-derived-wins:${obj.id}`,
-        `expandBenchObjects: bench "${obj.id}" also authors width/height/svg/x/y — ` +
-          `derived values win (x and y come from bench.from/to and bench.y); the ` +
-          `authored ones are ignored.`,
+        `expandBenchObjects: bench "${obj.id}" also authors ${benchDerived.join(', ')} — ` +
+          `the bench derives ${benchDerived.length === 1 ? 'it' : 'those'} from bench.from/to ` +
+          `and bench.y, so the authored ${benchDerived.length === 1 ? 'value is' : 'values are'} ` +
+          `ignored. (x: 0 / y: 0 are the documented placeholders and are fine.)`,
       );
     }
     if (obj.isStatic === false) {
@@ -578,6 +611,93 @@ export function applyRampControlOverrides(
   });
 }
 
+export type BenchControlParam = 'y' | 'from' | 'to';
+
+/**
+ * A collapse guard leaves at least this fraction of the scene width of span,
+ * so a slider can never drive a bench to zero or negative length.
+ */
+const MIN_BENCH_SPAN_FRACTION = 0.01;
+
+/**
+ * Bench-dimension sliders (R6 BN-D, 2026-12-03): the flat sibling of
+ * `applyRampControlOverrides`. A slider bound to "bench.y" / "bench.from" /
+ * "bench.to" never touches a physics body — the value overrides the authoring
+ * param AHEAD of the expansion seam, makeBench re-synthesizes the slab, and
+ * riders re-seat on the new surface. Invariant #13 is satisfied for free:
+ * control values are already in JsonSimulation's frame-cache key.
+ *
+ * NO COMPANION RULE, unlike ramps — a triangle needs exactly two of four
+ * interdependent params, but a bench's three are INDEPENDENT (surface height,
+ * left end, right end), so an override simply replaces its own param and
+ * leaves the rest alone. `thickness` is deliberately NOT slider-able: it is
+ * cosmetic (the top surface stays at `bench.y` regardless), so a slider on it
+ * would change the picture and teach nothing.
+ *
+ * TWO guards, because a slider can reach states authoring rarely does:
+ *
+ * - SPAN COLLAPSE. `makeBench` throws on `to <= from` (and the seam then drops
+ *   the bench, taking its riders' seat target with it — a vanishing lane
+ *   mid-drag). A moved end is therefore clamped to keep a minimum span, and
+ *   the clamp is reported: live config-state truth, which is exactly the bus's
+ *   ratified semantic.
+ * - The `bench.y <= 0` case needs nothing here — `expandBenchObjects` checks
+ *   it outside its cache, so dragging a height slider to the floor re-reports
+ *   `bench-at-ground` on every expansion by construction.
+ *
+ * A moved end MATERIALIZES as an explicit value (a full-scene bench whose
+ * `to` slider moves stops defaulting to the scene edge), the same reasoning as
+ * the edit back-feed's move case: the slider said "this end, here".
+ */
+export function applyBenchControlOverrides(
+  objects: ObjectConfig[],
+  overrides: Record<string, Partial<Record<BenchControlParam, number>>>,
+  sceneWidth: number,
+): ObjectConfig[] {
+  const ids = Object.keys(overrides);
+  if (ids.length === 0) return objects;
+
+  return objects.map((obj) => {
+    const over = obj.bench && overrides[obj.id];
+    if (!over || !obj.bench) return obj;
+    const entries = (Object.entries(over) as [BenchControlParam, number][]).filter(
+      ([, v]) => typeof v === 'number' && Number.isFinite(v),
+    );
+    if (entries.length === 0) return obj;
+
+    const params = { ...obj.bench };
+    for (const [param, value] of entries) params[param] = value;
+
+    // Resolve the span against the factory's own defaults before guarding, so
+    // a slider on one end of a full-scene bench is checked against the edge it
+    // actually gets.
+    const minSpan = sceneWidth * MIN_BENCH_SPAN_FRACTION;
+    const from = params.from ?? 0;
+    const to = params.to ?? sceneWidth;
+    if (to - from < minSpan) {
+      // Clamp whichever end the slider moved; if both moved, keep `from` and
+      // push `to` out (the left end is the anchor a reader expects to hold).
+      const movedTo = entries.some(([p]) => p === 'to');
+      if (movedTo || !entries.some(([p]) => p === 'from')) {
+        params.to = from + minSpan;
+        params.from = from;
+      } else {
+        params.from = to - minSpan;
+        params.to = to;
+      }
+      reportDiagnostic(
+        `bench-span-collapsed:${obj.id}`,
+        `applyBenchControlOverrides: a slider drove bench "${obj.id}" to a span of ` +
+          `${(to - from).toFixed(4)} (from ${from} to ${to}), at or below the minimum ` +
+          `${minSpan.toFixed(4)}. Clamped to [${params.from}, ${params.to}] so the bench ` +
+          `still exists — raise the slider's min/max so a student cannot collapse it.`,
+      );
+    }
+
+    return { ...obj, bench: params };
+  });
+}
+
 /**
  * Edit back-feed — the INVERSE of the ramp pass, for EditOverlay commits
  * (SO-B drive finding 2026-08-06: resizing a ramp "didn't take" because the
@@ -882,6 +1002,61 @@ export function checkForceControlTarget(
           `The slider will push "${c.targetObj}" (a second, separate force) and leave the ` +
           `authored force untouched — probably the agent/patient mix-up: the slider ` +
           `belongs on the body that carries the force, not the one applying it.`,
+      );
+    }
+  }
+}
+
+/**
+ * Surface-dimension sliders pointed at the wrong object (R6 BN-D, 2026-12-03).
+ *
+ * `applyRampControlOverrides` and `applyBenchControlOverrides` both no-op when
+ * the target carries no `ramp` / `bench` field — correct, but SILENT, which is
+ * the same failure class as the µ slider that wrote to nothing before the
+ * friction accessor existed and `body.mass = X` before the Rapier setter was
+ * fixed. The slider renders, the student drags it, and the scene does not move.
+ * The bus is the right home: live config-state truth, with an actionable fix.
+ *
+ * Covers ramps as well as benches, since the hole predates the bench pass.
+ */
+export function checkSurfaceControlTarget(
+  objects: ExpandedObjectConfig[],
+  controls: readonly ControlConfig[],
+): void {
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  const surfacesOfKind = (kind: 'ramp' | 'bench') =>
+    objects.filter((o) => o[kind] !== undefined).map((o) => o.id);
+
+  for (const c of controls) {
+    if (c.type !== 'slider') continue;
+    const kind = c.property.startsWith('ramp.')
+      ? 'ramp'
+      : c.property.startsWith('bench.')
+        ? 'bench'
+        : null;
+    if (!kind) continue;
+
+    const target = byId.get(c.targetObj);
+    if (!target) {
+      reportDiagnostic(
+        `surface-control-unknown-target:${c.targetObj}`,
+        `checkSurfaceControlTarget: the "${c.label}" slider (${c.property}) targets ` +
+          `"${c.targetObj}", which is not an object in this sim. The slider changes ` +
+          `nothing.`,
+      );
+      continue;
+    }
+    if (target[kind] === undefined) {
+      const candidates = surfacesOfKind(kind);
+      reportDiagnostic(
+        `surface-control-wrong-target:${c.targetObj}`,
+        `checkSurfaceControlTarget: the "${c.label}" slider (${c.property}) targets ` +
+          `"${c.targetObj}", which has no \`${kind}\` field, so the override is ` +
+          `dropped and the slider does NOTHING. ` +
+          (candidates.length > 0
+            ? `Point it at ${candidates.map((id) => `"${id}"`).join(', ')} — the ${kind} ` +
+              `object${candidates.length === 1 ? '' : 's'} in this scene.`
+            : `There is no ${kind} object in this scene to point it at.`),
       );
     }
   }

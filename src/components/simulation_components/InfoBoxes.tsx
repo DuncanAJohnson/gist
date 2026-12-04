@@ -1,14 +1,22 @@
 import { useEffect, useState, type RefObject } from 'react';
 import type { ExpandedObjectConfig } from '../../schemas/simulation';
 import type { PhysicsBody } from '../../physics/types';
-import { sameInfoTarget, type InfoAnchor, type InfoTarget } from '../../lib/infoTargets';
+import {
+  declaredContactFor,
+  sameInfoTarget,
+  type InfoAnchor,
+  type InfoTarget,
+} from '../../lib/infoTargets';
 
 /**
  * ⇧-click object info (2026-08-26, Bill's call — replaces the "system totals"
  * ask, T10, for now).
  *
  * Hovering a body shows a ⇧ⓘ hint. ⇧-click PINS a box with the body's
- * material (mass, µ, e, static?). With one box pinned and ⇧ still held,
+ * material (mass, µ, e, static?) AND, since 2026-12-04, the box for whatever
+ * that body declares it rests on (or carries) plus their interaction box — so
+ * the contact µ is one click away instead of two. See `declaredContactFor`.
+ * With one box pinned and ⇧ still held,
  * hovering a second target (another body, the floor, a wall) shows that
  * target's box AND an interaction box for the pair: the effective µ and e of
  * the contact under the engines' MAX combine rule, and which side governs.
@@ -76,7 +84,7 @@ function fmt(n: number, digits = 2): string {
 const BOX_CLASS =
   'bg-white/95 rounded-lg shadow-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 min-w-[10rem] pointer-events-none';
 
-function MaterialBox({ m, accent }: { m: Material; accent: string }) {
+function MaterialBox({ m, accent, note }: { m: Material; accent: string; note?: string }) {
   return (
     <div className={BOX_CLASS} style={{ borderLeft: `3px solid ${accent}` }}>
       <div className="font-semibold text-slate-800 mb-1 flex items-center gap-1">
@@ -87,6 +95,7 @@ function MaterialBox({ m, accent }: { m: Material; accent: string }) {
           </span>
         )}
       </div>
+      {note && <p className="-mt-0.5 mb-1 text-[10px] text-slate-500 leading-snug">{note}</p>}
       <table className="w-full">
         <tbody>
           {!m.isWall && (
@@ -184,6 +193,13 @@ export default function InfoBoxes({ objects, objRefs, pins, hover, hint }: InfoB
   const mA = first ? readMaterial(first.target, objects, objRefs) : null;
   const mB = second ? readMaterial(second.target, objects, objRefs) : null;
 
+  // ONE ⇧-click, both halves of the contact. With nothing else pinned or
+  // hovered, resolve the declared `seatOn` partner and show the pair
+  // unprompted — a ⇧-hover on any other body still takes precedence, because
+  // `second` is what suppresses this.
+  const auto = first && !second ? declaredContactFor(first.target, objects) : null;
+  const mAuto = auto ? readMaterial(auto.target, objects, objRefs) : null;
+
   return (
     <>
       {hint && !first && (
@@ -202,8 +218,21 @@ export default function InfoBoxes({ objects, objRefs, pins, hover, hint }: InfoB
         </div>
       )}
       {first && mA && (
-        <div className="fixed z-50" style={clampPos(first.x, first.y)}>
+        <div
+          className="fixed z-50 flex flex-col gap-1"
+          style={clampPos(first.x, first.y, mAuto ? 300 : 260, mAuto ? 300 : 140)}
+        >
           <MaterialBox m={mA} accent="#2563eb" />
+          {auto && mAuto && (
+            <>
+              <MaterialBox
+                m={mAuto}
+                accent="#16a34a"
+                note={`declared contact · ${mA.name} ${auto.relation} this`}
+              />
+              <InteractionBox a={mA} b={mAuto} />
+            </>
+          )}
         </div>
       )}
       {second && mB && !sameInfoTarget(first?.target ?? null, second.target) && (

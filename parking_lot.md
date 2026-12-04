@@ -942,3 +942,40 @@ They are worth doing because the code is wasteful, and for no other reason.
 before/after measurement must profile `handleUpdate` during precompute (the
 per-frame loop), NOT `snapshot()`, and should run on Chromebook-class hardware,
 since that is the trigger that would make this worth doing at all.
+
+## Off-canvas geometry has no diagnostic — the seam knows the scene size and never checks against it (2026-12-04)
+
+**Where it came from.** The first remix run against the deployed `bench`
+vocabulary emitted a 44 m bench and its rider into a 25 m scene; the rider sat
+entirely outside the canvas and the diagnostics bus reported nothing. Measured
+through `expandObjects` — see `Notes_on_Ramps_and_Tracks_Refactor.md` Findings
+2026-12-04 (later), and `GIST_LLM_Context_and_Prompting.md` §3.8 for the prompt
+half.
+
+**The gap.** Every geometric check at the seam is RELATIONAL — a rider against
+its surface span, a bench against another bench, a bench against the ground.
+None is absolute. Yet the seam is handed `sceneWidth` (and `sceneMin`, which
+gives the height), so "this object's bounding box lies outside the canvas" is
+exactly the kind of live config-state truth the bus exists to report.
+
+**Why it is worth more than it looks.** It is surface-agnostic: it would have
+caught this remix defect, the BYO v2 sim whose marble lands at 28.85 m in a
+25 m scene at the top of two sliders, and any hand-authored sim with a typo in
+`pixelsPerUnit`. It is also the one check that catches the whole class of "the
+model invented its own coordinate space", which is the dominant geometric
+failure mode in generated JSON.
+
+**Design questions before it could be built:**
+- **Partly vs. entirely off-canvas.** A bench deliberately running past both
+  edges is idiomatic (a full-width lane); a body with no visible pixels is
+  almost never intended. Probably: report ENTIRELY off-canvas, stay quiet about
+  partly.
+- **Static vs. dynamic, and when.** A projectile is *supposed* to leave the
+  scene — so this is a t = 0 authoring check only, which fits the bus's
+  "config-state truth, never past events" semantic exactly.
+- **Slider reachability is the harder twin.** The real v2 defect was not the
+  authored position but a position reachable at the extreme of two sliders.
+  That needs the control space, not just the config, and is the same
+  "extreme combinations" question still PROPOSED in the BYO run log.
+
+Deferred, not scoped. Low cost, no owner.

@@ -16,7 +16,7 @@ import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
 import { WorldToCanvas } from '../lib/worldToCanvas';
 import { resolveVectorKind } from '../lib/vectorSources';
-import { VECTOR_KINDS, type VectorKind } from './simulation_components/renderables/vectorTheme';
+import { VECTOR_KINDS, READ_ONLY_VECTOR_KINDS, type VectorKind } from './simulation_components/renderables/vectorTheme';
 // Controls
 import ControlRenderer from './simulation_components/controls/ControlRenderer';
 import type { ControlConfig, ToggleConfig, SliderConfig } from './simulation_components/controls/types';
@@ -40,9 +40,12 @@ import {
   expandObjects,
   applyEditCommitToObject,
   applyRampControlOverrides,
+  applyBenchControlOverrides,
   checkFrictionSliderMasking,
   checkForceControlTarget,
+  checkSurfaceControlTarget,
   type RampControlParam,
+  type BenchControlParam,
 } from '../lib/objectExpansion';
 import { clearDiagnostics } from '../lib/diagnosticsBus';
 import { dedupeObjectIds } from '../lib/objectIdGuard';
@@ -377,6 +380,25 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     return out;
   }, [controls, controlValues]);
 
+  // Bench-dimension slider overrides ("bench.y" / ".from" / ".to" property
+  // paths, R6 BN-D): the flat twin of rampOverrides above — same
+  // expansion-aware contract (no body write; re-expansion re-synthesizes the
+  // slab and re-seats riders), and the same units (config units, exactly like
+  // the authored param each one replaces). `bench.thickness` is deliberately
+  // absent: it is cosmetic, so a slider on it would teach nothing.
+  const benchOverrides = useMemo(() => {
+    const out: Record<string, Partial<Record<BenchControlParam, number>>> = {};
+    controls.forEach((c) => {
+      if (c.type !== 'slider' || !c.property?.startsWith('bench.')) return;
+      const param = c.property.slice('bench.'.length) as BenchControlParam;
+      if (!['y', 'from', 'to'].includes(param)) return;
+      const v = controlValues[c.label];
+      if (typeof v !== 'number') return;
+      (out[c.targetObj] ??= {})[param] = v;
+    });
+    return out;
+  }, [controls, controlValues]);
+
   const expandedObjects = useMemo(() => {
     // Re-expansion = a new config generation: clear the seam diagnostics bus
     // so the debug-panel badge reflects THIS config, not a fixed (or newly
@@ -395,11 +417,16 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // carries duplicates) so such sims render best-effort instead of
     // white-paging on the adapter's (correct) duplicate-id throw. Derived-
     // only, like the expansion itself — never written back to editedConfig.
+    const sceneWidth = SIMULATION_WIDTH / configPixelsPerUnit;
     const expanded = expandObjects(
-      applyRampControlOverrides(dedupeObjectIds(objects), rampOverrides),
+      applyBenchControlOverrides(
+        applyRampControlOverrides(dedupeObjectIds(objects), rampOverrides),
+        benchOverrides,
+        sceneWidth,
+      ),
       {
         sceneMin: Math.min(SIMULATION_WIDTH, SIMULATION_HEIGHT) / configPixelsPerUnit,
-        sceneWidth: SIMULATION_WIDTH / configPixelsPerUnit,
+        sceneWidth,
         hasBottomWall: (environment.walls ?? []).includes('bottom'),
         angleScale,
         airResistanceEnabled: environment.airResistance?.enabled === true,
@@ -411,6 +438,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // other producer.
     checkFrictionSliderMasking(expanded, controls);
     checkForceControlTarget(expanded, controls);
+    checkSurfaceControlTarget(expanded, controls);
     return expanded;
   }, [
     objects,
@@ -419,6 +447,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     environment.walls,
     angleScale,
     rampOverrides,
+    benchOverrides,
     environment.airResistance?.enabled,
   ]);
 
@@ -870,10 +899,21 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // read back out of the solver, so there is nothing to write. To make a
     // force a student can change, author `appliedForce` and bind the slider to
     // "appliedForce.*" — that is the one force path with a writable source.
-    const forceBase = path.slice(0, path.indexOf('.'));
-    if (forceBase && VECTOR_KINDS.includes(forceBase as any)) {
+    //
+    // THE SET MATTERS (bug found on the BN-D drive, 2026-12-03): this guard
+    // tested VECTOR_KINDS, which also contains `velocity` and `acceleration` —
+    // both WRITABLE, and both taught as slider paths in the schema and the
+    // prompt. So every "velocity.x" / "velocity.y" / "acceleration.x" slider
+    // was rejected here from 2026-08-14 until this fix, console-warning once
+    // per application while the slider did nothing. `.magnitude` / `.angle`
+    // survived only because applyControlToBody routes polar writes to
+    // writeVectorPolar before reaching this function, which is why the ramp
+    // speed sliders kept working and hid the regression. READ_ONLY_VECTOR_KINDS
+    // is derived from VECTOR_KINDS by the `force-` prefix, so it cannot drift.
+    const kindBase = path.slice(0, path.indexOf('.'));
+    if (kindBase && READ_ONLY_VECTOR_KINDS.includes(kindBase as VectorKind)) {
       console.warn(
-        `setNestedValue: "${path}" is READ-ONLY — ${forceBase} is measured, not set. ` +
+        `setNestedValue: "${path}" is READ-ONLY — ${kindBase} is measured, not set. ` +
           `Bind the control to "appliedForce.x" / "appliedForce.magnitude" instead.`,
       );
       return;
@@ -973,7 +1013,8 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // the adapter for velocity/position.
   // The body-write half of a slider change, shared by live drags
   // (handleControlChange) and the post-rebuild re-application below. Never
-  // called for ramp.* paths (those are expansion params, not body state).
+  // called for ramp.* or bench.* paths (those are expansion params, not body
+  // state).
   const applyControlToBody = useCallback((control: typeof controls[0], value: number) => {
     const obj = objRefs.current[control.targetObj];
     if (!obj || !control.property) return;
@@ -993,11 +1034,12 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       [control.label]: value,
     }));
 
-    // Ramp-dimension sliders never write to a body — the value flows into
-    // the expansion seam as a param override (rampOverrides memo above), and
-    // re-expansion rebuilds the triangle + re-seats riders. Arm the deferred
-    // recapture so the next Play starts from the rebuilt geometry.
-    if (control.property?.startsWith('ramp.')) {
+    // Surface-dimension sliders never write to a body — the value flows into
+    // the expansion seam as a param override (the rampOverrides /
+    // benchOverrides memos above), and re-expansion rebuilds the geometry +
+    // re-seats riders. Arm the deferred recapture so the next Play starts from
+    // the rebuilt geometry.
+    if (control.property?.startsWith('ramp.') || control.property?.startsWith('bench.')) {
       pendingRecaptureRef.current = true;
       return;
     }
@@ -1423,6 +1465,81 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // doesn't write the stale slider value back over the dragged position).
   const commitObjectEdit = useCallback(
     (id: string, partial: ObjectEditCommit) => {
+      // Back-feed the commit ONCE, here, so the control re-sync below can read
+      // the authoring params it produced (a bench drag rewrites bench.y /
+      // from / to, which is not recoverable from `partial` alone).
+      const editedSource = (editedConfig.objects ?? []).find((o) => o.id === id);
+      const editedObject = editedSource
+        ? applyEditCommitToObject(editedSource, partial)
+        : undefined;
+
+      // DRAG WINS, SLIDER FOLLOWS (BN-D drive findings, 2026-12-03/04) — the
+      // `position.x` rule, extended to every EXPANSION-AWARE surface param.
+      //
+      // A `bench.*` / `ramp.*` slider overrides its authoring param AHEAD of
+      // the seam, so without this the param a drag just wrote is replaced by
+      // the stale slider value on the very next expansion. Measured on the
+      // bench: dragging a slab's TOP handle up wrote `bench.y: 10`, the slider
+      // put it back to 9, and the slab grew DOWNWARD instead of rising; an end
+      // drag against a `bench.to` slider had its new span discarded outright.
+      // Re-syncing makes the drag authoritative, exactly as it already is for a
+      // dragged object carrying a `position.x` slider.
+      //
+      // ONLY for params the back-feed actually CHANGED. That distinction is
+      // what makes the ramp case safe: a ramp MOVE leaves the ramp params
+      // untouched (it writes x only), so a `ramp.rise` slider must not be
+      // reset to the authored rise just because the ramp was dragged sideways.
+      // A bench move legitimately rewrites y/from/to, so it syncs — and a
+      // bottom-handle thickness drag leaves `bench.y` alone, so it does not.
+      //
+      // NOT clamped to the slider's min/max, matching the position.x
+      // precedent: the honest value wins and the thumb pins at the end of its
+      // travel rather than the drag being silently partly undone.
+      const changed = (next: number | undefined, prevVal: number | undefined) =>
+        next !== undefined && next !== prevVal ? next : undefined;
+
+      const benchParamFor = (property: string): number | undefined => {
+        if (!editedObject?.bench || !editedSource?.bench) return undefined;
+        const param = property.slice('bench.'.length);
+        if (param !== 'y' && param !== 'from' && param !== 'to') return undefined;
+        return changed(editedObject.bench[param], editedSource.bench[param]);
+      };
+
+      // Ramp sliders take the geometry the drag IMPLIES, not a stored param:
+      // a resize back-feeds run+rise and DROPS angle/slopeLength, so each of
+      // the four slider paths is re-derived from the dragged triangle. Each
+      // one then reproduces that triangle exactly, because the override keeps
+      // the first-authored companion — which after a resize is `rise` or
+      // `run`, never the angle the drag just invalidated.
+      const rampParamFor = (property: string): number | undefined => {
+        const ramp = editedObject?.ramp;
+        const src = editedSource?.ramp;
+        if (!ramp || !src) return undefined;
+        const { run, rise } = ramp;
+        // Both defined and different from the source = a RESIZE. A move
+        // returns the ramp params untouched, which lands here as "unchanged".
+        if (run === undefined || rise === undefined) return undefined;
+        if (run === src.run && rise === src.rise) return undefined;
+        switch (property.slice('ramp.'.length)) {
+          case 'run': return run;
+          case 'rise': return rise;
+          case 'slopeLength': return Math.hypot(run, rise);
+          // atan2 gives RADIANS; a slider's value is in the env angleUnit,
+          // the same units the author wrote `ramp.angle` in (SO-C decision).
+          case 'angle': return Math.atan2(rise, run) / angleScale;
+          default: return undefined;
+        }
+      };
+
+      const syncedValue = (c: typeof controls[0]): number | undefined => {
+        if (c.type !== 'slider' || c.targetObj !== id || !c.property) return undefined;
+        if (c.property === 'position.x') return partial.x;
+        if (c.property === 'position.y') return partial.y;
+        if (c.property.startsWith('bench.')) return benchParamFor(c.property);
+        if (c.property.startsWith('ramp.')) return rampParamFor(c.property);
+        return undefined;
+      };
+
       setEditedConfig((prev) => {
         // applyEditCommitToObject routes the commit through the seam's edit
         // back-feed: ramp-field objects get their authoring params rewritten
@@ -1432,19 +1549,20 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
           o.id === id ? applyEditCommitToObject(o, partial) : o,
         );
         const newControls = (prev.controls ?? []).map((c) => {
-          if (c.type !== 'slider' || c.targetObj !== id) return c;
-          if (c.property === 'position.x') return { ...c, defaultValue: partial.x };
-          if (c.property === 'position.y') return { ...c, defaultValue: partial.y };
-          return c;
+          // Narrow to the slider member BEFORE spreading: spreading the
+          // slider|toggle union would widen `defaultValue` to number|boolean
+          // and produce a third, invalid control shape.
+          if (c.type !== 'slider') return c;
+          const v = syncedValue(c);
+          return v === undefined ? c : { ...c, defaultValue: v };
         });
         return { ...prev, objects: newObjects, controls: newControls };
       });
       setControlValues((cv) => {
         const next = { ...cv };
         controls.forEach((c) => {
-          if (c.type !== 'slider' || c.targetObj !== id) return;
-          if (c.property === 'position.x') next[c.label] = partial.x;
-          if (c.property === 'position.y') next[c.label] = partial.y;
+          const v = syncedValue(c);
+          if (v !== undefined) next[c.label] = v;
         });
         return next;
       });
@@ -1473,7 +1591,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       prevAngularVelocitiesRef.current = {};
       prevTimeRef.current = 0;
     },
-    [unitScale, controls],
+    [unitScale, controls, editedConfig.objects, angleScale],
   );
 
   // Deferred initial-snapshot recapture for object add/remove AND for edit
@@ -1510,10 +1628,18 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // CURRENT surface (the [expandedObjects] effect above runs first), so
     // re-application aims the kept speed down the NEW slope — the velocity
     // angle rides with a ramp-angle slider (drive finding 2026-08-06).
-    // ramp.* sliders are skipped: their values are already inside the
-    // expansion that caused this pass (re-applying would re-arm the flag).
+    // ramp.* and bench.* sliders are skipped: their values are already inside
+    // the expansion that caused this pass (re-applying would re-arm the flag),
+    // and they name authoring params no body has — setNestedValue would warn
+    // about an unknown property path.
     controls.forEach((c) => {
-      if (c.type !== 'slider' || c.property?.startsWith('ramp.')) return;
+      if (
+        c.type !== 'slider' ||
+        c.property?.startsWith('ramp.') ||
+        c.property?.startsWith('bench.')
+      ) {
+        return;
+      }
       const v = controlValues[c.label];
       if (typeof v === 'number') applyControlToBody(c, v);
     });

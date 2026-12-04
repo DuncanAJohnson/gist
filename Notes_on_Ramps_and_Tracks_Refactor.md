@@ -258,6 +258,46 @@ alongside `containerExpansion.ts`.
     FBD step 5 (analytical friction needs a defensible contact µ) is the
     second forcing function; they should be resolved together.
 
+  **UPDATE 2026-12-04 — hold CONTINUED (Bill), and the question gets its real
+  shape: WHICH SIDE IS THE VARIABLE is a per-LAB choice, not a convention we
+  can pick once.** Third instance logged (v3 BYO-LLM tilt-until-slip: board
+  µ 0.45, roughness slider on the block over [0.05, 0.8] — dead across more
+  than half its travel; `checkFrictionSliderMasking` caught it). Bill's
+  instruction is explicit: **stay as we are** — the bus warns, we keep logging
+  the instances that drive the decision, and we do NOT patch the prompt or the
+  seam in the meantime.
+
+  What this instance adds is the framing the earlier entries were missing. The
+  one-owner convention ("author the surface at 0, put µ on the rider") is not
+  neutral: it silently decides which side of the contact the LESSON is about,
+  and the two canonical school labs want OPPOSITE sides.
+
+  - **Vary the RIDER.** The sneaker-grip lab: one ramp, a set of shoes, which
+    one grips best. Ramp surface is constant and relatively low µ; the shoe is
+    the independent variable. One-owner fits perfectly — surface 0, slider on
+    the rider.
+  - **Vary the SURFACE.** The same sneaker on plywood, linoleum, concrete,
+    compressed snow, ice. Now the surface is the independent variable and the
+    rider is constant — and one-owner is exactly backwards: the author must put
+    µ 0 on the shoe (physically absurd as a description of a shoe) to let a
+    surface slider govern, and any µ left on the shoe deadens the bottom of
+    that slider.
+
+  Both are real, both are µ-max contacts, and the engines' per-body
+  coefficients cannot say which one the author meant. So the open options list
+  gains a fourth: alongside pair-friction authoring, a seam-enforced one-owner
+  convention, and read-only surface µ, there is **declaring the variable** —
+  the author names which side of the contact the slider owns (or the slider's
+  `targetObj` already says it) and the seam zeroes the other half, instead of
+  warning that it is masked. That turns `checkFrictionSliderMasking` from a
+  complaint into a derivation, and it works for both labs without asking the
+  teacher to understand the max rule at all.
+
+  Noted, not decided. The forcing function is unchanged (resolve before
+  G6-with-friction ships), and the instance register is now:
+  remix drive 2026-08-06 (surface out-µ'd a slider-governed rider) ·
+  BYO v3 2026-12-04 (board out-µ'd the lesson's own slider).
+
 ## Findings 2026-08-05 — v1 BUILT + headless-verified (factory, seat helper, two exhibits); pending Bill's drive (R2)
 
 Scoped and built same-day, container-v1 style. All numbers from the tsx
@@ -1115,3 +1155,314 @@ does not exist; adding the prose first is the three-places failure mode in
 reverse. **Deploy note:** the prompt change is live the moment Bill runs
 `modal deploy` from this tree (invariant #11) — the schema and prompt travel
 together whether or not that was the intent of the deploy.
+
+### Findings 2026-12-03 (later still) — BN-D: `bench.y` / `.from` / `.to` sliders BUILT; three places landed; one open sub-question CLOSED
+
+**The open sub-question is answered: `from`/`to` ARE slider-able, alongside `y`**
+(Bill, 2026-12-03). The BN-A/BN-C carry-over asked whether they should be, noting
+that "the projectile lab wants the edge to move, arguably more than the height" —
+which the marble exhibit now bears out. `thickness` stays OUT: it is cosmetic by
+construction (the top surface is at `bench.y` regardless), so a slider on it
+would change the picture and teach nothing.
+
+**Built — `applyBenchControlOverrides` in `objectExpansion.ts`**, the flat twin
+of `applyRampControlOverrides`, applied in `JsonSimulation`'s expansion memo
+*outside* `expandObjects` (ramp overrides → bench overrides → seam), with a
+`benchOverrides` memo mirroring `rampOverrides` and a `bench.`-prefixed
+short-circuit in `handleControlChange`. The contract is the ramp contract: the
+slider never writes a body, the value overrides the authoring param ahead of the
+seam, `makeBench` re-synthesizes the slab, riders re-seat. **Invariant #13 needs
+nothing new** — `controls: controlValues` is already in `handlePlay`'s
+frame-cache key, so a bench slider invalidates cached frames for free.
+
+**The structural difference from ramps, and it is the interesting part: NO
+COMPANION RULE.** A triangle is over-determined by four interdependent params, so
+a ramp override has to drop the others and keep exactly one first-authored
+companion — which is why the author picks the slider's invariant by choosing what
+to author. A bench's three params are INDEPENDENT (surface height, left end,
+right end), so an override replaces only itself and nothing else moves. One less
+concept in the prompt, and the FILL CONTROLS bullet says so explicitly rather
+than leaving the reader to infer that the ramp ceremony does not apply.
+
+**Two guards, because a slider reaches states authoring rarely does:**
+
+1. **Span collapse.** `makeBench` throws on `to <= from`, and the seam then DROPS
+   the bench — taking its riders' seat target with it, i.e. a lane that vanishes
+   mid-drag and riders that fall to the floor. A moved end is therefore clamped to
+   keep a minimum span (1% of scene width), holding whichever end the slider did
+   NOT move (`from` wins if both moved), and the clamp is reported as
+   `bench-span-collapsed`. The authoring fix is in the message: raise the
+   slider's min/max.
+2. **`bench.y <= 0` needed nothing** — `expandBenchObjects` runs that check
+   OUTSIDE its signature cache, so a height slider dragged to the floor
+   re-reports `bench-at-ground` on every expansion by construction. Worth
+   recording as a property of where the authoring checks were placed at BN-A,
+   not as new work.
+
+**Also closed: a silent no-op that predates benches.** `applyRampControlOverrides`
+no-ops when its target carries no `ramp` field — correct, but silent, which is
+the `friction`-slider-with-no-accessor and `body.mass = X` failure class: the
+slider renders, the student drags it, nothing moves. New `checkSurfaceControlTarget`
+(controls-aware, beside `checkFrictionSliderMasking` / `checkForceControlTarget`
+in the expansion memo) reports `surface-control-wrong-target` and
+`surface-control-unknown-target` for BOTH `ramp.*` and `bench.*` sliders, naming
+the surfaces in the scene to point at instead. Covering ramps was a one-line
+generalization of the bench check and the hole was identical, so it did not earn
+its own slice.
+
+**Exhibit — `/simulation/marble-off-table` is now the full projectile lab.**
+Added "Table height — top surface (m)" (`bench.y`, 2–12, step 0.1, default 6) and
+"Table edge x (m)" (`bench.to`, 8.5–14, step 0.1, default 10). The edge slider's
+min is 8.5 deliberately: the marble sits at x = 8, so a lower min would clamp the
+rider onto the span at t = 0 (valid, badged, but a confusing opening pose for a
+student). Graph floor moved −12 → −16, because a 12 m table drops the marble 11 m
+and v_y reaches −14.7 m/s, which the old range clipped. `aristotle-benches` (B23)
+is deliberately UNCHANGED — it is the eval bench for the multi-lane idiom and a
+height slider would muddy what it tests.
+
+**Three places landed with the build:** the control `property` describe in
+`simulation.ts` gained the three bench paths (+ regenerated
+`simulation_schema.json`); `gist_instructions.py` took 3 edits — the FILL CONTROLS
+valid-path list, a new Bench-dimension-sliders bullet, and the REMIX router,
+where "let students raise the table / move the edge" is a CONTROLS edit that,
+unlike the ramp case, needs NO objects re-run (independent params again);
+`AuthoringJson.tsx` gained the slider + guard paragraphs; roadmap node RT7
+updated. Teacher audience: unchanged from BN-C (the vocabulary register at
+`/docs/design-philosophy` follow-on #1 already covers bench language; a slider
+label is authored per-sim, not a capability name).
+
+**Verification — 31 checks green, written RE-DERIVABLE.** Entry point:
+`applyBenchControlOverrides(objects, overrides, sceneWidth)` → `expandObjects`
+with `{sceneMin: 15, sceneWidth: 20, hasBottomWall: true, angleScale: π/180}`
+(the marble scene: 800×600 at pixelsPerUnit 40). Expected values: a `y: 9`
+override on a `{y: 6, from: 0, to: 10, thickness: 0.4}` bench puts the top
+surface at exactly 9, leaves thickness 0.4, and re-seats the rider to 9.3 with
+zero diagnostics; `to: 13.5` gives width 13.5 and center x 6.75; `from: 6` on a
+full-scene bench gives width 14 and center 13 (the far end still defaults to the
+scene edge); `to: 3` on a `[5, 10]` bench clamps to `[5, 5.2]` and fires
+`bench-span-collapsed` WITHOUT `bench-synthesize-failed`; `from: 12` on `[0, 10]`
+clamps to `[9.8, 10]`; `y: 0` fires `bench-at-ground`; an override aimed at a
+non-bench object leaves it untouched and fires `surface-control-wrong-target`;
+`to: 7` clamps the x = 8 rider to x = 7 at y = 6.3 with `seat-off-span`. On the
+shipped exhibit, all five slider extremes (default, y 2, y 12, to 8.5, to 14)
+expand with ZERO diagnostics, surface = the slider value, rider = surface + 0.3;
+and range = v·√(2h/g) lands at 13.03 m (h = 5) and 14.49 m (h = 11), both inside
+the cup slider's 10.5–19 travel. `tsc` and lint at their known baselines.
+
+**BN-D drive round 1 (2026-12-03) — the bench sliders are clean; the drive found
+an UNRELATED 16-week regression.** Bill ran a BYO-LLM marble-off-the-table sim
+(ChatGPT, v2 spec — see `BYO_LLM_Prompt.md`) in Chrome and DuckDuckGo. No bench
+diagnostic, no seat failure, no error from the slider path in either browser —
+but both consoles showed `setNestedValue: "velocity.x" is READ-ONLY` on load and
+on every commit, and the marble's SPEED slider did nothing. Not a BN-D fault:
+the force-path read-only guard added 2026-08-14 tested `VECTOR_KINDS`, which
+includes the writable `velocity` and `acceleration` kinds, so every CARTESIAN
+velocity/acceleration slider has been swallowed since — 7 of our exhibits
+included, among them this lab. Fixed by scoping the guard to a derived
+`READ_ONLY_VECTOR_KINDS` (the `force-*` subset) in `vectorTheme.ts`; full record
+in [Notes_on_Applied_Forces_Refactor.md](Notes_on_Applied_Forces_Refactor.md)
+→ Findings 2026-12-03. **The BN-D gate itself is therefore still OPEN pending a
+re-drive with a working speed slider.**
+
+**BN-D drive round 2 (2026-12-03, Bill) — bench sliders CONFIRMED; one coherence
+hole found at the drag⇄slider boundary and fixed.** Confirmed working: the
+table-height slider moves slab and rider TOGETHER, and the velocity slider bites
+once the read-only-guard regression above is fixed (vector arrow and initial
+velocity both correct).
+
+**Bill's thickness observation is CORRECT BEHAVIOUR, and worth recording as
+such:** dragging a slab's BOTTOM handle down leaves the top surface where it is
+and stretches the slab downward. That is BN3 doing its job — the edit back-feed
+derives `bench.y` from the committed box's TOP edge
+(`y: partial.y + partial.height / 2`), so a bottom-edge drag is a purely
+COSMETIC thickness change and the physics surface never moves. The top handle is
+the one that moves the surface. Measured: authored `{y: 9, thickness: 0.45}` +
+a bottom-handle drag to height 1.45 → `{y: 9, thickness: 1.45}`, surface still
+exactly 9, bottom 8.55 → 7.55.
+
+**The hole it exposed — a slider silently out-voted the drag.** A `bench.*`
+slider overrides its param AHEAD of the seam, so any value the back-feed wrote
+was replaced by the stale slider value on the next expansion. Measured, with a
+`bench.y` slider at 9: a TOP-handle drag correctly wrote `bench.y: 10`, the
+override put it back to 9, and the slab grew DOWNWARD (bottom 8.55 → 7.55)
+instead of rising — the drag's y was discarded while its thickness survived.
+Same with a `bench.to` slider at 10: dragging the right end to 13 wrote
+`to: 13` and the slider discarded it, edge stayed at 10.
+
+**Fix — "drag wins, slider follows", which is just the `position.x` rule
+extended.** `commitObjectEdit` already re-syncs a slider bound to
+`position.x`/`position.y` on the dragged object (both the config `defaultValue`
+and the live `controlValues`). It now does the same for `bench.y`/`.from`/`.to`,
+reading the values out of the back-fed object (they are not recoverable from
+the raw commit `partial`). Deliberately NOT clamped to the slider's min/max,
+matching that precedent: the honest value wins and the thumb pins at the end of
+its travel rather than the drag being silently half-undone.
+
+**Bench behaviour drive-CONFIRMED 2026-12-04 (Bill):** the top-handle drag now
+raises the surface with the slider thumb following it, and a whole-body drag
+moves the span sliders too.
+
+**RAMPS FIXED THE SAME WAY 2026-12-04 (Bill: "yes — let's fix the ramps as
+well").** The hole was the same and dated to R3 SHIPPED (2026-08-06): a ramp
+resize back-feeds `run`/`rise`, and a `ramp.*` slider then overrode it on the
+next expansion. Two wrinkles benches do not have, and both are handled:
+
+1. **A ramp slider cannot just read back a stored param**, because the resize
+   back-feed DROPS `angle` and `slopeLength` and writes `run`/`rise`. Each of
+   the four paths is therefore re-derived from the dragged triangle:
+   `run` → width, `rise` → height, `slopeLength` → `hypot(run, rise)`,
+   `angle` → `atan2(rise, run) / angleScale` (radians → the env angleUnit the
+   author wrote `ramp.angle` in, per the SO-C decision).
+2. **Sync ONLY params the back-feed actually changed** — which is what makes
+   the ramp case safe at all. A ramp MOVE writes x and leaves the ramp params
+   untouched, so an unconditional sync would reset a `ramp.rise` slider to the
+   authored rise every time the ramp was dragged sideways. The bench path was
+   tightened to the same rule, which also makes a bottom-handle thickness drag
+   correctly leave a `bench.y` slider alone.
+
+**Verified — 12/12, and re-derivable.** For each of three authoring styles
+({angle, slopeLength}, {angle, rise}, {run, rise}) × each of the four slider
+paths: prime the factory cache, back-feed a resize commit of AABB 4 × 3, derive
+the slider value as above, re-apply through `applyRampControlOverrides`, and
+re-expand — the resulting AABB is **exactly 4 × 3 in all twelve cases**, i.e.
+the synced slider reproduces the dragged triangle rather than fighting it. The
+`ramp.angle` value lands at 36.8699° = atan(3/4) every time. The move case
+back-feeds `{run: 6, rise: 2}` unchanged, so no slider is reset. Bench smoke
+re-run 31/31; `tsc`, lint, build at known baselines.
+
+**NEXT — the BN-D drive gate (Bill):** on `/simulation/marble-off-table` drag the
+table-height slider (slab and marble rise together; cup stays), run it at a
+couple of heights and check the landing against range = v·√(2h/g) with h to the
+cup rim; drag the edge slider (launch point moves; marble stays on the surface);
+then drag the marble itself to confirm the BN-B pose fix still holds with a
+surface that moves under it. If that passes, R6 is done and the next item is R4
+(rotated-basis components + FBD on an incline) or wishlist §1.
+
+---
+
+### Findings 2026-12-04 — R6 COMPLETION AUDIT: BN-D drive PASSED; code-complete and drive-complete, ONE gate left (the pipeline has never seen `bench`)
+
+**BN-D's drive gate is CLOSED (Bill, 2026-12-03/04).** On
+`/simulation/marble-off-table`: the height slider moves slab and marble
+together; a bottom-handle drag changes thickness while the top surface stays
+put (BN3 doing its job); a top-handle drag and a whole-body drag both write
+back into the sliders, which follow instead of reverting; the velocity slider
+bites again. On a ramp scene: "I could make the general shape by dragging the
+shape handles and then refine with the slider" — drag for the gesture, slider
+for the precision, on both surface families.
+
+**Where BN7's phasing stands:**
+
+| Phase | State |
+|---|---|
+| BN-A seam + seat mechanics + exhibits + harness | SHIPPED, committed `0319041` |
+| BN-B drive gate | PASSED 2026-12-03; seat-staleness bug found + fixed (latent in R3 too), committed `c58a2be` |
+| BN-C three places + teacher vocabulary; `BenchAuthoring` retired | LANDED 2026-12-03, committed `c58a2be` |
+| BN-C's CC5-style gate (`modal serve` generate + remix → deploy → prod) | **NOT RUN** |
+| BN-D `bench.y` / `.from` / `.to` sliders, three places | BUILT 2026-12-03, **uncommitted** |
+| BN-D drive gate | **PASSED 2026-12-04** |
+
+**The one real gap: GIST's own pipeline has never been asked to author a
+bench.** Every validation R6 has — 31 seam checks, 23 BN-C checks, two local
+exhibits, two Bill drives, a BYO-LLM run — is hand-authored JSON, a headless
+harness, or JSON pasted from an outside chat. None of it exercises
+`gist_instructions.py` through `sim_pipeline/`'s staged generation, and none of
+it touches remix. R3 did run this gate (Findings 2026-08-06: "Both generate and
+remix responded to the ramp vocabulary"); BN7 asks for the same at BN-C and
+there is no entry for it. It is the only line in the phasing table with no
+record, and it is Bill's to run (`modal serve`, per invariant #11 — `modal
+deploy` would ship the working tree as-is).
+
+Worth saying plainly because the BYO-LLM experiment makes it easy to feel
+covered: a cold ChatGPT emitting good `bench` JSON from a hand-written spec is
+evidence about THAT spec, not about the deployed prompt. They are different
+texts, different models and different plumbing, and only one of them is what a
+teacher using GIST actually hits today.
+
+**Also outstanding, smaller:**
+- **14 files uncommitted** — BN-D, the `velocity.*` read-only regression fix,
+  the drag⇄slider coherence fix for both families, the ⇧-click declared
+  contact, and the docs. They are three or four separable commits.
+- **B23 stays PROPOSED** in `BENCHMARK_SIMS.md` — editable until Bill ratifies
+  it, frozen the moment the tag comes off (invariant #6). The lane-stack
+  exhibit it describes has existed since BN-A.
+- **Deferred by choice, not blocking:** the clamped-x write-back (a rider
+  clamped onto a shortened span keeps its authored `x` in the config); whether
+  the interaction box should say if a pair is CURRENTLY in contact; the
+  friction-representation hold (Open questions, updated 2026-12-04 with the
+  vary-the-rider / vary-the-surface framing).
+
+**Verdict: R6 is done as a BUILD.** What remains is a deployment-side gate and
+a commit, not design or code. The side quests this work surfaced — Safari 27.2
+(closed upstream), the 16-week `velocity.*` no-op, ramp drag⇄slider parity, the
+one-click contact box — are all closed and documented in their own homes.
+
+---
+
+### Findings 2026-12-04 (later) — BN-C's pipeline gate RAN: two SEAM findings from the remix specimens (the prompt half lives elsewhere)
+
+Bill deployed generate + remix and exercised `bench` through GIST's own pipeline
+for the first time. **The prompt-side defects are recorded in
+`GIST_LLM_Context_and_Prompting.md` §3.8, with the convergence direction they
+feed in §6.7 — not duplicated here.** Two findings belong to this workstream
+because they are seam behaviour, not prompt behaviour. Bill's call is NOTE, not
+fix; neither is actioned.
+
+**1. `ramp-derived-wins` is a FALSE POSITIVE on `y`, and fires on every
+schema-conformant ramp.** The check (`objectExpansion.ts:93`) reports when a
+ramp object "also authors width/height/svg/y". But `y` is REQUIRED on every
+object by the schema, and the schema's own `.describe()` tells the author to
+write `y: 0` as a placeholder on exactly these objects — so obeying the contract
+trips the warning. Both remix specimens fired it and nothing else; it was the
+only entry on the bus.
+
+Why we never saw it: our local exhibits (`rampSlide.json`, `rampEnergy.json`)
+OMIT `y` entirely, which the frontend tolerates because nothing parses at
+runtime (invariant #1). The LLM, reading the schema, writes the required field —
+so this fires for generated sims and stays silent for hand-authored ones.
+**The bench pass does not have this bug** (it accepts the documented `x: 0`,
+`y: 0` placeholders silently), so ramp and bench disagree about the same idiom.
+
+The cost is not the message, it is the surface: the ⚠ badge is a disclosure we
+are asking teachers to trust (and that `checkFrictionSliderMasking` depends on
+being read). A warning that fires on correct authoring trains people to ignore
+it.
+
+**FIXED SAME DAY (Bill: "let's address the ramp-derived-wins false positive").**
+Not a new rule — a BACKPORT: the bench pass has exempted the documented `0`
+placeholder since BN-A and even says so in a comment; the ramp pass predates it
+(R3/SO-C) and never got it. Both now share one helper, `derivedWinsFields`,
+which also made the message name the fields actually authored instead of
+reciting `width/height/svg/y` whatever the cause — so the bus says
+*"also authors width, y"* and adds that `y: 0` is fine.
+
+Rule: `y` (and `x`, where the surface derives it) is exempt AT 0 only. A
+non-zero `y` on a ramp is still reported, because it means the author believes
+they are placing the object.
+
+**The blind spot is closed too.** `rampSlide.json` and `rampEnergy.json` omitted
+`y` entirely — legal only because nothing parses at runtime (invariant #1) — so
+our own exhibits never wrote the field the schema REQUIRES, and could not have
+caught this. Both now author `y: 0`, the documented idiom, and expand to
+identical geometry with an empty bus. **General lesson worth carrying: a local
+exhibit that is more minimal than the contract is a test that cannot fail the
+way real input does.** Every defect here reached us through LLM output for
+exactly that reason.
+
+Verified 12/12 on a dedicated harness — placeholder silent, omitted silent,
+`y: 5` fires, `y: 0` + `width` fires on width only, ramp `x` never fires (a ramp
+derives no x), `isStatic:false` untouched, bench behaviour unchanged in all
+three of its cases, and the message names only the offending fields. The remix
+specimen that found this now expands with an EMPTY bus. Re-ran the existing
+harnesses at 31/31 (bench seam) and 12/12 (ramp drag⇄slider); all four local
+exhibits clean; `tsc`, lint, build at baseline.
+
+**2. There is no "is it on screen?" check anywhere at the seam.** Remix A put a
+44 m bench and its rider into a 25 m scene; the rider's AABB is x[29.38, 30.63],
+entirely outside the canvas, and the bus said nothing. Every existing geometric
+diagnostic is RELATIONAL (rider vs. span, bench vs. bench, bench vs. ground) —
+none is absolute. The seam already knows `sceneWidth`, and `sceneMin` gives it
+the height, so an off-canvas report is config-state truth by the bus's own
+semantic. It would have caught this instantly, and would have caught the BYO v2
+off-scene landing too (`BYO_LLM_Prompt.md` run log). Parked as a candidate
+check, not built.

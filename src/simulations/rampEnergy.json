@@ -12,6 +12,7 @@
     {
       "id": "energyRamp",
       "x": 6.2,
+      "y": 0,
       "ramp": { "angle": 35, "rise": 2.0, "highSide": "right" }
     },
     {

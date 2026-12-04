@@ -236,8 +236,10 @@ from the ramps note, the rest raised by the widened use cases):
   cycle, and the reserved-word shadow (`seat-ground-shadowed` precedent).
 
 **Representable today as:** absolute `x`/`y` with hand-computed half-extents —
-which works, and is exactly what a human author does now. `seatOn: "ground"` and
-`seatOn: "<ramp id>"` already cover the two most common resting cases. What is
+which works, and is exactly what a human author does now. `seatOn` already covers
+the three most common resting cases — `"ground"`, `"<ramp id>"`, and (since R6
+shipped) `"<bench id>"`, which took the lane / table / ledge scenes out of this
+entry entirely. What is
 missing is not a capability so much as an *ergonomic*: every scene above is
 buildable today, but the LLM builds it wrong often enough that the coin flip is
 the real defect.
