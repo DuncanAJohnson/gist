@@ -526,21 +526,73 @@ lit) — held pending exactly this question
 ([Notes_on_Ramps_and_Tracks_Refactor.md](Notes_on_Ramps_and_Tracks_Refactor.md)
 → Findings 2026-12-03).
 
-### 🔴 Safari 27.2 breaks Rapier sims — accessor reads panic after a body is recreated (2026-12-03)
-Every Rapier sim throws in Safari 27.2 (dev AND production); Chrome, DuckDuckGo
-(WebKit via the system framework) and Node are clean. A wasm trap
-(`Unreachable code should not be executed`) fires on the first float read —
-`body.mass` or `wrapper.angularVelocity` — while pointer reads (`position`,
-`velocity`, `angle`) succeed. Isolated to a 5-line raw-Rapier reproduction with
-no GIST code: after `removeRigidBody` + recreate, `rigid.angvel()` is CLEAN but
-the same call reached through an ACCESSOR panics. GIST trips it constantly
-because `ObjectRenderer` removes and recreates a body on any pose/size/mass
-change. **Cause is INFERRED (JSC accessor mis-dispatch), not proven** — one
-prediction of that hypothesis (per-instance accessors) was already falsified.
-Full write-up, ranked fix paths, diagnostics and the twelve-probe elimination
-list: [parking_lot.md](parking_lot.md) → "Safari 27.2 panics reading Rapier
-floats through an ACCESSOR after a body is recreated". Parked by Bill pending a
-fresh-session review; no active users, so drive in Chrome meanwhile.
+### 🟢 Safari 27.2 broke Rapier sims — CHARACTERIZED + RESOLVED UPSTREAM (2026-12-03)
+**Status: no action owed from GIST.** Every Rapier sim threw in Safari 27.2
+(dev AND production) with a wasm trap, `Unreachable code should not be
+executed`, on the first float read — `body.mass` from `resolveVectorKind`, or
+`wrapper.angularVelocity` from `RapierAdapter.snapshot`. Chrome, DuckDuckGo and
+Node were clean throughout. **Safari Technology Preview (newer WebKit) runs the
+same build clean** — sim #1038 reaches `[sim] initial t=0.000 bodies=1`, which
+only prints if every body was created *and* `snapshot()` returned. So this was a
+WebKit regression present in 27.2 and already fixed upstream; it reaches users
+when Apple ships that WebKit. 27.2 **was** the current release on 2026-12-03
+(27.3 was still beta), so there was no point release to wait for at the time.
+
+**Root cause — THREE necessary factors, each isolated by probe.** The panic
+requires ALL of: (1) the wasm function takes a **subnormal f64 argument**,
+(2) it is reached through a **JS property getter**, and (3) it **returns an
+f64**. Remove any one and it is clean:
+
+| handle | call path | wasm signature | result |
+|---|---|---|---|
+| `0x…0000` exact zero | direct | `(i32, f64) → f64` | clean |
+| `0x…0002` subnormal | direct | `(i32, f64) → f64` | clean |
+| `0x…0000` exact zero | **getter** | `(i32, f64) → f64` | clean |
+| `0x…0002` subnormal | **getter** | `(i32, f64) → f64` | **PANIC** |
+| `0x…0002` subnormal | **getter** | `(i32, f64) → **ptr**` | clean |
+
+The subnormal is Rapier's own handle encoding: `FlatHandle` packs
+`(generation:u32, index:u32)` into the 64 bits of an f64, so **every handle
+except body #0 of a fresh world is a subnormal double** (index 2 →
+`0x0000000000000002` → `1e-323`). That is why the failure looked universal.
+
+This explains every GIST observation without exception. `mass` →
+`rbMass(ptr, handle) → f64` and `angularVelocity` → `rbAngvel(ptr, handle) →
+f64`, both prototype getters, both panic. `angle` → `rbRotation(ptr, handle) →
+**pointer**`, clean; its inner `raw.angle` is `rawrotation_angle(ptr) → f64`
+through a getter, but the argument is an i32 pointer, not a subnormal f64 —
+clean. `position`/`velocity` are pointer-returning, then `rawvector_x(ptr) →
+f64` with an i32 argument — clean.
+
+**Minimal reproduction — no removal, no GIST, no React, no Vite.** Fresh world,
+create three bodies so the handle is not zero, then on the third:
+`rb.mass()` is CLEAN while `({ get v() { return rb.mass(); } }).v` PANICS.
+
+**FALSIFIED 2026-12-03 — do not re-chase.** The earlier claim that this needs a
+**removed-then-recreated body** is WRONG, and it was load-bearing in the first
+write-up, in commit `1aa2ce7`'s message, and in the agent memory. A fresh world
+with three bodies and no removal anywhere reproduces it (probe v13 vs v1:
+identical handle and world state, differing only in direct-call vs getter).
+The recreate was how we first hit it, not what causes it — which is also why
+"every Rapier sim fails" never fitted a recreate-only trigger. Also falsified:
+**flush-to-zero** (probe v11 kept body #0 alive with a distinct mass, so a
+zero-flushed handle would have silently returned `0.7853981634`; it panicked
+instead, so the handle corrupts to something *invalid*, not to zero — the bug
+fails loudly, it does not return wrong physics). Also ruled out: **WebKit bug
+329421** (its public repro does not fire on macOS Safari 27.2), and the **wasm
+JIT** (Safari's "Experimental WebAssembly Debugger (Disables JIT)" flag does not
+stop the panic).
+
+**Methodology notes worth keeping.** (a) A panic poisons the module-scoped wasm
+instance, so a probe page must run **ONE variant per load** or every result
+after the first is worthless. (b) Make the bodies **distinguishable** — identical
+balls have identical mass, so a read landing on the wrong body is invisible.
+(c) Three necessary conditions each look individually "falsified" when tested
+alone; two earlier hypotheses here were each one true condition out of three.
+
+**Why no banner and no workaround:** fixed upstream, no active users (Bill
+confirmed), and the perf work it surfaced stands on its own merits instead —
+see [parking_lot.md](parking_lot.md) → "Adapter read-path performance".
 
 ### 🔴 No automated test for setter idempotency / cross-engine parity
 The Rapier mass-setter bug was caught by hand. A small test harness that pumps each public `PhysicsBody` setter twice with the same value and diffs the resulting state across both engines would catch a whole class of regressions. Same for "after restore, every setter returns to a documented baseline."
