@@ -1,0 +1,91 @@
+{
+  "title": "Off-Canvas Objects — The Diagnostic Fixture",
+  "description": "A DELIBERATELY BROKEN scene, kept as the drive fixture for the off-canvas check (2026-12-04). It reproduces the 2026-12-04 remix specimen's geometry: a 25 × 18.75 m scene (pixelsPerUnit 32) whose bench is authored `from: 18, to: 62` — a span the model invented for a scene that does not exist — with its rider out at x = 30, entirely beyond the right edge. A second stray box sits above the top edge so both marker directions are visible at once. Expected: the amber notice strip names `stray_block` and `stray_above`, and two triangles pin to the right and top edges pointing at them. The visible `lane` bench and `rider` are the control — they are inside the scene and must raise nothing. Note the big bench itself is NOT reported: 84% of its slab is off-screen but part of it is visible, and the check reports ENTIRELY off-canvas only, because a bench running past both edges is idiomatic (a full-width lane) and a check that fires on correct authoring is how a badge gets ignored. Delete this file, its wrapper and its route once the check has a home in the benchmark set.",
+  "environment": {
+    "walls": [
+      "left",
+      "right",
+      "bottom"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "pixelsPerUnit": 32,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "lane",
+      "x": 0,
+      "y": 0,
+      "friction": 0,
+      "bench": {
+        "y": 5,
+        "from": 3,
+        "to": 17,
+        "thickness": 0.4
+      }
+    },
+    {
+      "id": "rider",
+      "x": 8,
+      "y": 0,
+      "seatOn": "lane",
+      "width": 1,
+      "height": 1,
+      "svg": "box",
+      "mass": 2,
+      "friction": 0.3
+    },
+    {
+      "id": "wide_bench",
+      "x": 0,
+      "y": 0,
+      "friction": 0,
+      "bench": {
+        "y": 11,
+        "from": 18,
+        "to": 62,
+        "thickness": 0.4
+      }
+    },
+    {
+      "id": "stray_block",
+      "x": 30,
+      "y": 0,
+      "seatOn": "wide_bench",
+      "width": 1.25,
+      "height": 1,
+      "svg": "box",
+      "mass": 2,
+      "friction": 0.3
+    },
+    {
+      "id": "stray_above",
+      "x": 10,
+      "y": 25,
+      "width": 1,
+      "height": 1,
+      "svg": "box",
+      "mass": 1
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Rider (the control object)",
+      "values": [
+        {
+          "label": "x",
+          "targetObj": "rider",
+          "property": "position.x",
+          "unit": "m"
+        },
+        {
+          "label": "Speed",
+          "targetObj": "rider",
+          "property": "velocity.magnitude",
+          "unit": "m/s"
+        }
+      ]
+    }
+  ]
+}

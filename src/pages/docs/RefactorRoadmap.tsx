@@ -184,21 +184,23 @@ flowchart LR
     RT4["R4 · rotated-basis components<br/>+ FBD normal/friction on incline<br/>(converges w/ FBD steps 3+5)"]
     RT5["R5 · track generator<br/>chains / hills / coasters<br/>energy-drift harness first"]
     RT6["object-to-object relative positioning<br/><b>SPUN OUT of this workstream 2026-08-14</b><br/>stacks / billiard rack / Galileo level drop /<br/>CM-aligned collision / 'N m apart'<br/>→ GIST_Physics_Wishlist.md §1 · candidate next dev task"]
-    RT7["R6 · bench (flat lane / table / ledge)<br/>third seatOn target · from/to span · µ 0<br/>slab-only, always static · then bench.y slider<br/>eval bench B23 (proposed)<br/><b>SCOPED + BN-A BUILT 2026-09-15</b> · headless-verified;<br/><b>BN-B drive PASSED + BN-C three places LANDED 2026-12-03</b>;<br/>BenchAuthoring retired · <b>BN-D bench.y/from/to sliders BUILT 2026-12-03</b><br/>(expansion-aware, no companion rule; span-collapse guard)<br/><b>BN-D drive PASSED 2026-12-04</b> · drag⇄slider coherence<br/>landed for benches AND ramps<br/>REMAINING GATE: modal serve generate/remix → deploy<br/>ahead of R4/R5 + wishlist §1"]
+    RT7["R6 · bench (flat lane / table / ledge)<br/>third seatOn target · from/to span · µ 0<br/>slab-only, always static · then bench.y slider<br/>eval bench B23 (proposed)<br/><b>SCOPED + BN-A BUILT 2026-09-15</b> · headless-verified;<br/><b>BN-B drive PASSED + BN-C three places LANDED 2026-12-03</b>;<br/>BenchAuthoring retired · <b>BN-D bench.y/from/to sliders BUILT 2026-12-03</b><br/>(expansion-aware, no companion rule; span-collapse guard)<br/><b>BN-D drive PASSED 2026-12-04</b> · drag⇄slider coherence<br/>landed for benches AND ramps<br/><b>PIPELINE GATE RAN + FRONTEND DEPLOYED 2026-12-04 — R6 SHIPPED</b><br/>ahead of R4/R5 + wishlist §1"]
+    RT8["Off-canvas diagnostic (surface-agnostic)<br/>entirely-off-canvas only · t=0 config check<br/>one site: offCanvas.ts → bus + edge markers + notice strip<br/><b>FIRST non-DEV diagnostic surface</b> (bus stays DEV-gated)<br/><b>BUILT 2026-12-04</b> · 54 checks · fixture /simulation/off-canvas-demo<br/>REMAINING GATE: Bill's drive · slider-reachability twin parked"]
     RT1 --> RT2 --> RT3 --> RT4
     RT2 --> RT5
     RT3 --> RT7
     RT3 -.reframed, no longer ramp-scoped.-> RT6
     RT7 -.sequenced ahead of.-> RT6
+    RT7 --> RT8
   end
 
   classDef done fill:#dcfce7,stroke:#16a34a,color:#166534;
   classDef proposed fill:#fef3c7,stroke:#d97706,color:#92400e;
   classDef pending fill:#dbeafe,stroke:#2563eb,color:#1e40af;
 
-  class AIRP1,AIRP2,AIRP3,VAP1A,VAP1B,VAP1C,VAP2,VACOMP,FBD2,FBD3,FBD4,APPP1,APPP4,CCP0,CC2,CC3,CC5,CC6,RP0,VECP1,RT1 done;
-  class APPP2,APPP25,APPP3,VECP2,VECP3,VAP3,VAP4,VAP5,CC4,CC8,RP1,RP2,RP3,RP4,RP5,RP6,RT2,RT3,RT4 pending;
-  class CC1,CC7,RT5,RT6,RT7 proposed;
+  class AIRP1,AIRP2,AIRP3,VAP1A,VAP1B,VAP1C,VAP2,VACOMP,FBD2,FBD3,FBD4,APPP1,APPP4,CCP0,CC2,CC3,CC5,CC6,RP0,VECP1,RT1,RT7 done;
+  class APPP2,APPP25,APPP3,VECP2,VECP3,VAP3,VAP4,VAP5,CC4,CC8,RP1,RP2,RP3,RP4,RP5,RP6,RT2,RT3,RT4,RT8 pending;
+  class CC1,CC7,RT5,RT6 proposed;
 `;
 
 const cameraChart = `

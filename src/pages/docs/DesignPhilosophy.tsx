@@ -560,8 +560,17 @@ function DesignPhilosophy() {
           refactor notes.
         </li>
         <li>
-          <strong>The teacher</strong> — no surface yet; see Known follow-ons #1
-          below.
+          <strong>The teacher</strong> — one surface as of 2026-12-04, and only
+          one: the amber &ldquo;objects are outside the view&rdquo; strip on an
+          off-canvas sim. Everything else is still pending; see Known
+          follow-ons #1 below. <em>That one surface arrived sideways</em> — it
+          was built because the seam diagnostics bus is hard-gated on{' '}
+          <code>DEV</code>, so a defect a teacher must be able to see had
+          nowhere to appear. Bill&rsquo;s ruling on it (sim #1529) is that the
+          teacher register is <strong>premature rather than wrong</strong>:
+          while the user base is dev-only, the strip is harmless and the
+          scene-scale-vs-view-scale question it reports on is still open. It
+          stops being premature the day real teachers arrive.
         </li>
         <li>
           <strong>The student</strong> — in-sim labels, readouts and arrows;
@@ -659,6 +668,17 @@ function DesignPhilosophy() {
           schema-level <code>pedagogicalNotes</code> field rendered
           prominently. <del>Deferred while the test user community is
           small.</del>
+          <br />
+          <strong>First piece landed sideways, 2026-12-04.</strong> One
+          non-DEV, teacher-register surface now exists ahead of this item: the
+          off-canvas notice strip. It is not the capability register this
+          follow-on describes &mdash; it reports one geometric defect, not
+          scoping or absence &mdash; but it is the precedent that a
+          teacher-facing disclosure can ship without waiting for{' '}
+          <code>/about</code>, and the first evidence about what that register
+          should sound like. Worth knowing when this item is picked up: the
+          diagnostics bus it sits beside is still <code>DEV</code>-only, so
+          every <em>other</em> seam disclosure remains invisible in production.
           <br />
           <strong>Scope widened + mechanism chosen 2026-08-14.</strong> This
           item was written entirely around <em>scoped realism</em> — the number

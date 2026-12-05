@@ -4,8 +4,14 @@ import type { ExperimentalDataConfig } from '../ExperimentalDataModal';
 import type { PixelRenderable, DataPositionResolver } from './types';
 import type { VectorKind } from './vectorTheme';
 import { interpolate } from './positionSources';
+import { OFF_CANVAS_SIDE_ANGLE, type OffCanvasObject } from '../../../lib/offCanvas';
 
 const WALL_COLOR = '#666';
+
+/** Amber, matching the ⚠ diagnostics badge this marker is the spatial twin of. */
+const OFF_CANVAS_COLOR = '#f59e0b';
+/** Marker size on SCREEN, so it stays legible at any diorama scale or zoom. */
+const OFF_CANVAS_MARKER_PX = 11;
 
 /**
  * Wall renderables — drawn as fixed rectangles at the SI world edges. The
@@ -232,6 +238,72 @@ export function synthesizeForceLoupeRenderable(obj: ExpandedObjectConfig): Pixel
     opacity: 1,
     zIndex: 40,
   }];
+}
+
+/**
+ * Edge markers for objects that lie entirely outside the view (2026-12-04).
+ *
+ * The notice strip says WHICH objects are missing; this says WHERE they went,
+ * which is the half a text line cannot carry. Each marker is a triangle pinned
+ * just inside the canvas edge nearest its object, pointing outward at it.
+ *
+ * Built from the existing `shape` primitive on purpose — a triangle is
+ * `shape: 'polygon'` with `sides: 3`, whose first vertex sits at angle -π/2
+ * (straight up on screen), rotated by the side's outward world angle. So this
+ * whole feature needs no new visual type and no `RenderLayer` change.
+ *
+ * Sized in PIXELS (converted to SI through the live `pixelsPerMeter`) rather
+ * than world units, so it reads the same in a 2 m scene and a 60 m one, and
+ * does not balloon when the zoom slider moves.
+ *
+ * Positions arrive in CONFIG units from `findOffCanvasObjects` and are scaled
+ * to SI here, because `fixed` position sources are SI by contract.
+ */
+export function synthesizeOffCanvasMarkerRenderables(
+  offCanvas: readonly OffCanvasObject[],
+  unitScale: number,
+  pixelsPerMeter: number,
+): PixelRenderable[] {
+  if (offCanvas.length === 0 || !Number.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0) {
+    return [];
+  }
+  // SI radius that lands on a constant pixel size.
+  const radiusSI = OFF_CANVAS_MARKER_PX / pixelsPerMeter;
+
+  return offCanvas.map((o) => {
+    // Inset the clamped anchor by one radius along the side's inward normal so
+    // the triangle sits fully inside the canvas instead of half-clipped.
+    const inset = radiusSI;
+    let x = o.anchor.x * unitScale;
+    let y = o.anchor.y * unitScale;
+    if (o.side === 'right') x -= inset;
+    else if (o.side === 'left') x += inset;
+    else if (o.side === 'above') y -= inset;
+    else y += inset;
+
+    return {
+      id: `__off_canvas_${o.id}`,
+      source: {
+        type: 'fixed' as const,
+        x,
+        y,
+        angle: OFF_CANVAS_SIDE_ANGLE[o.side],
+      },
+      visual: {
+        type: 'shape' as const,
+        shape: 'polygon' as const,
+        sides: 3,
+        radius: radiusSI,
+        color: OFF_CANVAS_COLOR,
+        stroke: '#78350f',
+        strokeWidth: 1.5,
+      },
+      opacity: 1,
+      // Above every other overlay (loupes are 40): an object you cannot see is
+      // not a detail to be layered under the things you can.
+      zIndex: 50,
+    };
+  });
 }
 
 /**

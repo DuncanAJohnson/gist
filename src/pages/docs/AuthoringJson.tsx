@@ -682,6 +682,20 @@ function AuthoringJson() {
           <em>live config-state</em> issues about the currently loaded sim (a grounded container
           with no floor, a &gt;12-vertex Planck polygon, an incomplete container that got dropped).
           It reflects the config as loaded, not past events, and clears on every re-expansion.
+          It is <strong>DEV-only</strong> — it does not exist in a production build.
+        </li>
+        <li>
+          <strong>Amber &ldquo;objects are outside the view&rdquo; strip + edge triangles</strong>{' '}
+          (2026-12-04) &mdash; the one diagnostic that is <em>not</em> DEV-gated, because an object
+          with no visible pixels is a defect a teacher has to be able to see. It fires when an
+          object&rsquo;s bounding box lies <em>entirely</em> outside the{' '}
+          <code>(800/ppu) &times; (600/ppu)</code> scene at t&nbsp;=&nbsp;0, names the object and
+          the edge it escaped, and pins a triangle just inside that edge pointing at it. A surface
+          running past both edges (a full-width lane) is <em>partly</em> off-canvas and stays
+          silent on purpose. Remedy: move the object in, or lower{' '}
+          <code>environment.pixelsPerUnit</code> so the scene covers more ground &mdash; the zoom
+          slider cannot help, it floors at the declared scale. Fixture:{' '}
+          <code>/simulation/off-canvas-demo</code>.
         </li>
       </ul>
 
@@ -692,6 +706,7 @@ function AuthoringJson() {
           <li>Container objects omit <code>svg</code>/<code>width</code>/<code>height</code>; grounded ones have <code>y: 0</code> and env <code>walls</code> includes <code>"bottom"</code>.</li>
           <li>Velocities are pure components <em>or</em> pure polar — never mixed.</li>
           <li>The <code>environment</code> block is fully specified (no reliance on schema defaults).</li>
+          <li>No object sits entirely outside the scene &mdash; the amber &ldquo;outside the view&rdquo; strip is empty.</li>
           <li>Slider <code>defaultValue</code>s match the object&rsquo;s initial values.</li>
         </ul>
       </Callout>

@@ -1466,3 +1466,199 @@ the height, so an off-canvas report is config-state truth by the bus's own
 semantic. It would have caught this instantly, and would have caught the BYO v2
 off-scene landing too (`BYO_LLM_Prompt.md` run log). Parked as a candidate
 check, not built.
+
+---
+
+### Findings 2026-12-04 (off-canvas) — the ABSOLUTE geometric check SHIPPED, with the first non-DEV diagnostic surface GIST has ever had
+
+Finding 2 of the entry above ("there is no 'is it on screen?' check anywhere at
+the seam") was parked as a candidate. Bill elevated it the same day: *"I
+definitely want to elevate the off-canvas check and then associated UI element
+so teachers and me/Ethan/Duncan see that an LLM generated objects off canvas."*
+Built and verified; **not driven yet** — the drive gate is Bill's.
+
+**What shipped.** `src/lib/offCanvas.ts` is the one site:
+`findOffCanvasObjects(objects, sceneWidth, sceneHeight)` returns the objects
+whose AABB does not intersect the scene rect at all, each with the side it
+escaped, the overshoot, its box, and a marker anchor clamped into the scene;
+`describeOffCanvas` is the shared wording. Three consumers read it and none
+computes its own geometry — `checkOffCanvas` at the seam (diagnostics bus),
+`synthesizeOffCanvasMarkerRenderables` (the on-canvas markers), and
+`OffCanvasNotice` (the strip). That is invariant #14's drag precedent applied to
+a check rather than a force: a marker that disagreed with its own warning would
+be worse than no marker, and there is nothing here to disagree.
+
+**Two design questions ANSWERED as the parked entry proposed, and the reasoning
+is worth keeping.** (a) **ENTIRELY off-canvas only.** A bench running past both
+edges is idiomatic and a projectile is supposed to leave the scene, so reporting
+"partly" would fire on correct authoring — which is exactly how
+`ramp-derived-wins` trained people to ignore the ⚠ badge until it was fixed
+hours earlier. Measured consequence on the fixture: a bench spanned `18..62` in
+a 25 m scene is **silent** (84% off-screen, but some of it is visible) while its
+rider at x = 30 reports. (b) **t = 0 config check**, which is what keeps it
+inside the bus's ratified "live config-state truth, never past events" semantic.
+It runs after the seat pass, on settled ids and derived geometry — checking
+earlier would judge a rider's `y: 0` placeholder.
+
+**The new thing here is the SURFACE, and it is a deliberate non-answer to the
+bus-graduation question.** The ⚠ badge is hard-gated on `DEV`
+(`AdvancedDebugPanel`: `showDiagnostics = DEV && …`), so **no one driving
+production has ever seen a seam diagnostic** — the bus has been a dev tool
+wearing a teacher-facing mask. Bill's ask needed a non-DEV surface, and the two
+cheap options were both wrong: un-gating the badge would ship dev-voiced text
+("checkOffCanvas: …") to teachers AND expose every other producer at once, which
+is the graduation decision deferred on 2026-12-03. So `OffCanvasNotice` is a
+purpose-built surface in a teacher register, and **the bus keeps its dev voice
+and its DEV gate unchanged.** One diagnostic graduated; the question of whether
+the others should did not get answered by accident. Chosen by Bill over
+notice-only and over un-gating the badge.
+
+**The markers needed no new rendering machinery.** A triangle is the existing
+`shape` primitive with `sides: 3`, whose first vertex sits at angle −π/2
+(straight up on screen), so pointing it outward is just the side's world angle
+through `w2c.angle` (which negates for the y-flip): right = −π/2, left = +π/2,
+above = 0, below = π. No new visual type, no `RenderLayer` change, `zIndex: 50`
+(above the loupe's 40 — an object you cannot see is not a detail to layer
+underneath). Sized in PIXELS via the live `pixelsPerMeter`, so it reads the same
+in a 2 m scene and a 60 m one and does not balloon with the zoom slider.
+
+**Why the notice names `environment.pixelsPerUnit` as the fix rather than
+offering a button:** `ScaleSlider` floors at the declared scale
+(`safeMin = Math.max(defaultValue, …)` — "zooming out never shrinks the play
+area"), so an off-canvas object is **unreachable through the UI entirely**.
+Bill's call was report-only this round rather than breaking that floor, so the
+message has to carry the remedy. Worth remembering that the floor is the reason
+this check matters at all: without it a user could just zoom out and see the
+problem for themselves.
+
+**`sceneHeight` is now an explicit `ObjectExpansionEnv` field.** The parked
+entry said `sceneMin` gives the height; it does not — `sceneMin` is
+`min(width, height)`, equal to the height only because the canvas is 800 × 600.
+Leaning on that would have silently inverted the check the day the canvas got
+taller than it is wide. Also added `unitLabel` (optional) so bus messages read
+in the author's own units.
+
+**Zoom-invariant by construction:** the scene extent is hoisted to component
+scope in `JsonSimulation` from `configPixelsPerUnit`, NOT the live
+`pixelsPerUnit`. Zooming in makes the canvas larger than the play area and
+scrollable (see the existing note at that site), so a zoom-anchored check would
+clear its own report as the user zoomed.
+
+**Verification — 54 checks across three harnesses, written RE-DERIVABLE.** Scene
+frame throughout is the remix specimen's: 800 × 600 at `pixelsPerUnit` 32 →
+**25 × 18.75 m**. Geometry (32): the specimen reproduced exactly — `x: 30`,
+`width: 1.25` → AABB x[29.375, 30.625], overshoot **4.375**, side right, anchor
+clamped to x = 25; a box whose `maxX` is exactly 0 is silent (touching is not
+outside); partly-off is silent; the full-width `18..62` bench is silent; above
+and below both report with anchors clamped to 18.75 and 0; off on two axes picks
+the larger overshoot (right 14.5 beats above 5.75); NaN x or width is skipped
+rather than called off-canvas; a degenerate scene reports nothing. Markers (16):
+radius = 11 px / 32 ppm = **0.34375 m**, every marker inset one radius inward so
+it lands inside the scene rect, all four angles correct, config→SI scaling
+applied (a cm scene puts the anchor at 0.25 m). Seam (6): **all four shipped
+exhibits expand with a completely EMPTY bus** — the regression half, and the
+whole reason to prefer "entirely" — while the specimen reports
+`off-canvas:stray_block` and nothing else. `tsc` clean (74 `da.ts` errors, the
+known baseline, zero elsewhere), lint at the known 4, `vite build` ✓.
+
+**Fixture: `/simulation/off-canvas-demo`** (`offCanvasDemo.json` + wrapper +
+route) — deliberately broken, reproducing the specimen's geometry plus a stray
+box above the top edge so both marker directions show at once, with a visible
+bench and rider as the silent control. Expanded poses confirmed headless:
+`lane` y 4.8 / `rider` y 5.5 (silent), `wide_bench` x 40 w 44 (silent, partly
+visible), `stray_block` x 30 (reports right), `stray_above` y 25 (reports
+above). Its own description says to delete it once the check has a home in the
+benchmark set.
+
+**Deliberately NOT landed: the prompt half.** This is a diagnostic, not an
+LLM-authorable capability, so the three-places rule does not apply — no schema
+change, no `gist_instructions.py` edit. The prompt-side defect (remix has no
+idea how big the world is; §6.1's skeleton gate has no remix analogue) stays on
+Bill's note-don't-fix hold, recorded in
+`GIST_LLM_Context_and_Prompting.md` §3.8/§6.7.
+
+**NEXT — the drive gate (Bill):** load `/simulation/off-canvas-demo` and check
+that the amber strip names both strays with their directions, that two triangles
+pin to the right and top edges pointing outward, that the visible bench and
+rider raise nothing, that canvas clicking/position-picking still works under the
+strip (it is `pointer-events-none`), and that zooming in does not clear the
+report. Then the real test: a generated or remixed sim that puts something
+off-canvas.
+
+**DRIVEN 2026-12-04 on sim #1529 — and the drive FALSIFIED the premise this
+check was built on. Bill's call: LEAVE IT AS BUILT.**
+
+The subject was a BYO-LLM ask for "6 random objects that start either off the
+left side or off the right side" and converge (full record:
+`BYO_LLM_Prompt.md` → v3-spec · sim #1529). All six objects are entirely
+off-canvas at t = 0, the check reports all six — **and all six are ENTERING the
+scene, arriving in 0.27–0.43 s** (measured: gap ÷ inward speed, exact here
+because gravity is vertical by construction so horizontal motion is unaffected,
+and there is no drag in the scene).
+
+So "a body with no visible pixels at t = 0 is almost never intended" — the
+premise in `offCanvas.ts`'s docstring, inherited from the parked entry — is
+**wrong**. Entering from off-stage is a legitimate authoring idiom, and the
+strip calls a correct sim broken, which is the very failure mode the
+"entirely-only" rule was chosen to avoid. The fixture could never have shown
+this: it only contains stranded objects.
+
+**Bill's decision, and the reasoning is the part to carry:** no change. *"The
+scale of the sim world and scale of our view into the sim world has been and
+will continue to be a topic of discussion. The current warning system is fine.
+We are still operating with dev users only."* Two consequences worth stating
+plainly. (a) While the audience is dev-only, a report on EVERY off-canvas
+object — intentional or not — is useful input to the scene-scale-vs-view-scale
+discussion, not noise; the cost of a false positive is paid by people who can
+read it. (b) The teacher-register framing of `OffCanvasNotice` is therefore
+**premature rather than wrong** — it is built and harmless, and it stops being
+premature the day real teachers arrive. Revisit trigger: non-dev users, or that
+scale discussion reaching a conclusion.
+
+**The discriminator, recorded so it is cheap later and nobody re-derives it:**
+stranded vs entering is the SIGN OF VELOCITY ALONG THE INWARD NORMAL, and it is
+still t = 0 config-state truth, so it needs no runtime and no change to the bus
+semantic. `inward = side === 'left' ? vx : side === 'right' ? -vx : …`; positive
+means it arrives, and `overshoot / inward` is an exact ETA for a left/right
+escape. The remix specimen's stranded rider was `seatOn` a bench AT REST — zero
+velocity, never arrives — which is precisely the contrast the two cases draw.
+For a top/bottom escape, or with air resistance enabled, the ETA would be a
+guess and should be withheld. If the surface is ever split, the shape Bill
+declined today was: neutral note for entering, amber warning for stranded,
+markers kept in both (they show where things fly in FROM, which is useful in
+#1529).
+
+**Also still unverified from the original drive list:** whether canvas
+position-picking still works under the strip (it is `pointer-events-none`, but
+that was never exercised — #1529 has no picking step). Marker crowding is not a
+concern here: the six objects sit at distinct y (7, 9, 12 left; 7.5, 9.5, 12.5
+right), so the markers do not overlap.
+
+### Findings 2026-12-04 (final) — R6 SHIPPED: the frontend deploy ran and closed the invariant-#11 split
+
+The last line of the BN7 phasing table is now filled. Bill deployed `bill_dev`
+by CLI snapshot (`vercel --prod -m commit=619fdc37`) from a clean tree and
+drove the production site: **passed**.
+
+**What this closed.** The 2026-12-04 Modal deploy had shipped the BN-D prompt
+text while the live frontend still dated from late August, so the deployed
+backend was teaching `bench.*` slider paths that the deployed frontend would
+throw on (`bench.y` fell past the then-committed `ramp.`-only short-circuit into
+`setNestedValue`). Backend and frontend now agree. Four `src/` commits went out
+together — `8fb58fa`, `0319041` (BN-A), `c58a2be` (BN-B fix + BN-C three
+places), `608872f` (BN-D + the four side-quest fixes) — plus `619fdc37`
+(react-router-dom 7.18.1 → 7.18.7, closing 7 advisories; a pre-deploy tooling
+audit found the CLI unauthenticated after the Sept→Dec gap and the patch was
+taken in the same pass).
+
+**Verification method, which is the transferable part.** Production `VITE_` vars
+are stored SENSITIVE, so `vercel env pull` returns every one as `""` — it cannot
+confirm them, and read naively it looks like a disaster. The deploy was verified
+by GREPPING THE LIVE BUNDLE for the four endpoint hosts (and for the literal
+`VITE_SUPABASE_URL`, whose presence would mean an empty inline). Recorded in
+`CLAUDE.md` invariant #11, because the existing "a green build proves nothing"
+sentence needed the companion clause.
+
+**R6 phase table, closed:** BN-A ✅ · BN-B ✅ · BN-C ✅ · pipeline gate ✅ ·
+BN-D ✅ · BN-D drive ✅ · frontend deploy ✅. Next is R4 (rotated-basis
+components + FBD on an incline) or wishlist §1 relative positioning.

@@ -9,6 +9,7 @@ import ScaleSlider from './simulation_components/ScaleSlider';
 import SimulationHeader from './simulation_components/SimulationHeader';
 import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
+import OffCanvasNotice from './simulation_components/OffCanvasNotice';
 import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine } from '../config/engines';
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
@@ -47,6 +48,7 @@ import {
   type RampControlParam,
   type BenchControlParam,
 } from '../lib/objectExpansion';
+import { findOffCanvasObjects } from '../lib/offCanvas';
 import { clearDiagnostics } from '../lib/diagnosticsBus';
 import { dedupeObjectIds } from '../lib/objectIdGuard';
 // Render Layer
@@ -66,6 +68,7 @@ import {
   synthesizeForceLoupeRenderable,
   synthesizeExperimentalRenderable,
   synthesizeGridRenderable,
+  synthesizeOffCanvasMarkerRenderables,
   buildExperimentalDataResolver,
 } from './simulation_components/renderables/synthesize';
 import type { PixelRenderable, DataPositionResolver } from './simulation_components/renderables/types';
@@ -335,6 +338,14 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // Drives the scaled canvas dimensions in BaseSimulation/RenderLayer so the
   // wider play area is reachable via scrollbars.
   const zoomFactor = pixelsPerUnit / configPixelsPerUnit;
+
+  // Declared-scene extent in CONFIG units. Anchored to configPixelsPerUnit and
+  // NOT to the live zoom, deliberately: the off-canvas check below is an
+  // authoring check on the diorama the author declared, so zooming in (which
+  // makes the canvas bigger than the play area and scrollable — see the note
+  // above) must not create or clear a report.
+  const sceneWidth = SIMULATION_WIDTH / configPixelsPerUnit;
+  const sceneHeight = SIMULATION_HEIGHT / configPixelsPerUnit;
   const siGravityMagnitude = gravityMagnitude * unitScale;
   const gravityVec: Vec2 = useMemo(() => ({ x: 0, y: -siGravityMagnitude }), [siGravityMagnitude]);
 
@@ -417,7 +428,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // carries duplicates) so such sims render best-effort instead of
     // white-paging on the adapter's (correct) duplicate-id throw. Derived-
     // only, like the expansion itself — never written back to editedConfig.
-    const sceneWidth = SIMULATION_WIDTH / configPixelsPerUnit;
     const expanded = expandObjects(
       applyBenchControlOverrides(
         applyRampControlOverrides(dedupeObjectIds(objects), rampOverrides),
@@ -427,6 +437,8 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       {
         sceneMin: Math.min(SIMULATION_WIDTH, SIMULATION_HEIGHT) / configPixelsPerUnit,
         sceneWidth,
+        sceneHeight,
+        unitLabel: UNIT_ABBREV[environment.unit ?? 'm'],
         hasBottomWall: (environment.walls ?? []).includes('bottom'),
         angleScale,
         airResistanceEnabled: environment.airResistance?.enabled === true,
@@ -444,12 +456,25 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     objects,
     controls,
     configPixelsPerUnit,
+    sceneWidth,
+    sceneHeight,
     environment.walls,
     angleScale,
     rampOverrides,
     benchOverrides,
     environment.airResistance?.enabled,
+    environment.unit,
   ]);
+
+  // Objects entirely outside the view. Computed ONCE here and read by both
+  // consumers — the on-canvas edge markers and the teacher-facing notice — so
+  // the picture and the text cannot disagree. The seam reports the same thing
+  // to the diagnostics bus from the same helper (`checkOffCanvas`); this is
+  // the structured twin the UI needs, not a second opinion.
+  const offCanvasObjects = useMemo(
+    () => findOffCanvasObjects(expandedObjects, sceneWidth, sceneHeight),
+    [expandedObjects, sceneWidth, sceneHeight],
+  );
 
   // Dynamic bodies eligible as debug-force targets. Derived from the expanded
   // config (not objRefs) so the dropdown is populated before the first run.
@@ -524,10 +549,19 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     const loupes = showLoupe && !isRunning
       ? expandedObjects.flatMap(synthesizeForceLoupeRenderable)
       : [];
-    return [...grid, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...experimental, ...colliderOutlines, ...loupes].sort(
+    // Always on — not debug-gated. An object with no visible pixels is a
+    // defect a teacher must be able to see, which is the whole point of this
+    // marker (Bill, 2026-12-04). Uses the LIVE pixelsPerMeter so the triangle
+    // keeps a constant on-screen size as the zoom slider moves.
+    const offCanvasMarkers = synthesizeOffCanvasMarkerRenderables(
+      offCanvasObjects,
+      unitScale,
+      pixelsPerMeter,
+    );
+    return [...grid, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...experimental, ...colliderOutlines, ...loupes, ...offCanvasMarkers].sort(
       (a, b) => a.zIndex - b.zIndex
     );
-  }, [expandedObjects, siObjects, environment.walls, environment.unit, experimentalData, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor]);
+  }, [expandedObjects, siObjects, environment.walls, environment.unit, experimentalData, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor, offCanvasObjects, unitScale, pixelsPerMeter]);
 
   const dataSources = useMemo<Record<string, DataPositionResolver>>(() => {
     const sources: Record<string, DataPositionResolver> = {};
@@ -2037,6 +2071,16 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         onCanvasClick={handleCanvasClick}
         pickingPosition={pickingPosition}
       >
+        {/* Off-canvas notice — overlays the top of the canvas cell (col 2 /
+            row 1), which is the only cell always free of a Panel, and the one
+            place where it reads as attached to the view it is describing. */}
+        <OffCanvasNotice
+          offCanvas={offCanvasObjects}
+          unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
+          sceneWidth={sceneWidth}
+          sceneHeight={sceneHeight}
+        />
+
         {/* Playback + Controls */}
         <div className="col-start-1 row-start-1 flex flex-col gap-4">
           <Panel title="Playback">

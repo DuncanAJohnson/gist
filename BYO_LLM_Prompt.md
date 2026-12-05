@@ -383,7 +383,7 @@ dynamics_cart, marble, soccer_ball, baseball, basketball, football, tennis_ball,
 golf_ball, bowling_ball, cue_ball, cannonball, billiard_ball_1 ... billiard_ball_15,
 box, crate, brick_block, wooden_block, stone_block, concrete_block, sandstone_block,
 cobblestone_block, ice_block, rubber_block, foam_block, glass_block, oak_plank,
-park_bench_side, milk_carton, balloon.
+park_bench_side, milk_carton, balloon, arrow.
 
 Use only these exact names. Anything else falls back to a plain rectangle.
 
@@ -607,6 +607,70 @@ See `Notes_on_Applied_Forces_Refactor.md` → Findings 2026-12-04.
 **Still unchecked** (needs the JSON, which lives in Supabase, not the repo):
 prediction 1, whether the model authored `{angle, slopeLength}` so the board
 keeps its length as it tilts, or `{angle, rise}` and quietly shortens it.
+
+### v3-spec · sim #1529 · 2026-12-04 (Bill) — the OFF-CANVAS run; the new check's first real subject
+
+**Ad-hoc task, not a spec change.** Bill appended a one-off ask to the v3 spec
+rather than swapping the task section, so the spec is unchanged by this run:
+
+> generate 6 random objects that start either off the left side of the
+> simulation world or off the right side. All six objects converge and collide
+> in the middle when the simulation is run.
+> Output the JSON only, pretty-printed and comment-free.
+
+Run the same day the off-canvas diagnostic was built, and it immediately did
+something the fixture could not: **it produced a scene where off-canvas is the
+AUTHOR'S INTENT.** Scene 25 × 18.75 m (ppu 32), `walls: []`, gravity 0.
+
+**1. 🟢 The model got the hard part right, and the check fires on all six.**
+Every object is entirely outside the scene at t = 0 — and every one has inward
+velocity, arriving in **0.27–0.43 s** (measured through `findOffCanvasObjects`
+plus gap ÷ inward speed):
+
+| object | AABB x | past the edge | v inward | arrives |
+|---|---|---|---|---|
+| object_1 | −3.6 … −2.4 | 2.4 left | 8 | 0.30 s |
+| object_3 | −4.5 … −3.5 | 3.5 left | 9 | 0.39 s |
+| object_5 | −3.65 … −2.35 | 2.35 left | 7 | 0.34 s |
+| object_2 | 27.3 … 28.7 | 2.3 right | 7 | 0.33 s |
+| object_4 | 28.45 … 29.55 | 3.45 right | 8 | 0.43 s |
+| object_6 | 27.4 … 28.6 | 2.4 right | 9 | 0.27 s |
+
+**This falsifies the premise both the parked entry and the build were written
+on** ("a body with no visible pixels is almost never intended"). Entering the
+scene from off-stage is a legitimate idiom. **Bill's call: LEAVE THE WARNING AS
+BUILT** — the scale of the sim world versus the scale of our view into it "has
+been and will continue to be a topic of discussion", the current warning is
+fine, and we are dev-users-only. So the warning is useful INPUT to that
+discussion rather than noise, and the teacher-register framing is premature.
+The entering/stranded discriminator is recorded in
+[Notes_on_Ramps_and_Tracks_Refactor.md](Notes_on_Ramps_and_Tracks_Refactor.md)
+→ Findings 2026-12-04 (off-canvas) so it is cheap to implement if that
+discussion ever asks for it.
+
+**2. 🟡 FOURTH instance of "every control correct alone, wrong against the
+others".** `yAxisRange.max` is 16, but the 6 kg `object_5` (+7 m/s) striking the
+0.8 kg `object_6` (−9 m/s) at the pair's combined restitution (MAX rule → 0.9)
+sends object_6 out at **17.82 m/s** — the graph clips on the most dramatic event
+in the sim. Register is now: v1 `step` vs µmg · v2 ranges vs each other · v3
+friction slider vs its contact pair · **#1529 graph range vs a collision it
+authored itself**. Still PROPOSED, still unapplied, still Bill's call.
+
+**3. 🟡 The two slider labels are inverted.** "Left-moving object speed" targets
+`object_1`, which starts at the left and moves **right** (`velocity.x: +8`,
+range 1→15); "Right-moving object speed" targets `object_2`, which moves
+**left** (−7, range −15→−1). Read naturally each label names the other object's
+behaviour. Note also that only 2 of the 6 objects got sliders while all 6 got
+outputs and graph lines.
+
+**4. 🟢 Free confirmation of yesterday's regression fix.** Both sliders are the
+CARTESIAN `velocity.x` form, which was a silent no-op from 2026-08-14 to
+2026-12-03 (`Notes_on_Applied_Forces_Refactor.md` → Findings 2026-12-03). This
+sim would have rendered two dead sliders a day earlier.
+
+**5. 🟢 All five sprite names** (`basketball`, `bowling_ball`, `soccer_ball`,
+`baseball`, `tennis_ball`) are `approved` in the manifest — no rectangle
+fallbacks.
 
 ### v2 task, archived (the ask that produced the v2 run above)
 

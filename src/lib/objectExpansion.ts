@@ -50,16 +50,32 @@ import { makeRamp, type Ramp } from './ramp';
 import { makeBench, type Bench } from './bench';
 import { isPolarVector } from './unitConversion';
 import { reportDiagnostic } from './diagnosticsBus';
+import { findOffCanvasObjects, describeOffCanvas } from './offCanvas';
 
 export interface ObjectExpansionEnv extends ExpansionEnv {
   /** Authored-angle → radians multiplier (angleUnitToRadians(env.angleUnit)). */
   angleScale: number;
   /** Scene width in configured units — a `bench` with no from/to spans it. */
   sceneWidth: number;
+  /**
+   * Scene HEIGHT in configured units — read only by the off-canvas check.
+   *
+   * Passed explicitly rather than derived from `sceneMin`: that field is
+   * `min(width, height)`, so it equals the height only because the canvas
+   * happens to be 800 × 600. Leaning on that would silently invert the check
+   * the day the canvas becomes taller than it is wide.
+   */
+  sceneHeight: number;
   /** environment.airResistance?.enabled — read by the chapter-split check
    *  below (drag is a force; forceless acceleration alongside it is the
    *  mixed-chapter case). */
   airResistanceEnabled: boolean;
+  /**
+   * Display abbreviation for the config unit ("m", "cm", …), used only to make
+   * diagnostic messages read in the author's own units. Optional so headless
+   * harnesses need not supply it.
+   */
+  unitLabel?: string;
 }
 
 const RAD_TO_DEG = 180 / Math.PI;
@@ -1063,6 +1079,40 @@ export function checkSurfaceControlTarget(
 }
 
 /**
+ * The ABSOLUTE geometric check: objects with no visible pixels at t = 0.
+ *
+ * Every other geometric diagnostic here is relational (rider vs. span, bench
+ * vs. bench, bench vs. ground), so a scene authored in a coordinate space that
+ * does not exist passed silently until now — the 2026-12-04 remix specimens put
+ * a 44 m bench and its rider into a 25 m scene and the bus was empty. Geometry
+ * and wording both live in `offCanvas.ts`, shared with the on-canvas marker and
+ * the notice strip, so the badge and the picture cannot disagree.
+ *
+ * Reports ENTIRELY off-canvas only; see that module for why "partly" is
+ * deliberately silent.
+ */
+export function checkOffCanvas(
+  objects: ExpandedObjectConfig[],
+  sceneWidth: number,
+  sceneHeight: number,
+  unitLabel = 'units',
+): void {
+  const offCanvas = findOffCanvasObjects(objects, sceneWidth, sceneHeight);
+  for (const o of offCanvas) {
+    reportDiagnostic(
+      `off-canvas:${o.id}`,
+      `checkOffCanvas: ${describeOffCanvas(o, unitLabel)}, so it is entirely ` +
+        `outside the ${r2(sceneWidth)} × ${r2(sceneHeight)} ${unitLabel} scene and ` +
+        `nothing of it is visible. Either move it inside the scene, or lower ` +
+        `environment.pixelsPerUnit to make the scene cover more ground.`,
+    );
+  }
+}
+
+/** Local display rounding for the message above. */
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
  * The seam entry point — JsonSimulation calls this (post dedupeObjectIds)
  * instead of expandContainerObjects directly. Ordinary complete objects pass
  * through all three passes untouched.
@@ -1077,7 +1127,10 @@ export function expandObjects(
   const seated = seatRiders(
     complete, ramped.ramps, benched.benches, env.angleScale, env.hasBottomWall,
   );
-  // Runs last, on settled ids, and mutates nothing — a pure authoring check.
+  // Run last, on settled ids and derived geometry, and mutate nothing — pure
+  // authoring checks. Off-canvas must come after seating: a rider's y is
+  // derived there, so checking earlier would judge a placeholder.
   checkChapterSplit(seated, env.airResistanceEnabled);
+  checkOffCanvas(seated, env.sceneWidth, env.sceneHeight, env.unitLabel);
   return seated;
 }
