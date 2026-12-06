@@ -85,7 +85,13 @@ export function synthesizeBodyRenderable(obj: ExpandedObjectConfig): PixelRender
   return {
     id: `__default_${obj.id}`,
     source: { type: 'body', bodyId: obj.id, followAngle: true },
-    visual: { type: 'renderable', name: obj.svg, width: obj.width, height: obj.height },
+    visual: {
+      type: 'renderable',
+      name: obj.svg,
+      width: obj.width,
+      height: obj.height,
+      flipX: obj.mirrored === true,
+    },
     opacity: 1,
     zIndex: 0,
   };

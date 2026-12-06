@@ -99,6 +99,20 @@ export function decomposePolygonShape(
  * extent (wheels, rim) with no collider so the body sinks into surfaces it
  * lands on. Defaulting both to `MANIFEST_VIEWBOX` keeps genuine 64×64 sprites
  * byte-identical to the old behavior.
+ *
+ * `mirrorX` reflects the collider about the sprite box's vertical centerline —
+ * the SAME axis the sprite draw mirrors about (`ctx.scale(-1, 1)` applied after
+ * the body rotation, so both happen in the body frame). It is driven by the
+ * single derived `mirrored` boolean from `src/lib/facing.ts`, which is what
+ * keeps the collider and the picture from drifting apart. Three properties make
+ * this cheap and safe: reflection is an isometry, so AREA and ROTATIONAL
+ * INERTIA are preserved exactly; the AABB is mirror-invariant, so bounding-box
+ * seating (invariant #1) and the off-canvas check are untouched; and VERTEX
+ * COUNTS are preserved, so the Planck 12-vertex cap census stays clean
+ * (invariant #7). What DOES change is the collider's centroid, which flips to
+ * the other side of the body origin — physically correct for a mirrored chiral
+ * body, and worth knowing that Planck 1.4.2 (what we run) computes a wrong
+ * polygon COM, fixed upstream in 1.5.0.
  */
 export function scaleManifestColliderToShape(
   collider: ManifestCollider,
@@ -107,13 +121,15 @@ export function scaleManifestColliderToShape(
   srcW: number = MANIFEST_VIEWBOX,
   srcH: number = MANIFEST_VIEWBOX,
   label?: string,
+  mirrorX: boolean = false,
 ): ShapeDescriptor {
   const sx = width / srcW;
   const sy = height / srcH;
   const halfX = srcW / 2;
   const halfY = srcH / 2;
+  const mx = mirrorX ? -1 : 1;
   const mapV = (vx: number, vy: number): Vec2 => ({
-    x: (vx - halfX) * sx,
+    x: (vx - halfX) * sx * mx,
     y: (halfY - vy) * sy,
   });
 
@@ -133,14 +149,19 @@ export function scaleManifestColliderToShape(
       }
       // Off-center boxes become offset polygons so the collider tracks where
       // the shape actually sits inside the viewBox (e.g. cat: center [32,30]).
+      // `center` is already mirrored by mapV; the corner list below is written
+      // CCW, and these verts do NOT pass through decomposePolygonShape (which
+      // would normalize winding via makeCCW), so reverse it when mirrored to
+      // keep the polygon CCW for the engines.
+      const corners: Vec2[] = [
+        { x: center.x - w / 2, y: center.y - h / 2 },
+        { x: center.x + w / 2, y: center.y - h / 2 },
+        { x: center.x + w / 2, y: center.y + h / 2 },
+        { x: center.x - w / 2, y: center.y + h / 2 },
+      ];
       return {
         type: 'polygon',
-        vertices: [
-          { x: center.x - w / 2, y: center.y - h / 2 },
-          { x: center.x + w / 2, y: center.y - h / 2 },
-          { x: center.x + w / 2, y: center.y + h / 2 },
-          { x: center.x - w / 2, y: center.y + h / 2 },
-        ],
+        vertices: mirrorX ? corners.reverse() : corners,
       };
     }
 

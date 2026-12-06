@@ -1,0 +1,110 @@
+{
+  "title": "Sprite Facing — Ramp Pair",
+  "description": "Facing direction test with trucks as SVG on ramps. Turn off save to database in debug window to experiment with mutliple 'facing' scenerios.",
+  "environment": {
+    "gravity": 9.81,
+    "pixelsPerUnit": 16,
+    "unit": "m",
+    "angleUnit": "deg",
+    "walls": [
+      "bottom",
+      "left",
+      "right"
+    ],
+    "airResistance": {
+      "enabled": false
+    }
+  },
+  "objects": [
+    {
+      "id": "left_ramp",
+      "x": 11,
+      "y": 0,
+      "ramp": {
+        "angle": 30,
+        "run": 18,
+        "highSide": "left",
+        "fill": "#cbd5e1",
+        "stroke": "#475569"
+      },
+      "friction": 0.05
+    },
+    {
+      "id": "truck_uphill",
+      "x": 10,
+      "y": 0,
+      "width": 5,
+      "height": 2.4,
+      "svg": "truck",
+      "seatOn": "left_ramp",
+      "velocity": {
+        "magnitude": 0,
+        "angle": 150
+      },
+      "mass": 1200,
+      "friction": 0.05
+    },
+    {
+      "id": "right_ramp",
+      "x": 35,
+      "y": 0,
+      "ramp": {
+        "angle": 30,
+        "run": 18,
+        "highSide": "right",
+        "fill": "#cbd5e1",
+        "stroke": "#475569"
+      },
+      "friction": 0.05
+    },
+    {
+      "id": "truck_downhill_right",
+      "x": 42,
+      "y": 0,
+      "width": 5,
+      "height": 2.4,
+      "svg": "truck",
+      "seatOn": "right_ramp",
+      "mass": 1200,
+      "friction": 0.05
+    }
+  ],
+  "controls": [],
+  "outputs": [
+    {
+      "title": "Left ramp (highSide \"left\") — seeded down-slope angle",
+      "values": [
+        {
+          "label": "Downhill truck: velocity angle",
+          "targetObj": "truck_downhill_right",
+          "property": "velocity.angle",
+          "unit": "deg"
+        },
+        {
+          "label": "Uphill truck: velocity angle",
+          "targetObj": "truck_uphill",
+          "property": "velocity.angle",
+          "unit": "deg"
+        }
+      ]
+    },
+    {
+      "title": "Right ramp (highSide \"right\") — mirrored incline",
+      "values": [
+        {
+          "label": "Downhill truck: velocity angle",
+          "targetObj": "truck_downhill_right",
+          "property": "velocity.angle",
+          "unit": "deg"
+        },
+        {
+          "label": "Downhill truck x",
+          "targetObj": "truck_downhill_right",
+          "property": "position.x",
+          "unit": "m"
+        }
+      ]
+    }
+  ],
+  "graphs": []
+}

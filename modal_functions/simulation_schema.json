@@ -445,6 +445,15 @@
             "description": "Initial angle in radians. Default: 0",
             "type": "number"
           },
+          "facing": {
+            "description": "Which way this object's sprite points at t = 0. Every sprite in the library is drawn facing RIGHT, so an object that moves leftward looks like it is travelling backwards unless it is mirrored. \"auto\" (the default) derives the facing from the object's own authored motion — its velocity direction first, then appliedForce, then acceleration — so a car with negative x velocity faces left without being told, and an object seated on a ramp faces DOWN-SLOPE (which means a default `highSide: \"left\"` ramp faces it right and a mirrored `highSide: \"right\"` ramp faces it left). Mirroring flips the sprite AND its collider together about the object's own vertical axis, so the picture and the physics always agree; it never changes the bounding box, so a seated pose is unaffected. Set \"right\" or \"left\" to PIN the facing against the motion — the case that needs it is a vehicle that moves backwards on purpose (\"the truck backs into the car behind it\": author `facing: \"right\"` with a negative x velocity). An object at rest with no force on it faces right. Chirally symmetric sprites (balls, boxes, blocks) look identical either way, so this field does nothing on them.",
+            "type": "string",
+            "enum": [
+              "auto",
+              "left",
+              "right"
+            ]
+          },
           "showVectors": {
             "description": "Vector arrows to draw on this object. Each entry is either a shorthand kind string (\"velocity\", \"acceleration\", \"force-net\", \"force-applied\", \"force-friction\", \"force-drag\", \"force-gravity\") for default styling, or a full {kind, color?, label?, labelPlacement?, labelFontSize?, pixelsPerUnit?} config for per-arrow overrides. Multiple kinds can be combined on one body (e.g., [\"velocity\", \"acceleration\"] for a projectile, [\"force-applied\", \"force-friction\", \"force-net\"] for a Newton's 2nd Law diorama). Default: no arrows. (Legacy `showForceArrows: true` is auto-translated to `showVectors: [\"force-net\"]`.)",
             "type": "array",

@@ -561,6 +561,13 @@ function RefactorRoadmap() {
         <li><code>Notes_on_Concave_Colliders_Refactor.md</code></li>
         <li><code>Notes_on_Ramps_and_Tracks_Refactor.md</code> — the env-shapes doc the 2026-07-10 generator charter promised</li>
         <li><code>Notes_on_Engine_Upgrades_Refactor.md</code> — engine version currency: Planck 1.5.0 COM fix, Rapier 0.20.0 re-validation (maintenance track, opened 2026-08-26)</li>
+        <li>
+          <code>Notes_on_Facing_Refactor.md</code> — sprite facing (Feature A): one
+          derived <code>mirrored</code> boolean flips sprite <em>and</em> collider
+          together; every library sprite is drawn facing right. Shipped to the tree
+          2026-12-05, <strong>not yet driven</strong>; carries the F1&ndash;F38 test
+          matrix (note opened 2026-12-06).
+        </li>
       </ul>
 
       <h3>Visualization &amp; runtime refactor proposals (in-app docs)</h3>

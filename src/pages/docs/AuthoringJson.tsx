@@ -699,6 +699,49 @@ function AuthoringJson() {
         </li>
       </ul>
 
+      <h2 id="facing">Sprite facing</h2>
+      <p>
+        Every sprite in the manifest is authored facing <strong>right</strong>, so an object whose
+        motion is leftward would render as though travelling backwards. The optional{' '}
+        <code>facing</code> field governs this, and its default <code>&quot;auto&quot;</code> needs
+        no authoring: it mirrors the sprite whenever the object&rsquo;s own motion points left
+        &mdash; <code>velocity</code> first, then <code>appliedForce</code>, then{' '}
+        <code>acceleration</code>. Set <code>&quot;right&quot;</code> or{' '}
+        <code>&quot;left&quot;</code> only to <em>pin</em> a sprite against its motion: a truck
+        reversing into a parking space is a negative x velocity plus{' '}
+        <code>facing: &quot;right&quot;</code>.
+      </p>
+      <p>
+        A ramp rider needs nothing authored either. <code>seatRiders</code> seeds a rider at rest
+        with a zero-magnitude polar velocity aimed down-slope, so <code>auto</code> faces it
+        downhill for free: a default <code>highSide: &quot;left&quot;</code> incline faces its
+        rider right, and a mirrored <code>highSide: &quot;right&quot;</code> incline faces it
+        left. That is also why the resolver reads a vector&rsquo;s <em>direction</em> rather than
+        its <code>.x</code> &mdash; the magnitude there is zero, so only the angle carries the
+        signal (invariant #10&rsquo;s polar hazard, in a form GIST manufactures itself).
+      </p>
+      <p>
+        One derived boolean (<code>ExpandedObjectConfig.mirrored</code>, resolved in{' '}
+        <code>src/lib/facing.ts</code>) drives <em>both</em> the sprite draw and the collider
+        build, so the picture and the physics are the same statement rather than two artifacts
+        kept in sync. The reflection is about the body&rsquo;s own vertical axis and happens{' '}
+        <em>after</em> the body rotation, so a mirrored object seated on an incline stays flush.
+        Because reflection is an isometry, area and rotational inertia are preserved exactly and
+        the bounding box is unchanged &mdash; which is why a mirror never disturbs a{' '}
+        <code>seatOn</code> pose or the off-canvas check. The collider&rsquo;s centroid does move
+        to the other side of the body origin, which is physically correct for a mirrored chiral
+        body.
+      </p>
+      <Callout tone="blue" title="Why facing is a t = 0 pose, not a live flip">
+        The mirror is baked at body creation and never re-evaluated while the sim runs. Mirroring a
+        collider mid-run would change trajectories as a function of runtime state &mdash;
+        unrepresentable in the frame-cache key (invariant #13) &mdash; and a body that reshaped
+        itself on reversal would inject unmodelled impulses (invariant #14). A live
+        flip-on-reversal would therefore have to be display-only, and would need its facing
+        precomputed per frame so that scrubbing stays deterministic. Fixture:{' '}
+        <code>/simulation/facing-ramps</code>.
+      </Callout>
+
       <Callout tone="green" title="Sanity checklist before you commit a new sim">
         <ul className="list-disc pl-5 space-y-1 mt-1">
           <li>Every <code>targetObj</code> in controls/outputs/graphs matches an object <code>id</code>.</li>
@@ -708,6 +751,10 @@ function AuthoringJson() {
           <li>The <code>environment</code> block is fully specified (no reliance on schema defaults).</li>
           <li>No object sits entirely outside the scene &mdash; the amber &ldquo;outside the view&rdquo; strip is empty.</li>
           <li>Slider <code>defaultValue</code>s match the object&rsquo;s initial values.</li>
+          <li>
+            A chiral sprite that travels leftward is mirrored &mdash; or deliberately pinned with{' '}
+            <code>facing</code> if it is meant to move backwards.
+          </li>
         </ul>
       </Callout>
 

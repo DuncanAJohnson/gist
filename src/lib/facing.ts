@@ -1,0 +1,163 @@
+/**
+ * Sprite facing — which way a chiral sprite points at t = 0 (2026-12-05).
+ *
+ * WHY THIS EXISTS. Every sprite in the library is drawn facing RIGHT (Bill's
+ * authoring convention, asserted 2026-12-05 — he authored all 246). So an
+ * object whose motion is leftward renders backwards: a `truck` with
+ * `velocity.x: -8` drives in reverse, visibly, before the sim even starts.
+ * This resolves a facing from the authored config and mirrors BOTH the sprite
+ * and its collider about the body's own vertical axis.
+ *
+ * ONE SITE, TWO CONSUMERS. `resolveMirrored` is called once per object at the
+ * expansion seam; the result rides on `ExpandedObjectConfig.mirrored` and is
+ * read by the sprite draw (`visuals/Renderable.ts`, `ctx.scale(-1, 1)`) and by
+ * the collider build (`scaleManifestColliderToShape`, `mirrorX`). Picture and
+ * physics cannot disagree because there is one boolean, not two mirrored
+ * artifacts — the lesson from how Scratch does this (see below), and the same
+ * discipline as invariant #14's drag precedent.
+ *
+ * T = 0 ONLY, AND DELIBERATELY SO. The mirror is baked at body creation. It is
+ * never re-evaluated mid-run, because mirroring a collider while the solver is
+ * running would (a) change trajectories as a function of runtime state, which
+ * cannot be represented in the frame-cache key (invariant #13), and (b) inject
+ * unmodelled impulses as the body reshaped itself (invariant #14). A live
+ * flip-on-reversal is a separate, DISPLAY-ONLY feature; see the notes.
+ *
+ * WHAT THE AUTHORED SIGNAL ACTUALLY IS — the load-bearing subtlety. Reading
+ * `velocity.x` is WRONG, and wrong in the worst way: silently correct for the
+ * default ramp and silently broken for the mirrored one. Two reasons:
+ *
+ *   1. Invariant #10's polar hazard — this seam runs UPSTREAM of `vectorToSI`,
+ *      so a `{magnitude, angle}` author has no `.x` here at all.
+ *   2. Worse, and specific to ramps: `seatRiders` SEEDS a directionless rider
+ *      with `{magnitude: 0, angle: downSlopeAngleRad}` (objectExpansion.ts,
+ *      SO-C gate finding 2026-08-06, so a magnitude slider launches along the
+ *      incline instead of horizontally). The magnitude is ZERO, so every
+ *      component form reads 0 — but the ANGLE carries the direction. GIST
+ *      manufactures that polar form itself, so on ramp sims the polar case is
+ *      guaranteed, not occasional.
+ *
+ * Hence `authoredHeadingX`: a signed x-heading read from EITHER form, which
+ * takes the angle's cosine regardless of magnitude. That is what makes
+ * `highSide: 'left'` → faces right and `highSide: 'right'` → faces left fall
+ * out of the ramp geometry for free, with no ramp-specific code here.
+ *
+ * It also means the existing up-slope launch idiom (an explicit
+ * `{magnitude: 0, angle: …}` aimed uphill, which `seatRiders` preserves
+ * untouched) ALREADY declares a facing. No new field was needed for it.
+ *
+ * Note the ordering constraint this creates, which runs the opposite way from
+ * the usual advice: facing must be derived AFTER `seatRiders` (to see the
+ * seeded angle) but BEFORE `scaleObjectToSI` (which turns
+ * `{magnitude: 0, angle: θ}` into `{x: 0, y: 0}` and DESTROYS the angle).
+ *
+ * WHY NOT DERIVE THE COLLIDER FROM THE ARTWORK, AS SCRATCH DOES. Scratch has
+ * no authored colliders: `Silhouette.isTouchingNearest` samples the rendered
+ * costume's alpha channel, and the flip lives in the drawable's model matrix,
+ * so hit-testing inverse-transforms the query point and mirroring is free and
+ * exact. Elegant, and unavailable to us: per-pixel testing yields a boolean,
+ * never a contact manifold with a normal, so it cannot feed a rigid-body
+ * solver (Scratch has no contacts, friction, restitution, mass or inertia at
+ * all — its own wiki warns the approach is "finicky and inaccurate...
+ * particularly when applied to physics engines"). We copy the discipline, not
+ * the mechanism.
+ */
+
+import { isPolarVector } from './unitConversion';
+import type { ExpandedObjectConfig, Vector2DInput } from '../schemas/simulation';
+
+/** Authored facing intent. `'auto'` derives from the config; the rest pin it. */
+export type Facing = 'auto' | 'left' | 'right';
+
+/**
+ * The library's native facing. Every sprite is authored pointing +X, so
+ * "mirrored" and "facing left" are the same statement.
+ */
+export const NATIVE_FACING: Facing = 'right';
+
+/**
+ * Sprites that must never AUTO-flip, because their horizontal orientation is
+ * semantic rather than a facing.
+ *
+ * This is the library layer, and it is a GIST-side list rather than a manifest
+ * field on purpose: the manifest is generated upstream
+ * (physics_sim_icon_dev), so a new field there would have to be authored 246
+ * times to be trustworthy, and the cross-repo vocabulary seam is already a
+ * known friction point. An explicit `facing` on the object still overrides
+ * this — an author who writes `facing: "left"` on an arrow means it.
+ *
+ * Chirally NEUTRAL sprites (balls, boxes, blocks) are deliberately absent:
+ * mirroring them is invisible, so they need no opt-out. Only sprites where a
+ * mirror would be actively WRONG belong here.
+ */
+export const NON_FLIPPING_SPRITES: ReadonlySet<string> = new Set([
+  // Direction IS the meaning — mirroring inverts what it says.
+  'arrow',
+  // Glyph-bearing: a mirrored clock face shows mirrored numerals.
+  'alarm_clock',
+  'large_analog_clock_face',
+]);
+
+/** Below this, a heading is treated as carrying no horizontal intent. */
+const HEADING_EPS = 1e-9;
+
+/**
+ * Signed x-heading of an authored vector, or `undefined` for "no horizontal
+ * intent". Handles BOTH authoring forms, which is the whole point — see the
+ * module header.
+ *
+ * For the polar form the MAGNITUDE IS IGNORED and only the angle is read. That
+ * is not a shortcut: a ramp-seated rider at rest is `{magnitude: 0, angle:
+ * downslope}`, so the angle is the only place the direction exists. A vertical
+ * launch (`angle: 90`) correctly yields `undefined` — no horizontal intent, at
+ * any magnitude.
+ *
+ * `angleScale` is the env angleUnit → radians multiplier
+ * (`angleUnitToRadians(env.angleUnit)`), the same one the seam passes
+ * everywhere else.
+ */
+export function authoredHeadingX(
+  v: Vector2DInput | undefined,
+  angleScale: number,
+): number | undefined {
+  if (!v) return undefined;
+  if (isPolarVector(v)) {
+    const hx = Math.cos(v.angle * angleScale);
+    return Math.abs(hx) < HEADING_EPS ? undefined : hx;
+  }
+  if (typeof v.x !== 'number' || !Number.isFinite(v.x)) return undefined;
+  return Math.abs(v.x) < HEADING_EPS ? undefined : v.x;
+}
+
+/**
+ * Should this object's sprite and collider be mirrored?
+ *
+ * Priority ladder, highest first:
+ *   1. explicit `facing: 'left' | 'right'` — the author's word, final
+ *   2. the opt-out list (auto only)
+ *   3. authored `velocity` direction — covers moving objects, ramp-seated
+ *      riders (via the seeded down-slope angle) and up-slope launches
+ *   4. `appliedForce`, then `acceleration` — a body at rest about to be pushed
+ *   5. native facing (right)
+ *
+ * Rungs 3–4 all read through `authoredHeadingX`, so every one of them is
+ * polar-safe. Rung 4's order matches the chapter order: `appliedForce` is the
+ * dynamics cause, `acceleration` the kinematic stipulation.
+ */
+export function resolveMirrored(
+  obj: Pick<ExpandedObjectConfig, 'svg' | 'facing' | 'velocity' | 'appliedForce' | 'acceleration'>,
+  angleScale: number,
+): boolean {
+  const facing = obj.facing ?? 'auto';
+  if (facing === 'left') return true;
+  if (facing === 'right') return false;
+
+  if (NON_FLIPPING_SPRITES.has(obj.svg)) return false;
+
+  const heading =
+    authoredHeadingX(obj.velocity, angleScale) ??
+    authoredHeadingX(obj.appliedForce, angleScale) ??
+    authoredHeadingX(obj.acceleration, angleScale);
+
+  return heading !== undefined && heading < 0;
+}

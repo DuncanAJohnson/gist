@@ -2,7 +2,7 @@
  * Unified object-expansion seam (ramps & tracks SO-A, scoped 2026-08-05 —
  * Notes_on_Ramps_and_Tracks_Refactor.md, decisions SO1–SO7).
  *
- * One entry point, three ordered passes over the authored objects, all at
+ * One entry point, FIVE ordered passes over the authored objects, all at
  * the runtime ingestion boundary directly ahead of scaleObjectToSI:
  *
  *   1. RAMP pass — objects carrying a `ramp` field author the incline
@@ -19,8 +19,17 @@
  *      objects). Runs after ramps so freshly-expanded ramps read complete.
  *   3. SEAT pass — objects carrying `seatOn` get y (and, on a ramp, angle)
  *      DERIVED from their authored x: flush contact on the named surface —
- *      `"ground"`, a ramp id, or a bench id. Runs last so any complete
- *      object — including an expanded container (wagon-on-ramp) — can ride.
+ *      `"ground"`, a ramp id, or a bench id. Runs after the three expansions
+ *      so any complete object — including an expanded container
+ *      (wagon-on-ramp) — can ride.
+ *   4. FACING pass (2026-12-05, Notes_on_Facing_Refactor.md) — derives
+ *      `mirrored` from the authored `facing` field plus the object's motion
+ *      (src/lib/facing.ts). Runs LAST, and is pinned from both sides: AFTER
+ *      the seat pass, which seeds a resting ramp rider's only copy of its
+ *      direction as `{magnitude: 0, angle: downSlope}`, and BEFORE
+ *      scaleObjectToSI, which collapses that to `{x: 0, y: 0}` and destroys
+ *      the angle. Mirror-invariant for the two authoring checks below (an
+ *      AABB is unchanged by a reflection), so their order against it is free.
  *
  * `seatOn` is a START-POSE / EDIT-TIME relation, never a runtime constraint
  * (ratified 2026-08-05): at t > 0 the rider is free and departure from the
@@ -51,6 +60,7 @@ import { makeBench, type Bench } from './bench';
 import { isPolarVector } from './unitConversion';
 import { reportDiagnostic } from './diagnosticsBus';
 import { findOffCanvasObjects, describeOffCanvas } from './offCanvas';
+import { resolveMirrored } from './facing';
 
 export interface ObjectExpansionEnv extends ExpansionEnv {
   /** Authored-angle → radians multiplier (angleUnitToRadians(env.angleUnit)). */
@@ -1127,10 +1137,23 @@ export function expandObjects(
   const seated = seatRiders(
     complete, ramped.ramps, benched.benches, env.angleScale, env.hasBottomWall,
   );
+  // Facing pass (2026-12-05). Must run AFTER seatRiders, which seeds a
+  // directionless ramp rider with `{magnitude: 0, angle: downSlopeAngleRad}` —
+  // the only place that rider's direction exists. And it must run HERE rather
+  // than below the SI boundary, because `scaleObjectToSI` turns that
+  // zero-magnitude polar value into `{x: 0, y: 0}` and destroys the angle.
+  // See `src/lib/facing.ts` for the full ordering argument.
+  const faced = seated.map((obj) => ({
+    ...obj,
+    mirrored: resolveMirrored(obj, env.angleScale),
+  }));
+
   // Run last, on settled ids and derived geometry, and mutate nothing — pure
   // authoring checks. Off-canvas must come after seating: a rider's y is
-  // derived there, so checking earlier would judge a placeholder.
-  checkChapterSplit(seated, env.airResistanceEnabled);
-  checkOffCanvas(seated, env.sceneWidth, env.sceneHeight, env.unitLabel);
-  return seated;
+  // derived there, so checking earlier would judge a placeholder. Facing is
+  // mirror-invariant for both checks (an AABB is unchanged by a mirror), so
+  // their position in this order relative to the facing pass is free.
+  checkChapterSplit(faced, env.airResistanceEnabled);
+  checkOffCanvas(faced, env.sceneWidth, env.sceneHeight, env.unitLabel);
+  return faced;
 }

@@ -23,6 +23,7 @@ import WagonStopSimulation from './simulations/WagonStopSimulation'
 import AristotleBenchesSimulation from './simulations/AristotleBenchesSimulation'
 import MarbleOffTableSimulation from './simulations/MarbleOffTableSimulation'
 import OffCanvasDemoSimulation from './simulations/OffCanvasDemoSimulation'
+import FacingRampsSimulation from './simulations/FacingRampsSimulation'
 import DynamicSimulation from './pages/DynamicSimulation'
 import { CreateSimulationProvider } from './contexts/CreateSimulationContext'
 import { LanguageProvider } from './contexts/LanguageContext'
@@ -74,6 +75,7 @@ function AppContent() {
         <Route path="/simulation/aristotle-benches" element={<AristotleBenchesSimulation />} />
         <Route path="/simulation/marble-off-table" element={<MarbleOffTableSimulation />} />
         <Route path="/simulation/off-canvas-demo" element={<OffCanvasDemoSimulation />} />
+        <Route path="/simulation/facing-ramps" element={<FacingRampsSimulation />} />
         <Route path="/simulation/dynamic" element={<DynamicSimulation />} />
         <Route path="/simulation/:id" element={<DynamicSimulation />} />
         <Route

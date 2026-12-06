@@ -30,6 +30,8 @@ export interface ImageVisual {
   src: string;
   width: number;
   height: number;
+  /** Mirror horizontally about the body's own vertical axis. See `flipX` below. */
+  flipX?: boolean;
 }
 
 export interface RenderableVisual {
@@ -37,6 +39,17 @@ export interface RenderableVisual {
   name: string;
   width: number;
   height: number;
+  /**
+   * Mirror the sprite horizontally. Applied AFTER the body rotation, so the
+   * reflection happens in the BODY frame, not screen space — which is what
+   * keeps a mirrored sprite lying flush on an inclined surface instead of
+   * shearing off it.
+   *
+   * Driven by the single derived `ExpandedObjectConfig.mirrored` boolean that
+   * also drives the collider mirror (`src/lib/facing.ts`), so the picture and
+   * the physics are the same statement rather than two things kept in sync.
+   */
+  flipX?: boolean;
 }
 
 export type Visual = ShapeVisual | ImageVisual | RenderableVisual;

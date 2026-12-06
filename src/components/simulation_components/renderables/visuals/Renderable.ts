@@ -16,6 +16,10 @@ function drawRenderable(drawCtx: DrawContext, visual: PixelVisual) {
   ctx.globalAlpha = opacity;
   ctx.translate(position.x, position.y);
   ctx.rotate(position.angle);
+  // Mirror in the BODY frame — after the rotate, inside the save/restore. A
+  // screen-space mirror would shear the sprite off any inclined surface; this
+  // maps the body's own contact edge to itself, so a seated body stays flush.
+  if (visual.flipX) ctx.scale(-1, 1);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 }

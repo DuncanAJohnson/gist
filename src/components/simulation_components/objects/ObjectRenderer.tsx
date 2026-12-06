@@ -50,6 +50,7 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
     angle = 0,
     mass = 1,
     inertia,
+    mirrored = false,
   },
   ref
 ) {
@@ -67,6 +68,11 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
       // Map using the sprite's true authoring viewBox so non-square (rescaled)
       // sprites don't sink — see scaleManifestColliderToShape. `viewBox` is
       // attached by loadManifest; absent → defaults to 64×64 inside the mapper.
+      // `mirrored` reflects the collider about the sprite box's vertical
+      // centerline — the same axis and the same derived boolean the sprite
+      // draw uses, so the picture and the physics cannot disagree
+      // (src/lib/facing.ts). The rectangle fallback below needs no mirror: a
+      // centered rectangle is its own reflection.
       shape = scaleManifestColliderToShape(
         item.physical_properties.collider,
         width,
@@ -74,6 +80,7 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
         item.viewBox?.width,
         item.viewBox?.height,
         svg,
+        mirrored,
       );
     } else {
       if (!item) {
@@ -157,9 +164,42 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
         }
       }
     };
+    // EVERY config value this effect reads must appear below, or an edit to it
+    // silently does nothing: the body is only rebuilt when a listed dep
+    // changes, and nothing else ever re-applies these. That was invisible for
+    // as long as every edit path ended in `createSimulation` + navigate, which
+    // remounted the whole tree; the in-place edit path (debug panel → "Save
+    // edits to database" OFF) is what exposed it. Found on Bill's drive
+    // 2026-12-06: adding `restitution` did nothing until saving was turned
+    // back on.
+    //
+    // ALL DEPS ARE PRIMITIVES, DELIBERATELY. `siObjects` re-runs
+    // `scaleObjectToSI` on every re-expansion, so `velocity` / `acceleration` /
+    // `appliedForce` arrive as FRESH OBJECTS with identical values whenever any
+    // ramp or bench slider moves. Listing those by reference would destroy and
+    // recreate every body on every slider tick; listing their components
+    // compares by value, so a rebuild happens only when a number really
+    // changed. Keep it that way — add `foo?.x`, never `foo`.
+    //
+    // `mirrored` is here because it changes the COLLIDER (an author toggling
+    // `facing`, or a velocity edit that re-derives it). Material properties are
+    // here rather than being pushed through live setters because at t = 0 a
+    // rebuild is both simpler and safer — it sidesteps Planck's `setFriction`
+    // caching quirk entirely (GIST_Physics_System_Topics → cross-engine).
     // ref is intentionally excluded — refs are stable callbacks/objects from the parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapter, id, x, y, width, height, svg, angle, mass, isStatic]);
+  }, [
+    adapter, id, x, y, width, height, svg, angle, mass, isStatic, mirrored,
+    // Materials + mass properties (were missing: a restitution/friction edit
+    // was a no-op on the in-place path).
+    restitution, friction, inertia,
+    // Initial conditions.
+    angularVelocity, velocity?.x, velocity?.y,
+    // userData-only, but still read once at creation and never re-applied.
+    acceleration?.x, acceleration?.y,
+    appliedForce?.x, appliedForce?.y,
+    dragCoefficient, referenceArea,
+  ]);
 
   return null;
 });
