@@ -105,6 +105,28 @@ const LOUPE_DEBUG_INITIAL =
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).has('loupe');
 
+// Database persistence of edits (2026-12-06). All three edit paths — AI remix,
+// Tweak JSON, and direct manipulation — end in `createSimulation` + navigate,
+// so a row is born on every iteration and an exhaustive test pass litters the
+// `simulations` table with one sim per keystroke-batch. This flag, ON by
+// default so the shipped behavior is untouched, lets a tester apply edits IN
+// PLACE instead: the config goes live, physics re-precomputes from it, nothing
+// is written and the URL does not move.
+//
+// Two things it is deliberately NOT:
+//  - It is NOT a physics input, so it must never join the frame-cache key
+//    (invariant #13). It changes what gets WRITTEN, never what gets simulated.
+//  - It does NOT gate creation (`CreateSimulation`, `Home`), only editing. A
+//    sim with no row has no `/simulation/:id` to live at, so gating birth
+//    would leave nothing to iterate on; the ephemeral-sim route that would
+//    allow it is a much larger change.
+//
+// `?nosave=1` presets it off so a scripted drive can opt out from the URL,
+// the same pattern as `?colliders=1` / `?forces=1` / `?loupe=1`.
+const SAVE_TO_DB_INITIAL =
+  typeof window === 'undefined' ||
+  !new URLSearchParams(window.location.search).has('nosave');
+
 export interface SimulationConfig {
   title?: string;
   description?: string;
@@ -276,6 +298,25 @@ function resolveAppliedForce(body: PhysicsBody, debugForceN: number, debugTarget
     : { x: (cfgForce?.x ?? 0) + debugFx, y: cfgForce?.y ?? 0 };
 }
 
+/**
+ * Control values as a fresh config declares them. Used both at mount and when a
+ * config is swapped IN PLACE (debug panel → "Save edits to database" OFF):
+ * `controlValues` is otherwise lazy-initialised once and never re-synced, so an
+ * edit that adds, removes or re-ranges a control would leave the live values
+ * keyed to controls that no longer exist.
+ */
+function seedControlValues(controls: ControlConfig[]): Record<string, number> {
+  const seeded: Record<string, number> = {};
+  controls.forEach((control) => {
+    if (control.type === 'slider') {
+      seeded[control.label] = (control as SliderConfig).defaultValue;
+    } else if (control.type === 'toggle') {
+      seeded[control.label] = (control as ToggleConfig).defaultValue ? 1 : 0;
+    }
+  });
+  return seeded;
+}
+
 function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationProps) {
   const navigate = useNavigate();
 
@@ -360,17 +401,9 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // module's signature cache makes re-renders and StrictMode no-ops.
   // Control values (declared ahead of the expansion memo — ramp-dimension
   // sliders feed the seam as param overrides, so expansion depends on them).
-  const [controlValues, setControlValues] = useState<Record<string, number>>(() => {
-    const initialValues: Record<string, number> = {};
-    controls.forEach((control) => {
-      if (control.type === 'slider') {
-        initialValues[control.label] = (control as SliderConfig).defaultValue;
-      } else if (control.type === 'toggle') {
-        initialValues[control.label] = (control as ToggleConfig).defaultValue ? 1 : 0;
-      }
-    });
-    return initialValues;
-  });
+  const [controlValues, setControlValues] = useState<Record<string, number>>(
+    () => seedControlValues(controls),
+  );
 
   // Ramp-dimension slider overrides ("ramp.angle" / ".rise" / ".run" /
   // ".slopeLength" property paths): collected here and applied to the
@@ -507,6 +540,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
   // Force loupe. Session-local like showForces; drawn only when paused.
   const [showLoupe, setShowLoupe] = useState<boolean>(LOUPE_DEBUG_INITIAL);
+  const [saveToDb, setSaveToDb] = useState<boolean>(SAVE_TO_DB_INITIAL);
 
   // Experimental data overlay state
   const [showExperimentalModal, setShowExperimentalModal] = useState(false);
@@ -1308,8 +1342,110 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // /simulation/:id, where the standard DB-backed affordances take over.
   const canPersist = simulationId !== undefined || !!localJsonEdit;
 
+  // Apply a whole-config replacement WITHOUT persisting — the `saveToDb: false`
+  // counterpart of `createSimulation` + navigate.
+  //
+  // THE WHOLE JOB IS TO REPLACE WHAT THE REMOUNT USED TO DO. On the saving path
+  // the new row's route rebuilds the world from scratch, so the edit always
+  // landed on a sim sitting at t = 0. Staying put means an edit can land on a
+  // PAUSED, mid-flight world, and then two things go wrong at once (both found
+  // on Bill's drive, 2026-12-06: play → pause → tweak one field → save):
+  //
+  //  1. `ObjectRenderer`'s body-creation effect is keyed on that object's own
+  //     props, so ONLY the edited object gets destroyed and recreated at its
+  //     new initial pose. Every other body keeps the pose the paused solver
+  //     left it in — the edited object snaps home and its neighbours hang in
+  //     mid-air.
+  //  2. `pendingRecaptureRef` then recaptures the "initial" snapshot from that
+  //     half-and-half world, so the neighbours' PAUSED poses become their
+  //     official t = 0. Reset faithfully restores them and appears to do
+  //     nothing — the reset is working, the snapshot it restores is poisoned.
+  //
+  // So return the world to t = 0 BEFORE the new config lands. `clearReplay()`
+  // is the one lever that does it: it leaves replay mode, zeroes the clock, and
+  // calls `resetBodiesToInitial()` on every body. Un-edited objects are then
+  // already correct (their config did not change, so their old t = 0 pose IS
+  // their new one) and the edited ones are rebuilt from props on the commit
+  // that follows. Only then is the deferred recapture reading a clean world.
+  //
+  // Also: NOTHING invalidates the frame cache off an `editedConfig` change —
+  // every in-place mutation site nulls it itself, and this is now another one.
+  // Skipping that would replay the OLD trajectory under the NEW config:
+  // invariant #13's failure mode, silent, and exactly the kind of thing a test
+  // pass would misread as a physics result.
+  // Return the LIVE WORLD to t = 0 and drop every derived artifact of the run
+  // that just happened. Call this from any path that mutates the config while
+  // the sim may NOT be at initial conditions — see `applyConfigInPlace` above
+  // for the full failure mode, and `handleImportObject` for the other caller.
+  //
+  // `nextGraphCount` is the graph count of the config being applied, not the
+  // one on screen: an edit can add or remove a graph, and sizing the cleared
+  // series off the stale array leaves a graph with no slot to draw from.
+  const resetRunToInitialConditions = useCallback((nextGraphCount: number) => {
+    const sim = simulationControlsRef.current;
+    sim?.pause();
+    // Order matters: stop the loop and restore every body BEFORE the re-render
+    // that swaps the config in, so no replay frame writes a stale pose over a
+    // freshly rebuilt body.
+    sim?.clearReplay();
+
+    jsonModeRef.current = 'idle';
+    replayCursorRef.current = 0;
+    setIsRunning(false);
+    setPrecomputeState('idle');
+    setSimAtInitialConditions(true);
+    setGraphData(Array.from({ length: nextGraphCount }, () => []));
+
+    frameCacheRef.current = null;
+    recordingBufferRef.current = null;
+    prevVelocitiesRef.current = {};
+    prevAngularVelocitiesRef.current = {};
+    prevTimeRef.current = 0;
+    pendingRecaptureRef.current = true;
+  }, []);
+
+  const applyConfigInPlace = useCallback(
+    (next: SimulationConfig) => {
+      resetRunToInitialConditions((next.graphs ?? []).length);
+      setEditedConfig(next);
+      setSelectedObjectId(null);
+      setHasUnsavedChanges(false);
+      // RE-SEED THE STATE A REMOUNT WOULD HAVE RE-SEEDED. Saving navigates,
+      // DynamicSimulation flips to its `loading` branch, and this component
+      // UNMOUNTS and comes back fresh — which is why every field "just works"
+      // with saving on. Staying mounted means the config-derived state that is
+      // seeded once, at mount, would otherwise keep describing the OLD config:
+      //  - `controlValues` is a lazy initial state with no re-sync, so an edit
+      //    that adds/removes/re-ranges a control leaves values keyed to
+      //    controls that are gone.
+      //  - `airResistanceMode` is seeded here and in the [simulationId] effect
+      //    only, so editing `environment.airResistance.enabled` would be
+      //    ignored while the stale toggle still drove the drag model — and it
+      //    sits in the frame-cache key (invariant #13).
+      // Both are reset to what the INCOMING config declares, deliberately
+      // matching the save path rather than preserving the tester's current
+      // slider positions: the two modes have to agree, or the mode becomes a
+      // variable in the experiment.
+      setControlValues(seedControlValues(next.controls ?? []));
+      setAirResistanceMode(next.environment.airResistance?.enabled ? 'quadratic' : 'off');
+      //  - `pixelsPerUnit` is the zoom slider's session state, seeded from the
+      //    config at mount. The physics walls and wall renderables read
+      //    `configPixelsPerUnit` STRAIGHT from the config (deliberately — so
+      //    zooming cannot move collision boundaries), so leaving the slider
+      //    stale would draw the scene at the old zoom with the walls already
+      //    moved to the new one.
+      setPixelsPerUnit(next.environment.pixelsPerUnit ?? 10);
+    },
+    [resetRunToInitialConditions],
+  );
+
   const handleEdit = async (editedJSON: any, userPrompt: string | null) => {
     if (!canPersist) return;
+    if (!saveToDb) {
+      // No row, so no id to hand `updateChangesMade` and nowhere to navigate.
+      applyConfigInPlace(editedJSON);
+      return;
+    }
     try {
       const newSimulationId = await createSimulation(editedJSON, true, simulationId ?? null, userPrompt);
       updateChangesMade(newSimulationId);
@@ -1326,6 +1462,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
   const handleSaveTweakedJSON = async (tweakedJSON: any) => {
     if (!canPersist) return;
+    if (!saveToDb) {
+      applyConfigInPlace(tweakedJSON);
+      setShowJsonEditor(false);
+      return;
+    }
     try {
       // Duplicate-id rejection happens upstream in JsonEditor's save
       // validation (like a parse error) — by the time JSON reaches here its
@@ -1754,18 +1895,27 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       }
       setShowImportObjectModal(false);
       setHasUnsavedChanges(true);
-      frameCacheRef.current = null;
-      recordingBufferRef.current = null;
-      prevVelocitiesRef.current = {};
-      prevAngularVelocitiesRef.current = {};
-      prevTimeRef.current = 0;
-      pendingRecaptureRef.current = true;
+      // Import is reachable while the sim is RUNNING or paused mid-run — the
+      // button carries no `editModeActive` gate, unlike the direct-manipulation
+      // edits — so this is the same hazard `applyConfigInPlace` documents:
+      // only the newly imported body would be built from config, every
+      // existing body would hang at its paused pose, and the recapture below
+      // would then enshrine those poses as t = 0, leaving Reset a no-op.
+      // Import never adds or removes a graph, so the count is unchanged.
+      resetRunToInitialConditions(graphs.length);
     },
-    [configPixelsPerUnit, expandedObjects, environment.angleUnit],
+    [configPixelsPerUnit, expandedObjects, environment.angleUnit, graphs.length, resetRunToInitialConditions],
   );
 
   const handleSaveEdits = useCallback(async () => {
     if (simulationId === undefined && !localJsonEdit) return;
+    // Unreachable while the indicator is hidden in no-save mode, but direct
+    // manipulation has already written itself into `editedConfig` and is live,
+    // so "saving" is nothing more than dropping the dirty flag.
+    if (!saveToDb) {
+      setHasUnsavedChanges(false);
+      return;
+    }
     setIsSaving(true);
     try {
       const newSimulationId = await createSimulation(
@@ -1782,7 +1932,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     } finally {
       setIsSaving(false);
     }
-  }, [editedConfig, simulationId, localJsonEdit, navigate]);
+  }, [editedConfig, simulationId, localJsonEdit, navigate, saveToDb]);
 
   // Direct-manipulation editing (select / move / resize / Delete) is gated on
   // THREE unrelated concerns — worth naming them separately, because reading
@@ -1817,6 +1967,16 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // that references it (commitObjectEdit's re-sync concerns in reverse —
   // orphaned bindings would silently read a missing body). Draft-only like
   // all click-edits: Save persists the removal, reload discards it.
+  //
+  // ⚠️ Deliberately does NOT call `resetRunToInitialConditions`, and the reason
+  // is a precondition rather than a judgement: its only caller is the
+  // Delete-key effect below, which early-returns unless `editModeActive` — and
+  // that requires `simAtInitialConditions`, so the world is already at t = 0
+  // and the recapture here reads a clean snapshot. Checked 2026-12-06, when
+  // Import Object turned out to need the reset and this did not.
+  // **If delete is ever reachable mid-run, this needs the reset too** — the
+  // bare `pendingRecaptureRef` below would otherwise enshrine paused poses as
+  // the new initial conditions and leave Reset a no-op.
   const removeObject = useCallback(
     (id: string) => {
       const droppedLabels = controls
@@ -2153,6 +2313,8 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             onShowForcesChange={setShowForces}
             showLoupe={showLoupe}
             onShowLoupeChange={setShowLoupe}
+            saveToDb={saveToDb}
+            onSaveToDbChange={setSaveToDb}
             onTweakJSON={canPersist ? handleTweakJSON : undefined}
             onImportObject={() => setShowImportObjectModal(true)}
           />
@@ -2347,7 +2509,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         </>
       )}
       <UnsavedChangesIndicator
-        visible={hasUnsavedChanges && canPersist}
+        visible={hasUnsavedChanges && canPersist && saveToDb}
         saving={isSaving}
         onSave={handleSaveEdits}
       />

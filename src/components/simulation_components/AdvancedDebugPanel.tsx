@@ -46,6 +46,14 @@ interface AdvancedDebugPanelProps {
   onShowForcesChange: (v: boolean) => void;
   showLoupe: boolean;
   onShowLoupeChange: (v: boolean) => void;
+  /**
+   * Persist edits to the database. ON by default, so shipped behavior is
+   * unchanged; OFF applies every edit IN PLACE instead, writing no row and
+   * leaving the URL where it is. A testing-hygiene control, not a physics one
+   * — see JsonSimulation's SAVE_TO_DB_INITIAL.
+   */
+  saveToDb: boolean;
+  onSaveToDbChange: (v: boolean) => void;
   onTweakJSON?: () => void;
   onImportObject?: () => void;
 }
@@ -123,6 +131,8 @@ function AdvancedDebugPanel({
   onShowForcesChange,
   showLoupe,
   onShowLoupeChange,
+  saveToDb,
+  onSaveToDbChange,
   onTweakJSON,
   onImportObject,
 }: AdvancedDebugPanelProps) {
@@ -353,6 +363,28 @@ function AdvancedDebugPanel({
               onChange={(e) => onShowLoupeChange(e.target.checked)}
               className="cursor-pointer"
             />
+          </div>
+          <div className="mt-1 border-t border-gray-200 pt-2">
+            <div className="flex items-center justify-between gap-3">
+              <span
+                className="text-xs text-gray-600"
+                title="Save edits to the database. ON (the shipped behavior): every edit — AI remix, Tweak JSON, or a direct move/resize — inserts a NEW simulations row and navigates to it, so one test pass leaves one row per iteration. OFF: the edit applies IN PLACE, physics re-precomputes from it, and nothing is written — the URL stays put and a reload discards the edit. Also available as ?nosave=1."
+              >
+                Save edits to database
+              </span>
+              <input
+                type="checkbox"
+                checked={saveToDb}
+                onChange={(e) => onSaveToDbChange(e.target.checked)}
+                className="cursor-pointer"
+              />
+            </div>
+            {!saveToDb && (
+              <p className="mt-1 text-[11px] leading-snug text-amber-700">
+                Edits apply in place and are <strong>not</strong> written to the database. A
+                reload discards them.
+              </p>
+            )}
           </div>
           {onTweakJSON && (
             <button
