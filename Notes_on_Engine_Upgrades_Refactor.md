@@ -208,6 +208,95 @@ investing in Planck-specific physics fidelity beyond parity-checking.
 
 ---
 
+## Findings — 2026-12-05 (a new reason to run this, from outside the note)
+
+A separate investigation (sim #1557, a body that appeared to collide with
+nothing) produced **two independent inputs to the decision this note already
+owns**. Neither changes the phased plan or its Recordings-R1 gate; both raise
+what the upgrade is worth. Recorded here as pointers — the full diagnosis lives
+in `parking_lot.md` → "A resting body bleeds speed to a dead stop on Rapier at the shipped substep defaults"
+(2026-12-05), and the engine divergence in the Topics tracker.
+
+1. **A second, independent cross-engine divergence in mass handling.** Rapier
+   splits a compound's `mass` override by part **count**, Planck by **area**
+   (Topics → Cross-engine inconsistencies, 2026-12-05). This sits right beside
+   §B's Planck-COM bug: *both* engines currently mishandle the mass properties of
+   irregular compounds, in opposite directions and for unrelated reasons. §B
+   already motivates Phase 1 on the strength of one COM bug; there are now two
+   COM defects in the pair, which strengthens the case for doing the Planck bump
+   and the Rapier bump close together rather than letting the gap persist.
+
+2. **RESTING-CONTACT stability is now a known, measured Rapier-side weakness —
+   and it is far bigger than first reported.** *(Item rewritten later the same day;
+   it first read "contact stability on multi-part colliders", which the census
+   falsified — part count predicts nothing.)* A body resting and sliding on a flat
+   floor bleeds speed to a dead stop under Rapier while Planck slides cleanly.
+   Census of all 173 manifest colliders in one scene: **at 60 Hz 97% slide clean;
+   at the shipped 480 Hz only 36% do**, and 25% stop dead. Both substep knobs are
+   non-monotonic. Rapier's TGS-soft solver has had contact and stability work
+   across the core releases this note tracks, so **"does the upgrade fix
+   resting-contact stability?" is now the highest-value question on the Phase 2
+   verification list**, not merely one worth adding. If it fixes it, that
+   materially re-prices Phase 2; if it changes it *without* fixing it, that is
+   exactly the kind of silent trajectory move Phase 2 steps 3–5 exist to catch.
+
+**Not a new phase and not a re-plan** — the sequencing (Phase 0 → Phase 1 →
+Recordings R1 → Phase 2) and the fuse analysis in §A are unchanged. Bill flagged
+"evaluate the benefit of upgrading both engines" as a next step on 2026-12-05;
+this note is that evaluation's home, and the answer is that the benefit went up.
+
+**Correction, later the same day — the benefit went up again, and the Rapier half
+is now the lead.** The #1557 diagnosis was revised after a full-library census:
+the cause is not collider decomposition (falsified — single convex colliders fail
+just as often) but **Rapier's contact solver at the shipped substep defaults**,
+and we are on `rapier2d-compat` **0.19.3** while npm sits at 0.21.0 wrapping a much
+later core. That makes the Rapier bump the **only** candidate fix that addresses
+the dominant cause rather than steering around it, and it is now ranked first among
+the fix paths in `parking_lot.md`. This does *not* reorder the phases — Phase 1
+(Planck) is still cheap and near-term, and the Recordings-R1 gate still stands —
+but it removes "is the Rapier bump worth the risk?" as an open question.
+⚠️ **Per the upstream-triage stance, the first move is to SEARCH FOR EXTERNAL
+CHATTER**, not to bump and see: a solver artifact this large in a scene this
+ordinary may already be a known, fixed upstream bug, and that changes what we owe.
+
+**ANSWERED THE SAME DAY — the search ran, and so did the experiment.** No upstream
+report matches (the nearest, dimforge/rapier#1070, is 3D, ball-specific,
+sub-millimetre, and blames anchor machinery that postdates core 0.30, so we do not
+even run it). So nothing is owed to us upstream, and the question became empirical.
+It was answered by installing **0.21.0 into a scratch directory outside the repo**
+and re-running the full 173-collider census through one harness with only the engine
+module swapped — the project's `package.json` and lockfile were never touched:
+
+| | lost velocity |
+|---|---|
+| core 0.30 (`rapier2d-compat` 0.19.3, shipped) | **97/173 = 56%** |
+| core 0.36 (`rapier2d-compat` 0.21.0) | **8/173 = 5%** |
+
+**91 of 97 affected colliders fixed.** Attributable to core **0.35**: a 2D
+`block-solver` on by default (adjacent contact points as coupled 2×2 blocks,
+"for better resting-stack stability"), a stiffer `static_contact_softness` for
+contacts against FIXED bodies, retuned contact defaults, and restitution moved to
+an end-of-step pass. **Every API the adapter depends on survived** —
+`setRestitutionCombineRule(3)`, `setCanSleep(false)`,
+`integrationParameters.numSolverIterations`.
+
+So Phase 2's value is no longer a judgement call: it is the leading fix for a
+shipped, library-wide defect. **Three things that do not change:**
+1. **It is not a cure.** 8 colliders still stall on 0.36 and the instability is
+   still non-monotonic there; the unstable cells moved rather than closing. The
+   cheap in-repo mitigations stand on their own merits.
+2. **The `corr` fuse must be defused in the same commit** — core 0.35.2 fixed the
+   "one substep too many" overshoot upstream, so
+   [RapierAdapter.ts:316](src/physics/rapier/RapierAdapter.ts#L316) would
+   double-correct and read 11% low. See Topics → Engine version currency.
+3. **The Recordings-R1 provenance gate still applies.** This is a large behavioural
+   change beyond the one bug — new contact defaults, restitution timing, a rewritten
+   sleeping system, per-substep velocity caps — and 0.31 and 0.35 both carry
+   breaking changes. A sealed-run comparison is exactly the instrument for that.
+
+Evidence + reproduction scripts: `Rapier_Resting_Contact_Evidence.md`,
+`scripts/rapier_resting_contact/`.
+
 ## Recommended approach — split the two, opposite risk profiles
 
 Do **not** bundle these into one "update the engines" commit. They are different
