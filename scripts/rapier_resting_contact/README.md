@@ -99,6 +99,40 @@ under-applied (the seat drop, or legitimate rolling).
 `wooden_bucket` throws in `convexHull` on both engine versions — a separate,
 pre-existing issue, not this one.
 
+## `collider_census.ts` — the geometry instrument
+
+Engine-agnostic; touches no physics engine. Produces the three geometry numbers the
+dossier cites: the **topology** census that falsified the first diagnosis (part
+count does not correlate), the **flat-bottom** metric that does correlate and is the
+evidence for a possible upstream SVG design rule, and the **bounding-box seat drop**
+(median 11 mm, max 557 mm).
+
+```bash
+cd scripts/rapier_resting_contact && npx tsx collider_census.ts
+CSV=1 npx tsx collider_census.ts     # also writes collider_census.csv
+```
+
+## `minimal_shapes.ts` — the negative result, kept on purpose
+
+Five synthetic shapes that do **not** reproduce the bug on **either** engine
+version: a single cuboid, two cuboids with coplanar bottoms, two offset by 1 mm,
+three cuboids, and one convex polygon with a shallow curved bottom. This is why
+there is no minimal synthetic repro and why `repro.mjs` has to embed real vertices.
+It bounds the problem — "more than one contact point" and "a curved bottom" are
+both insufficient — and it stops the next session re-deriving the same dead end.
+
+```bash
+RAPIER_PATH=$R npx tsx minimal_shapes.ts V4_three_cuboids 480
+npx tsx minimal_shapes.ts            # lists the variants
+```
+
+## `results_2026-12-05/` — the raw per-sprite data
+
+Seven sweeps, one line per sprite, with a README mapping each file to its
+configuration. `ab_019.txt` / `ab_021.txt` are the engine A/B pair. Preserved
+because the committed prose quotes percentages, and percentages are not
+re-derivable from prose.
+
 ## Results these scripts produced (2026-12-05)
 
 | configuration | clean |
