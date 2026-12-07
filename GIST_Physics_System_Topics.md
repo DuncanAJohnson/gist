@@ -419,6 +419,35 @@ The project's manual snapshot/restore is used for precompute restore-after-yield
 - **Concrete test:** record a 600-frame precompute, restore the t=300 snapshot, advance 300 more frames, compare against the original t=600 snapshot. Should be byte-identical.
 - Rapier has a built-in `takeSnapshot` / `restoreSnapshot` (full engine state, deterministic). Worth considering as a future replacement for the manual snapshot if reproducibility becomes a problem.
 
+### 🔴 Geometry code that branches on a sign floating point does not supply — THREE instances (named 2026-12-06)
+
+Determinism is not the only reproducibility property that matters. A separate
+class has now bitten us three times, from three different directions, and each
+time it was diagnosed as something else first:
+
+| Instance | The input change that flipped the output | First (wrong) diagnosis |
+|---|---|---|
+| **Resting contact on Rapier** (inv #4) | a **496 nm** vertex change moves the stopping distance **40 m** | "the decomposed compound rocks on its wheel lobes" — falsified by census the same day |
+| **Mirror decomposition** (facing, drive-2 finding 6) | reflecting the outline before decomposing changes part count in **18 of 175** sprites and largest part in **19** | F31 marked ✅ — it was measuring the OUTLINE, not the decomposed parts |
+| **Empty decomposition** (`parking_lot.md` 2026-12-06) | one exactly-collinear vertex; after scaling the cross product lands on ±ε and `quickDecomp` returns `[]` → a body with **no collider** | "the engine rejected a well-formed descriptor" — disproved by the drive's own JSON |
+
+**The common shape:** the input is well-formed, the code is not obviously wrong,
+and the output is chaotic in a parameter nobody thought was a parameter
+(sub-micron vertex position, ring handedness, authored width).
+
+**The operational rule this earns — and the reason it is worth its own entry:**
+**a single-configuration measurement proves nothing about a neighbouring
+configuration.** `box` decomposes cleanly at 2.0 m and yields zero parts at
+2.6 m; a census at one size, one orientation, or one timestep is a *dated
+measurement*, never a property of the library. That is the same correction
+invariant #7 absorbed on 2026-12-06, and it is why the certified-collider-tier
+idea (`GIST_Physics_Wishlist.md` §15) cannot be answered by certification alone —
+certifying at one size would have passed every sprite that later failed.
+
+**Corollary for diagnosis, three-for-three so far:** in every instance the shape
+or layer *under active study* was blamed first, and was innocent. Check the
+neighbouring configuration before accusing the component in front of you.
+
 ### 📋 Reset → Play vs. first Play
 After a Reset, does a re-Play produce identical trajectories to the first Play? If sliders re-fire (see idempotency), and all setters are idempotent, yes. If any setter has hidden state, no. Currently presumed yes; would benefit from a one-shot test.
 

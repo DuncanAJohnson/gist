@@ -397,6 +397,26 @@ with the playback-speed UI reframe). Move all of these into
 
 ## Decomposition sanity guard — CC7, the "second fence" (2026-07-18)
 
+> **⚠️ UNPARKED IN PART, 2026-12-06 (Bill, cards A8 + A10).** CC7's premise
+> ("no live specimen") is **dead** — `box` and `spike_prime_car` are live
+> specimens of a failure mode CC7 never even listed: `quickDecomp` returning an
+> EMPTY array, which `decomposePolygonShape` passes through as a body with zero
+> colliders. See the 2026-12-06 entry at the end of this file.
+>
+> **A8 — the empty-result guard is DECIDED and lands now** (hull fallback +
+> `reportDiagnostic`, ~5 lines, same commit as the A6 mirror-stability fix).
+> Self-intersection and the part-count cap stay parked — still no specimen.
+>
+> **A10 — the over-cap guard does NOT graduate to a production runtime warning.**
+> An over-cap collider is a **library** defect, not a scene defect: it is
+> identical for every sim that uses that sprite, so paying for it per-mount is
+> the wrong place, and graduating it would drag in the whole bus-graduation
+> question for no benefit. Take the **build-time census** instead — a script run
+> before deploy, which catches the A7 class structurally and in both mirror
+> variants. One cheap thing now, though: make the existing CC2 warn an
+> **ungated `console.warn`**, because the VM agent already harvests the console
+> and that is how this entire class got found.
+
 **What it is.** A load-time robustness guard on `decomposePolygonShape`
 ([shapeHelpers.ts](src/physics/shapeHelpers.ts)) for outline defects the
 CC2 >12-vertex warn (SHIPPED 2026-07-18, same file) does NOT cover:
@@ -1218,3 +1238,153 @@ the app seats by bounding box hides the trigger and produces a clean slide.
 and leak bodies across worlds**, producing a textbook phantom collision — a body
 reversing off nothing in open space, which is precisely the symptom under
 investigation. Run each scenario in its own process.
+
+## `decomposePolygonShape` can return ZERO parts, and nothing guards it — a body with no collider (2026-12-06)
+
+**Symptom.** `box` and `spike_prime_car` render their sprite normally, show
+**"0 parts"** in the `?colliders=1` overlay, and then misbehave per engine: on
+Planck the body free-falls through the floor (y = −74.64 m by t = 4 s), on Rapier
+it sits motionless at its spawn height (y = 4.00 m). Found by the sprite-facing
+validation drive as its top-ranked must-watch item
+(`Input_docs_for_local_testing_eval_brainstorming_etc/Dec_6_2026/runs/2026-12-06-facing/O-zero-part-colliders/`).
+
+**⚠️ CORRECTION, same day.** This entry first read "the engine rejected a
+well-formed descriptor; the fault is in the adapter or the engine." **That was
+wrong.** The evidence against it was already in the drive's own `result.json`,
+unread at the time: it records `box.svg` `mirrored:false → nparts 0` beside
+`box.svg` `mirrored:true → nparts 1`, in the same scene. An engine that rejects
+a collider does not care which way it was reflected. Re-measured against
+`quickDecomp` directly, at the exact dimensions the fixture used:
+
+```
+box             (2.6 × 2.364)   unmirrored → 0 parts    mirrored → 1 part  [7]
+spike_prime_car (2.6 × 2.127)   unmirrored → 0 parts    mirrored → 7 parts [7,7,3,7,6,3,8]
+```
+
+The mirrored numbers match the overlay exactly. **The engine never got a
+collider — `poly-decomp`'s `quickDecomp` returned an empty array**, and
+`decomposePolygonShape` passed it straight through: `parts.length === 1 ?
+parts[0] : { type: 'compound', parts }` yields **`{type:'compound', parts: []}`**,
+a body with zero colliders. That single fact explains both engines' behaviour and
+the overlay in one stroke.
+
+**Cause — found.** Both bad outlines carry **exactly one perfectly-collinear
+vertex** on a short bevel:
+
+```
+box: [[18.88,0.38],[60.63,0.38],[60.63,42.38],[45.13,58.13],
+      [3.13,58.13],[3.13,16.13],[18.63,0.63]]
+                                 ^^^^^^^^^^^^ collinear with its neighbours;
+      edge length 0.354 = 0.25·√2, cross product EXACTLY 0
+```
+
+A 45° bevel authored as two segments instead of one. In exact arithmetic the
+cross product is 0; after `mapV` scales by `sx`/`sy` it lands on ±ε, and
+`quickDecomp` branches on that sign — so whether it succeeds depends chaotically
+on the scale. Measured over a dense sweep (175 polygon sprites × widths
+0.4→6.0 m in 0.05 steps × both orientations = 39,550 cells): **68 zero-part
+results, 0.172%, confined to exactly these 2 sprites** — but hitting **39 of the
+113 widths for `box`** and 29 for `spike_prime_car`. The other 173 sprites are
+clean at every size tested; `feather`, by contrast, has a minimum |cross| of
+12.19 and never fails.
+
+So it is **not** a widespread library problem, and **not** scale-independent
+either: two specific outlines are landmines, and they detonate at roughly a third
+of plausible authoring sizes. `box` ships in the `twoBoxes` local sim.
+
+**This is the same CLASS as the resting-contact sensitivity** (invariant #4: a
+496 nm vertex change moves failures 40 m) — geometry code branching on a sign
+that floating point does not reliably supply. Third instance now; worth naming as
+a pattern rather than three coincidences.
+
+**Suggested fix paths, ranked.**
+1. **Guard `decomposePolygonShape` against an empty result** — unconditionally
+   right, independent of cause, ~5 lines. Zero parts is never a valid collider:
+   fall back to the convex hull of the outline (`decomp.quickDecomp` failed, but
+   the outline is `isSimple`, so a hull is safe and close), and
+   `reportDiagnostic` on the bus so it is visible rather than silent. **Do this
+   one regardless.**
+2. **Drop exactly-collinear vertices at the generator**, before a collider is
+   exported. A 3-point collinearity filter removes the trigger at the source for
+   the whole library, forever, and costs the collider nothing — a collinear
+   vertex carries no shape. This is a generator-repo item; see
+   `SVG_Generator_Open_Items.md`.
+3. **Fix the 2 outlines by hand** in `manifest.json` now (delete
+   `box`'s `[18.63,0.63]` and `spike_prime_car`'s equivalent). Cheap, immediate,
+   and it unbreaks `twoBoxes` — but it does not stop the next sprite.
+**⚠️ The generator already anticipated this exact failure and gist never did.**
+`planckReadiness` has the branch
+`"Planck: decomposition produced no parts — verify in gist's dev build."`
+(`physics_sim_icon_dev/src/lib/colliderSchema.js`). It exists there and has no
+counterpart guard here — which is fix path 1, and a reminder that the two repos
+hold different halves of this check. See `SVG_Generator_Open_Items.md` → SG2 for
+the generator-side removal of the trigger.
+
+4. Upstream: `poly-decomp` is unmaintained; a tolerance on its collinearity test
+   would be the true fix. Per the upstream-bug triage stance, search for existing
+   chatter before writing any patch, and only fix on our end if the diff is
+   independently better.
+
+**Diagnostic.** `/simulation/twoBoxes?simdebug=1&colliders=1` — the overlay reads
+"0 parts" under the sprite at the afflicted sizes. On Planck the body falls
+through the floor; on Rapier it hangs motionless. Both read as a physics bug and
+neither prints anything, because the CC2 over-cap warning is DEV-gated and there
+is no under-cap warning at all.
+
+**✅ LANDED 2026-12-06 — fix path 1 is in the tree** (`shapeHelpers.ts`, same
+commit as the A6 mirror-stability fix; instrument + numbers in
+`scripts/facing/README.md`). `quickDecomp` returning `[]` now falls back to the
+outline's convex hull and reports on the bus. Verified: **0 final shapes with no
+collider** across 185,150 independent `w × h` cells, where the hazard itself
+still fires in **439** of them (0.237%, still only these 2 sprites) — the guard
+made the failure survivable, it did **not** remove the trigger, which is still
+SG2's job. For `box` at the fixture's own 2.6 × 2.364 the hull is a 6-vertex
+polygon (the collinear vertex drops out, carrying no shape) and both orientations
+now agree.
+
+⚠️ **One measurement warning, learned here:** a width-only sweep with
+aspect-derived heights reports a **false zero** — the failure lives at the
+fixture's *rounded* height (2.364), not the exact aspect height (2.3636). Sweep
+`w` and `h` independently.
+
+**DECIDED 2026-12-06 (Bill, card A8): land fix path 1 now.** *"Yes, AND, let's
+save this numerical hazard as something we potentially share with teachers who
+are interested in some of the surprises we have found while trying to take these
+physics engines and work them into a reliable physics education tool!"*
+
+- **Path 1 (the guard) ships** — in the same commit as the A6 mirror-stability
+  fix; both are `shapeHelpers.ts` correctness. Hull fallback + `reportDiagnostic`.
+- **Path 2 (the generator collinearity filter) is accepted** as a budget rule,
+  card A4 → `SVG_Generator_Open_Items.md` SG2. It removes the trigger
+  library-wide and forever.
+- **Path 3 (hand-fix the 2 outlines)** — worth doing to unbreak `twoBoxes`
+  immediately, but it treats the symptom; it does not stop the next sprite.
+- **Path 4 (upstream `poly-decomp`) — not pursued.** It is unmaintained, and per
+  the upstream-triage stance the guard is independently better anyway: we would
+  want the hull fallback even if upstream fixed the tolerance tomorrow.
+
+### 📣 A teacher-facing artifact, raised by Bill on this card (NEW, unscoped)
+
+Bill wants this class of hazard **kept as shareable material**, not just as a bug
+log: *"surprises we have found while trying to take these physics engines and
+work them into a reliable physics education tool."* The audience is teachers
+curious about what is actually hard underneath a sim — which is a different
+audience from the five in the framing model, and a genuinely interesting one for
+a tool whose users teach science.
+
+The raw material already exists and is unusually good: a 496 nm vertex change
+moving a stopping distance 40 m (invariant #4), one collinear vertex deleting a
+collider (this entry), and the same mirror producing a different decomposition
+(facing drive-2 finding 6) — all three measured, all three with a wrong first
+diagnosis recorded next to the right one. The honest framing is the draw: *this
+is what it takes to make a physics engine trustworthy enough to teach with.*
+
+**Not scoped, and deliberately not promised** — it touches the
+capability-communication stance (state the primitives, not the verdicts) and
+would need a licensing/collaborator pass like any outward-facing comparison. But
+it is now written down as Bill's idea rather than left in a console note, which
+is the point. Home if it graduates: a `/about` follow-on or
+`GIST_Physics_System_Topics.md`'s sensitivity entry, which is already the
+narrative spine.
+
+---

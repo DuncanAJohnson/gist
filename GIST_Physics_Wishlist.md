@@ -1073,6 +1073,139 @@ A real risk with engagement features is teachers turning the product off entirel
 
 ---
 
+## 15. The sprite library itself — a certified-collider tier (raised 2026-12-06, Bill)
+
+### ⭐⭐⭐ 🧱 Cull/re-author the colliders, not the art — a measured MVP tier
+
+**The idea (Bill, 2026-12-06).** Rather than carry 246 manifest entries of
+uneven physical quality, pick the subset with the highest probability of
+behaving well inside GIST — facing, friction, seated/surface sliding,
+collisions — and build the MVP around those. Bill owns the SVG generation
+system, so the generator can enforce whatever rule we land on. Explicitly **not**
+"everything becomes a circle or a box": something between today's library and
+maximum robustness.
+
+**What this CANNOT fix, and the measurement that says so.** The resting-contact
+instability (invariant #4, `Rapier_Resting_Contact_Evidence.md`) is **not**
+addressable by choosing better shapes. The 173-sprite census found part count
+predicts nothing (single-part 59% / one-footprint 62% / lobed 67% degraded, flat
+across the board), 19 of 32 single-convex colliders degrade, and `feather` — one
+convex polygon — stops dead. A 496 nm vertex change moves failures by 40 m. The
+sensitivity is chaotic, so **there is no silhouette to design toward**; that
+defect's fix is the engine bump (core 0.36 takes the census 56% → 5%) plus the
+substep defaults. **If this entry gets justified as "pick shapes that behave,"
+the premise is already falsified.** It is worth doing for the three classes
+below, which are real and which geometry genuinely does control.
+
+**Three defect classes a generator rule eliminates structurally.**
+
+1. **Flat, flush footprint** — the collider's lowest point at the bounding-box
+   bottom, with a flat bottom *segment* rather than a point or a curve. Invariant
+   #1 seats by BOUNDING BOX, so every sprite whose collider floats inside its box
+   is dropped onto the floor at t = 0 (median 11 mm, max 557 mm) and bounces at
+   the e = 0.8 default under the MAX combine rule. Measured recovery on the
+   resting census: **36% → 60%**. Also kills the 0.19 m interpenetration class
+   seen in the facing drive.
+2. **Per-part vertex cap, enforced on BOTH mirror variants** — invariant #7's
+   real metric. Two live holes today: `wooden_bucket` has a 13-vertex part
+   unmirrored, and 18 of 175 entries change part count under the mirror
+   (`Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-06). A generator
+   gate, not a DEV-gated runtime warning.
+3. **A `mirrorable` flag** — replacing the hardcoded `NON_FLIPPING_SPRITES` list
+   in TypeScript, and splitting its two conflated reasons: "no motion to infer
+   from" (`arrow`, where mirroring is correct and wanted) vs "mirroring is never
+   valid" (clock faces — text and numerals come out backwards). See
+   `Notes_on_Facing_Refactor.md` → Decisions 2026-12-06, D-F2 item 4. This is the
+   facing workstream's one cross-repo dependency.
+
+**The structural fix that is cheaper than any cull.** Mirror the *decomposed
+parts*, not the outline: decompose once unmirrored, then negate x and reverse
+winding per part. Part count and per-part vertex counts become invariant by
+construction, defect class 2's second hole closes, and a sprite needs certifying
+**once instead of twice**. ~10 lines in `shapeHelpers.ts`. Worth doing whether or
+not this entry is ever built.
+
+**Cull the colliders, not the art.** The manifest already separates them — the
+collider lives at `physical_properties.collider` and may be `null` (rectangle
+fallback, invariant #8). So the MVP is a **collider re-authoring pass over a
+chosen name list, not an SVG regeneration**: a truck keeps its detailed artwork
+and gets one flat-bottomed chassis polygon instead of three wheel lobes. Wheels
+are a *rolling* feature and the MVP does not need rolling. Reversible per entry,
+costs no art.
+
+**Make it a tier, not a deletion.** Expose only the certified set to the
+generation pipeline (per-stage manifest tailoring already ships); keep the full
+library renderable for hand-authored sims, local fixtures and the existing
+evidence base. ⚠️ **Do not justify this on prompt budget** — the manifest is 4%
+of the prompt and the schema is 96%, so a cull saves effectively nothing there
+(see `GIST_LLM_Context_and_Prompting.md`).
+
+**Certify by measurement, never by shape class.** The one hard lesson of
+2026-12-05: "the shape I am studying is the shape at fault" is the trap, and
+shape-class reasoning about stability was falsified within hours of being
+written down. The instrument already exists (`scripts/rapier_resting_contact/`).
+The gate: build the collider, run the acceptance scene on **both engines at 60
+and 480 Hz in both mirror variants**, and record the numbers *in the manifest
+entry*. A sprite earns the tier from its measurement.
+
+**Geometry budget — PARTLY ACCEPTED 2026-12-06 (Bill, card A4).** He took the
+three rules that trace to a measurement and held the rest:
+
+| Rule | Status | Why |
+|---|---|---|
+| **≤8 vertices per part** | ✅ **ACCEPTED** | invariant #7's real metric, with headroom under Planck's 12 for mirror and scale jitter |
+| **Flush, flat footprint** (flat bottom segment, lowest point at the bounding-box bottom) | ✅ **ACCEPTED** | measured: takes the resting census 36% → 60%; also kills the 0.19 m interpenetration class |
+| **No exactly-collinear vertices** | ✅ **ACCEPTED** | root-caused: one collinear vertex → `quickDecomp` returns `[]` → a body with no collider (`parking_lot.md` 2026-12-06, card A8) |
+| ~~Single convex part preferred, ≤3 allowed~~ | ⏸ **HELD** | a guess wearing a number — part count predicted nothing in the 173-sprite census (single-part 59% / one-footprint 62% / lobed 67% degraded) |
+| ~~Centre of mass over the footprint~~ | ⏸ **HELD** | same: plausible, unmeasured |
+| No text or handed detail → `mirrorable: true` | ✅ accepted as the A2 flag | but as a *manifest field*, not a budget line — see SG3 |
+| Drawn facing right | — | already a generator invariant |
+
+**The two held rules are held for a specific reason, not shelved:** adopting
+them would repeat exactly the shape-class reasoning the 2026-12-05 census
+falsified (see the ⚠️ above). Let them earn their way in by measurement.
+
+**Was blocked on one diagnosis — now ROOT-CAUSED (2026-12-06), and the lesson
+survives the fix.** `box` and `spike_prime_car` show 0 parts in the overlay
+because **`quickDecomp` returns `[]`** and `decomposePolygonShape` passes the
+empty array through as `{type:'compound', parts: []}` — a body with no collider.
+The engine never rejected anything (that was this entry's first diagnosis, and it
+was wrong — `parking_lot.md` 2026-12-06 carries the correction). Cause: one
+exactly-collinear vertex, which is why "no collinear vertices" is now an accepted
+budget rule.
+
+**The lesson for certification stands and is sharper than the bug.** The failure
+is **scale-dependent** — `box` decomposes cleanly at 2.0 m and yields zero parts
+at 2.6 m, hitting 39 of 113 widths tested. So **certifying a sprite at one size
+would have passed it**, and it would still fall through the floor in a sim that
+authored it 0.6 m wider. The acceptance gate must sweep the authoring range, not
+sample it: see the rule named in `GIST_Physics_System_Topics.md` → "geometry code
+that branches on a sign floating point does not supply."
+
+**STATUS — stays a wishlist entry (Bill, card A5, 2026-12-06), with two pieces
+pulled OUT of it immediately.** *"Agreed to keep it as a wishlist but make sure
+notes on the collinearity of vertices rule and the mirror-able flag gets put into
+the .md for the work on the generator."* The collinearity rule (A4/A8) and the
+`mirrorable` flag (A2) are small, root-caused, and useful whether or not a tier
+is ever built — they go to the generator as **ordinary fixes that do not wait on
+this track** (`SVG_Generator_Open_Items.md` SG2 and SG3). What genuinely needs
+scoping is the certification *run*, and that is still blocked on the Rapier bump
+deciding what "clean" even means — plus the A8 diagnosis below.
+
+**Representable today as:** nothing — but the no-effort version of this tier
+already exists and is in use: `collider: null` falls back to a rectangle, so a
+sprite can be made maximally stable right now by deleting its collider data. A
+flat-bottomed convex polygon of ≤8 vertices is the proposal because it is
+visually far better than a box and physically nearly as stable.
+
+**Audiences, if this is picked up.** The contract (manifest schema, in the
+generator repo — not `simulation.ts`); the LLM (the certified name list is what
+the prompt ships, so this changes what the pipeline can reference); the dev team
+(this entry, plus invariants #7 and #8). The teacher and student are unaffected —
+`mirrorable` and the tier are invisible at authoring level, which is the point.
+
+---
+
 ## How to use this list
 
 1. **Pick by unlocked content, not by elegance.** Every item should be evaluated against "which physics units does this enable, and how many?" Sensors + joints + events + graph-match between them probably cover 80% of intro-mechanics curriculum that we can't do today.

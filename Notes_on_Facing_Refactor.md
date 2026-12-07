@@ -99,7 +99,7 @@ We copied the discipline, not the mechanism.
 
 ---
 
-## Test matrix — F1–F38 (PROPOSED; Bill ratifies ID sets)
+## Test matrix — F1–F39 (**RATIFIED** 2026-12-06, Bill — card A9; append-only)
 
 Drafted 2026-12-06. **Coverage marks are measured, not assumed**: ✅ = asserted
 by `verify.ts` (47 checks, preserved at
@@ -129,7 +129,7 @@ Run `npx tsx <harness-dir>/verify.ts` from the repo root. The drive fixture is
 | F11 | 4. acceleration | `-x` accel, other two silent | faces left | ✅ |
 | F12 | precedence | velocity ≻ appliedForce ≻ acceleration | each outranks the next | ✅ |
 | F13 | 5. default | bare sprite, nothing authored | faces **right** | ✅ |
-| F14 | 4. polar forms | `appliedForce`/`acceleration` authored **polar** | angle decides | ⬜ polar proven on the helper, not on these rungs |
+| F14 | 4. polar forms | `appliedForce`/`acceleration` authored **polar** | angle decides | ✅ drive 2 |
 
 ### 2. Surface × motion
 
@@ -143,13 +143,13 @@ effect** — which is the part of this matrix most worth keeping.
 | F17 | **the pair must disagree** | F15 vs F16 | `mirrored` differs — a `velocity.x` build makes both right | ✅ **the one test that matters** |
 | F18 | ramp, uphill launch | explicit polar aimed uphill | faces **uphill**; author preserved at 150° | ✅ |
 | F19 | flat, `seatOn: "ground"` | `x: -6` | faces left | ✅ |
-| F20 | flat, `seatOn: "ground"` | **at rest** | faces right — no signal exists | ⬜ |
-| F21 | **bench**, `seatOn: "<bench>"` | **at rest** | faces right — **benches seed nothing** | ⬜ |
-| F22 | bench | `x: -6` | faces left (world-frame velocity) | ⬜ |
-| F23 | airborne, no `seatOn` | at rest / falling vertically | faces right | ⬜ |
+| F20 | flat, `seatOn: "ground"` | **at rest** | faces right — no signal exists | ✅ drive 2 |
+| F21 | **bench**, `seatOn: "<bench>"` | **at rest** | faces right — **benches seed nothing** | ✅ drive 2 |
+| F22 | bench | `x: -6` | faces left (world-frame velocity) | ✅ drive 2 |
+| F23 | airborne, no `seatOn` | at rest / falling vertically | faces right | ✅ drive 2 |
 
 **The asymmetry F20–F22 expose, and a question for Bill.**
-`objectExpansion.ts:482` declines to seed velocity on a flat surface — *"nothing
+`objectExpansion.ts:491-492` declines to seed velocity on a flat surface — *"nothing
 to aim along on a flat surface."* So a **ramp** rider gets its facing for free
 and a **bench or ground** rider never does. That is defensible (there is no
 direction to infer) but it is undeclared, untested, and it means "seated at
@@ -159,11 +159,12 @@ rest" behaves differently across two of the three `seatOn` families.
 
 | ID | Collider | Manifest count | Expected | Cov |
 |---|---|---|---|---|
-| F24 | `polygon` (concave → compound) | 175 | mirrors via `mapV`; `makeCCW` renormalizes winding | ✅ |
+| F24 | `polygon` (concave → compound) | 175 | mirrors via `mapV`; `makeCCW` renormalizes winding | ✅ **LANDED 2026-12-06** — decomposition is now mirror-stable by construction (`mirrorShapeX`); census 18→0 / 19→0 |
 | F25 | `circle` | 29 | mirror-**identical** | ✅ |
-| F26 | `box`, centered | 12 | → `rectangle`, its own reflection | ⬜ trivial |
+| F26 | `box`, centered | 12 | → `rectangle`, its own reflection | ✅ drive 2 |
 | F27 | **`box`, off-center** | **30** | mirrored centre + reversed winding | ⚠️ see finding |
 | F28 | unknown name → rectangle fallback | 0 nulls today | no mirror needed | ⬜ |
+| F39 | **container** (synthesized open-container compound) | — | **never mirrors** — containers are excluded from auto facing (decision 2026-12-06) | ⬜ new row, asserts the exclusion |
 
 ### 4. Invariants to assert (properties, not scenarios)
 
@@ -171,21 +172,21 @@ rest" behaves differently across two of the three `seatOn` families.
 |---|---|---|---|
 | F29 | AABB width/height unchanged | seating + off-canvas stay untouched | ✅ |
 | F30 | area preserved | isometry → inertia exact | ✅ |
-| F31 | vertex count preserved | Planck 12-cap census stays clean (inv #7) | ✅ |
+| F31 | vertex count preserved | Planck 12-cap census stays clean (inv #7) | ✅ **LANDED 2026-12-06** — now true PER DECOMPOSED PART, the metric inv #7 uses, and by construction rather than by luck; measured 0/175 in both orientations |
 | F32 | centroid x flips sign | the actual physics difference | ✅ |
-| F33 | **signed** winding preserved | engines want CCW | ⚠️ nothing asserts it — `verify.ts` uses `Math.abs` |
-| F34 | every object carries a resolved boolean | no `undefined` leaks downstream | ✅ |
-| F35 | **no mid-run re-evaluation** | t = 0 only (inv #13, #14) | ⬜ design claim, untested |
-| F36 | body rebuilds when `mirrored` flips | the `ObjectRenderer` dep-list entry | ⬜ |
-| F37 | **Planck parity** on a mirrored collider | inv #4 — Planck is the parity check | ⬜ |
-| F38 | **a surface never mirrors** | see finding | ⬜ |
+| F33 | **signed** winding preserved | engines want CCW | ✅ **asserted 2026-12-06** by `scripts/facing/mirror_stability.ts` (shoelace sign per part, not `Math.abs`): 0 of 175 mirrored entries contain a CW part |
+| F34 | every object carries a resolved boolean | no `undefined` leaks downstream | ✅ **headless only** — the browser cannot distinguish `undefined` from `false` (`flipX: e.mirrored === true`), so drive 2 could not see it; `verify.ts` asserts `typeof === 'boolean'` on every object, and that is sufficient |
+| F35 | **no mid-run re-evaluation** | t = 0 only (inv #13, #14) | ✅ drive 2 — measured over a played run |
+| F36 | body rebuilds when `mirrored` flips | the `ObjectRenderer` dep-list entry | ✅ drive 2 |
+| F37 | **Planck parity** on a mirrored collider | inv #4 — Planck is the parity check | ✅ drive 2 — via the debug ENGINE select, NOT a config field (drive-2 finding 5) |
+| F38 | **a surface never mirrors** | see finding | ⚠️ holds under `auto`, **FALSE under an authored `facing`** — measured: 60° rider/surface mismatch, 0.19 m interpenetration at t = 0, no diagnostic. Closed by the 2026-12-06 decision below |
 
 ---
 
-## Findings — 2026-12-06
+## Findings — 2026-12-06 (drive 1: pre-drive harnesses + code read)
 
 **1. `corners.reverse()` is wrong, and its comment asserts the opposite
-(F27/F33).** `shapeHelpers.ts:152-164` says the reverse keeps the polygon CCW
+(F27/F33).** `shapeHelpers.ts:153-164` says the reverse keeps the polygon CCW
 "for the engines." Measured: unmirrored gives signed area **+1.5 (CCW)**,
 mirrored gives **−1.5 (CW)**. The reasoning does not hold for that branch — it
 mirrors only the *centre* and then re-derives corners in a fixed CCW order, so
@@ -208,7 +209,9 @@ it. OPEN.
 
 **3. Container objects are unaccounted for.** They get a derived `svg` and reach
 the same collider path; what mirroring does to a synthesized open-container
-compound was not checked. Needs a row or an explicit exclusion. OPEN.
+compound was not checked. Needs a row or an explicit exclusion. **ANSWERED
+2026-12-06 (Bill): explicit exclusion — containers never auto-face.** See
+Decisions below; the assertion is new row F39.
 
 **4. No visible regression in the shipped library.** `regress.ts`: of 18 local
 sims, only `rampEnergy` (`cannonball`) and `twoBoxes` (`box`) gain a mirror, and
@@ -223,20 +226,282 @@ Four fixtures still fail to parse and run fine anyway (pre-existing, left
 alone): `appliedForce1D`/`appliedForce2D` lack `description`,
 `rampEnergy`/`rampSlide` omit `objects.1.y` on a `seatOn` rider.
 
+## Findings — 2026-12-06 (drive 2: the VM validation run)
+
+Source: `Input_docs_for_local_testing_eval_brainstorming_etc/Dec_6_2026/runs/2026-12-06-facing/`
+(`findings.md` + an offline `index.html` report with five canvas clips). 43 drives
+against the deployed bundle at `/simulation/facing-ramps?simdebug=1&nosave=1`,
+**0 database writes** — the agent aborted and counted every non-GET to Supabase
+and `modal.run` rather than trusting `?nosave=1` alone. Facing was measured off
+the `CanvasRenderingContext2D` transform determinant at each `drawImage`
+(−1 = mirrored) and collider geometry off the `?colliders=1` overlay. **34 of 38
+rows measured; 9 newly covered.** The agent had no repo (its checkout is at
+`65b8297`, before the feature), so everything below is bundle-only evidence.
+
+**6. The mirror is not decomposition-stable, and F31's ✅ was measured on the
+wrong metric.** Reflection preserves the OUTLINE's vertex count, which is what
+`verify.ts` asserted. But `scaleManifestColliderToShape` mirrors the outline and
+*then* decomposes it (`shapeHelpers.ts:170-175`), and `quickDecomp`'s output
+depends on the outline's orientation. Re-measured against the repo's own
+`decomposePolygonShape` over all 175 `polygon` entries: **part count differs
+mirrored vs unmirrored in 18 entries, and the largest part's vertex count differs
+in 19** (the drive reported 17/18 — the delta is three sprites it excluded).
+Confirmed specimens: `open_umbrella` 8 → 12 vertices (**exactly at Planck's
+cap**), `arrow` 10 → 11, `runner` 12 → 13, `fire_truck` 9 → 11, `helicopter`
+14 → 13, `ambulance` 4 → 3 parts, `recliner_side` 9 → 6.
+
+This also makes `scaleManifestColliderToShape`'s own doc comment false where it
+claims "VERTEX COUNTS are preserved, so the Planck 12-vertex cap census stays
+clean (invariant #7)" (`shapeHelpers.ts:110-111`). **Structural fix, ~10 lines:
+decompose ONCE unmirrored, then negate x and reverse winding per part.** Part
+count and per-part vertex counts become invariant by construction, which is what
+the comment already promises; it also means a sprite needs certifying once
+rather than twice. NOT YET FIXED.
+
+**7. One manifest collider is already over Planck's 12-vertex cap.**
+`wooden_bucket` decomposes unmirrored to 10 parts with one of **13 vertices** —
+silent truncation then hulling on Planck, a wrong collider with no thrown error.
+Independent of facing; it falsifies the "library is currently clean" half of
+invariant #7 (amended in `CLAUDE.md` 2026-12-06) and is recorded in
+`Notes_on_Concave_Colliders_Refactor.md`. **ROOT-CAUSED later the same day, and
+it is not a leaky gate:** the generator's `planckReadiness` decomposes the RAW
+SVG ring while gist decomposes the `mapV`-transformed one, and the y-flip
+reverses handedness — so the export gate has been validating gist's **mirrored**
+collider all along (its verdict for `wooden_bucket` is byte-identical to gist's
+mirrored result; 28 of 175 entries disagree between the repos). Fix is one line
+in the generator, and it shrinks if finding 6 lands first.
+`SVG_Generator_Open_Items.md` → SG1. The irony worth keeping: mirrored, the
+same sprite drops to 9 parts / max 10, so **the mirror accidentally fixes the
+only over-cap collider in the library.**
+
+**8. Two sprites get their collider REJECTED by the engine, and it is not a
+facing bug.** `box` and `spike_prime_car` show "0 parts" in the `?colliders=1`
+overlay and then misbehave per engine — Planck free-falls to y = −74.64 m by
+t = 4 s, Rapier sits motionless at y = 4.00 m. Narrowed against the repo: both
+produce clean descriptors (`box` → a single 7-vertex polygon; `spike_prime_car`
+→ a 6-part compound `[7,7,3,7,6,9]`), identically at w = 0.5/1/2/2.6/4/8,
+deterministic across alternating mirrored/unmirrored calls, with no in-place
+mutation of the manifest array and no name-keyed cache on the collider path; the
+deployed manifest is byte-identical to the tree (338,279 bytes, 246 entries).
+The overlay renders *engine truth*, so "0 parts" means **the engine rejected the
+collider** — the fault is downstream of the shape descriptor, in the adapter or
+the engine. Parked: `parking_lot.md` 2026-12-06. One loose thread: the drive
+reports mirrored `spike_prime_car` as 7 parts where the descriptor gives 6, so
+overlay part counts and descriptor part counts are not interchangeable.
+
+**9. `environment.engine` does not exist, and nothing says so.** The drive's
+prompt (mine) told it to switch engines by authoring
+`environment.engine: "planck"`. The real field is `environment.physicsEngine`
+(`simulation.ts:310`). The wrong key is **silently ignored** — the sim stays on
+Rapier with no warning anywhere, which is invariant #1 working as designed and
+exactly the class the ingestion-boundary parking-lot item is about. The drive
+routed around it via the debug panel's ENGINE select, which is how F37 got
+measured.
+
+**10. F34 stays ✅.** The drive downgraded it to ⬜ on correct reasoning about
+its own instrument — the browser reads `flipX: e.mirrored === true`, so
+`undefined` and `false` are indistinguishable from outside. `verify.ts` already
+asserts `typeof o.mirrored === 'boolean'` across every expanded object, which
+settles the property. A blind instrument is not a lost row; the mark now says
+"headless only".
+
+**What could not be tested, and why it matters.** No repo on the VM meant no
+`verify.ts`/`regress.ts` track, so every property row (F29–F37) was re-derived
+through the browser rather than asserted at the seam. If the harnesses moved to
+`scripts/facing/` with relative imports (precedent: `scripts/rapier_resting_contact/`,
+commit `bf5427c`) the next drive could run both tracks and cross-check them.
+
+## Decisions — 2026-12-06 (Bill)
+
+**D-F1. A flat surface seeds nothing, and that is now DECLARED.** Ground and
+bench riders infer no facing, because there is no direction to infer; seeding one
+would invent motion the author did not write. Ramp riders get theirs for free
+only as a side effect of `seatRiders` seeding a down-slope angle. Closes open
+question 2. The asymmetry across the three `seatOn` families is intentional, not
+an oversight — **which is precisely why it has to be stated in the `facing`
+`.describe()` rather than left emergent**, since that is where an author or the
+LLM would look for it.
+
+**D-F2. The inference ladder takes the conservative branch: explicit statements
+and library facts beat inference, and inference never silently overrides another
+authored world-frame statement.** Rungs 3–5 (velocity → appliedForce →
+acceleration) are *assumptions* — good ones, but assumptions — and the author
+always has the explicit `facing` field as the escape hatch, which is what makes
+it safe to narrow them. Four paths close:
+
+1. **A surface's own `facing` is ignored** (drive-1 finding 2 / F38). Ramp and
+   bench orientation is derived from `highSide` / `from` / `to`; an authored
+   `facing` is a second, conflicting statement. Ignore it on expansion-derived
+   surfaces and report on the diagnostics bus, on the `ramp-derived-wins:`
+   precedent. Makes F38 true by construction. Closes open question 4.
+2. **Containers never auto-face.** `walls: "right"` *is* a world-frame facing
+   statement; auto facing would silently overrule it, and a `walls: "right"`
+   wagon moving left ends up with its wall at the front. Closes drive-1 finding
+   3; asserted by new row F39.
+3. **Cross-rung disagreement is reported, not silently resolved.** Velocity says
+   left while `appliedForce` says right (a decelerating body) — the outcome does
+   not change (velocity is the better proxy for which way a thing is going), but
+   the disagreement goes on the bus.
+4. **The opt-out list's two reasons get separated.** `NON_FLIPPING_SPRITES`
+   currently conflates "has no motion to infer from" (`arrow` — where mirroring
+   is correct and probably wanted, which is why F4 lets an explicit pin win)
+   with "mirroring is never valid" (`alarm_clock`,
+   `large_analog_clock_face` — text and numerals come out backwards, and an
+   explicit pin should NOT win). The second is a property of the sprite, so it
+   belongs in the manifest as a `mirrorable: false` flag emitted by the SVG
+   generator, not a hardcoded list in TypeScript. **This is the one part of D-F2
+   that is not implementable inside gist alone** — it crosses into the generator
+   repo, and it is the facing-side hook for the certified-collider-tier idea
+   (`GIST_Physics_Wishlist.md` §15).
+
+**RATIFIED 2026-12-06 (Bill, card A1): the appliedForce and acceleration rungs
+stay.** *"Agreed!"* Deleting them would make a body that starts at rest and is
+pushed leftward face right — a confidently wrong answer with no author error to
+point at, which is worse than the assumption it replaces. The conservative
+principle in D-F2 is about inference not overriding *statements*; nothing is
+overridden in rungs 3–5, because there the author said nothing else. Close the
+conflicts, keep the rungs.
+
+**Where D-F1 and D-F2 have to land (audience model).** Both are **DECIDED, NOT
+LANDED** — nothing below is in code yet.
+
+| Audience | D-F1 (flat seeds nothing) | D-F2 (conservative ladder) |
+|---|---|---|
+| **The contract** (`simulation.ts` structure) | unaffected — no new field | unaffected for 1–3; item 4 needs a manifest-schema field (`mirrorable`), which is the generator's contract, not the sim schema's |
+| **The LLM** (`.describe()` + `gist_instructions.py`) | **required** — the `facing` describe currently says a ramp rider faces down-slope but is silent on bench/ground | **required** — "a `facing` on a ramp or bench is ignored" is authorable-and-wrong, so the prompt must say it |
+| **The dev team** (`/docs`, refactor notes) | this entry | this entry; `RefactorRoadmap.tsx` when the work starts |
+| **The teacher** | unaffected — invisible at authoring level | unaffected, with one caveat: items 1–3 add bus messages, and the bus is DEV-gated |
+| **The student** | unaffected | unaffected |
+
+## Ratified — 2026-12-06 decision console (Bill)
+
+All 16 cards answered: **15 decided, 1 deferred** (A3, above), 0 discuss-live.
+Capture: `Decision_Console_2026-12-06/copied_markdown_from_answers.txt` — the
+console's file write-back produced 0-byte files and the verdicts were recovered
+from `localStorage`; this section is the record, that file is only the capture.
+
+**Ratifications with no change to what is written above:** B1 (D-F1, flat
+surfaces seed nothing — closes open question 2), B2 (D-F2 items 1–3 — closes
+open question 4 and drive-1 finding 3), B3 (the invariant #7 amendment — see
+`Notes_on_Concave_Colliders_Refactor.md`), B4 (F34 stays ✅, *headless only* —
+keep the parenthetical permanently; the provenance is the useful part).
+
+**A2 — the `mirrorable` flag is approved, and it is a HARD OVERRIDE.** Bill:
+*"we can push on the SVG generator to include mirror-able or similar manifest
+element."* `mirrorable: false` beats an explicit authored `facing` and reports on
+the bus — a backwards clock face is never what an author meant, and it is the one
+case where the library genuinely knows better than the author. `arrow`-style
+entries stay OUT of the flag: they need no opt-out, because rung 3–5 silence
+already lands them at "faces right", and F4 lets an explicit pin win. This is the
+facing workstream's only cross-repo dependency → `SVG_Generator_Open_Items.md`
+SG3.
+
+**A6 — the mirror-stability fix lands NOW, standalone.** Bill: *"Makes good
+sense as stated. All win. No down-side!"* Decompose ONCE unmirrored, then negate
+x and reverse winding per part (drive-2 finding 6; site
+`shapeHelpers.ts:170-175`). Not bundled with wishlist §15 and not waiting on the
+Rapier bump: it is small, it halves every future census, and it turns the false
+doc comment at `shapeHelpers.ts:110-111` into a true one. **Land it in the same
+commit as the A8 zero-part guard** — both are `shapeHelpers.ts` correctness.
+
+**B4 carries a standing instruction, wider than this card.** Bill: *"lets predict
+other issues like this because I'll rely on the VM's in-browser testing heavily
+as we move toward MVP."* F34 was marked ⬜ by a blind instrument, not by a failing
+property — the browser reads `flipX: e.mirrored === true`, so it cannot
+distinguish `undefined` from `false`. **Before writing the next drive prompt,
+enumerate which matrix rows that drive's instrument is structurally incapable of
+settling, and say so in the prompt** rather than discovering it in the results.
+Seam properties need the seam track (`verify.ts`); the browser track measures
+pictures. This is also the argument for card A11.
+
+### LANDED 2026-12-06 — A6 + A8, one `shapeHelpers.ts` commit
+
+Both fixes are in the tree, with the instrument that measures them
+(`scripts/facing/mirror_stability.ts`, README alongside).
+
+**A6 — `mirrorShapeX`.** The polygon path now decomposes the CANONICAL
+(unmirrored) ring and reflects the resulting PARTS (negate x, reverse winding per
+part). Part count and per-part vertex counts are mirror-invariant **by
+construction**, so a sprite is certified once rather than twice, and the false
+doc comment at `shapeHelpers.ts:110-111` is now true — it had asserted the
+clean-census property for ~7 months while the code did the opposite.
+
+**A8 — the empty-decomposition guard.** `quickDecomp` returning `[]` no longer
+falls through as `{type:'compound', parts: []}`. It falls back to the outline's
+convex hull and reports on the diagnostics bus.
+
+| Check (all 175 `polygon`/`convex` entries, both orientations) | Pre-fix | Post-fix |
+|---|---|---|
+| part count differs mirrored vs unmirrored | 18 | **0** |
+| largest part differs | 19 | **0** |
+| total area preserved by the mirror | ✅ | ✅ |
+| mirrored entries containing a **CW** part (F33) | unasserted | **0** |
+| final shapes with no collider | 2 sprites | **0** |
+| `quickDecomp` returned empty (the hazard itself) | — | **439 of 185,150 cells (0.237%)**, still only `box` + `spike_prime_car` |
+
+**A/B against pre-fix code** (`git stash` on the one file, per-part vertex dumps,
+diffed): **unmirrored output is byte-identical across 525 cells** — existing sims
+untouched, the regression that actually mattered — and **mirrored output changes
+in exactly 18 sprites by part count and 19 by largest part**, naming the same
+specimens this note already cited. The predicted numbers and the measured ones
+agree exactly.
+
+**Three things worth carrying forward.**
+
+1. **The first version of the harness was a FALSE GREEN, and the reason is this
+   project's own lesson.** It swept width only and derived height from each
+   sprite's aspect ratio — reporting zero zero-part cells — while the documented
+   `box` failure sits at the fixture's *rounded* height 2.364, not the exact
+   aspect height 2.3636. Neighbouring cells, opposite answers. **Sweep `w` and
+   `h` independently**, or the instrument certifies a library that still breaks.
+   The sensitivity class reproduced itself inside the tool built to check it.
+2. **The guard did not remove the hazard; it made it survivable.** Those are
+   counted separately on purpose. The trigger still wants removing at the
+   generator (SG2) — 439 reachable cells is not "fixed".
+3. **`wooden_bucket` now reads `13/13` where it used to read `13/10`, and that is
+   the fix working.** The mirror used to *accidentally* hide the only over-cap
+   collider in the library; with one canonical decomposition nobody can conclude
+   "it's fine when it faces left." It still needs SG1 plus a re-authored outline.
+
+**Deliberately NOT touched:** `corners.reverse()` on the off-center `box` branch
+(drive-1 finding 1 / D7). It stays in "Decisions deferred" — it does not go
+through decomposition, so A6 does not reach it, and bundling a winding change
+with this commit would blur a future drive regression.
+
+### Work order that falls out of these verdicts
+
+1. ~~**`shapeHelpers.ts`, one commit** — A6 mirror-stability + A8
+   empty-decomposition guard.~~ ✅ **DONE 2026-12-06**, see above.
+2. **A11** — move the facing harnesses to `scripts/facing/` with relative imports
+   and push, on the `scripts/rapier_resting_contact/` precedent (`bf5427c`), so
+   the next drive can run the seam track and cross-check the browser track.
+3. **The LLM audience** — the `facing` `.describe()` + `gist_instructions.py`
+   clauses for D-F1 and D-F2 (the audience table above). Still the gap between
+   DECIDED and LANDED.
+4. **Cross-repo** — SG1/SG2/SG3 in `SVG_Generator_Open_Items.md`, sequenced
+   behind step 1 (see A7 there).
+
 ## Open questions
 
 1. **Live flip-on-reversal** — display-only, facing precomputed per frame so
    scrubbing stays deterministic. Wanted, or is a t = 0 pose the right
    pedagogical object? (A car that visibly reverses direction mid-sim is a
    different teaching claim from one that starts pointed the right way.)
-2. **Should a bench/ground rider infer anything?** See the F20–F22 note. A
-   declared "no signal → native facing" is probably the answer, but it should be
-   declared rather than emergent.
+2. ~~**Should a bench/ground rider infer anything?**~~ **ANSWERED 2026-12-06
+   (Bill): no — and declare it.** See Decisions below.
 3. **A benchmark home.** No B-ID yet; `facingRamps.json`'s own description says
    to delete the fixture once facing has one. B-IDs are append-only and frozen
-   once defined, so this needs Bill.
-4. **Guard surfaces against an authored `facing`** (finding 2) — worth a schema
-   refinement, a seam diagnostic, or nothing?
+   once defined, so this needs Bill. **DEFERRED 2026-12-06 (Bill, card A3), with
+   a reason that is a general rule and not a delay:** *"The benchmark prompt needs
+   to overlap with a good pedagogical prompt. This is the diorama rationale — what
+   we decide is in service of the benefit of GIST to science/STEM classrooms."*
+   So a B-ID is not minted to cover a feature; it is minted when a prompt teaches
+   something a classroom wants. Facing has no such prompt yet, and inventing one
+   to retire a fixture would invert invariant #6 (curriculum leads capability).
+   **Keep `facingRamps.json` either way** — with `?nosave=1` it is the fastest way
+   to vary facing in place, which is a different job from a frozen benchmark.
+4. ~~**Guard surfaces against an authored `facing`**~~ **ANSWERED 2026-12-06
+   (Bill): guard it** — the conservative branch. See Decisions below.
 
 ## Decisions deferred
 

@@ -565,8 +565,18 @@ function RefactorRoadmap() {
           <code>Notes_on_Facing_Refactor.md</code> — sprite facing (Feature A): one
           derived <code>mirrored</code> boolean flips sprite <em>and</em> collider
           together; every library sprite is drawn facing right. Shipped to the tree
-          2026-12-05, <strong>not yet driven</strong>; carries the F1&ndash;F38 test
-          matrix (note opened 2026-12-06).
+          2026-12-05 and <strong>driven 2026-12-06</strong> (34 of 38 matrix rows
+          measured, 0 database writes). Bill ratified the <em>conservative
+          ladder</em> &mdash; explicit statements and library facts beat inference,
+          and surfaces and containers never auto-face &mdash; which is{' '}
+          <strong>decided, not landed</strong>. The drive also found that the
+          collider mirror is not decomposition-stable (18 of 175 sprites change
+          part count), so the note carries that fix and the F1&ndash;F39 matrix
+          (ID set ratified 2026-12-06). All 16 decision-console cards are now
+          answered &mdash; <strong>15 decided, 1 deferred</strong> &mdash; and the
+          next code step is a single <code>shapeHelpers.ts</code> commit: make the
+          mirror decomposition-stable, and guard the empty-decomposition case that
+          can otherwise leave a body with <em>no collider at all</em>.
         </li>
       </ul>
 

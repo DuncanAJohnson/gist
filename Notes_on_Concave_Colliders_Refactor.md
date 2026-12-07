@@ -1677,3 +1677,136 @@ first appears, and worth stating honestly.
 **CC7 (decomposition sanity, PARKED) is unaffected** — still no live specimen,
 and this census produced zero decomposition failures across all 171 polygon
 colliders.
+
+### 2026-12-06 — the over-cap census has TWO holes, and one is a live specimen
+
+Measured by re-running the repo's own `decomposePolygonShape` over all **175**
+`polygon`/`convex` manifest entries (the census above ran 171), prompted by the
+sprite-facing validation drive
+(`Input_docs_for_local_testing_eval_brainstorming_etc/Dec_6_2026/runs/2026-12-06-facing/`).
+
+**1. `wooden_bucket` is over the cap, unmirrored, today.** It decomposes to 10
+parts, one of **13 vertices** — past Planck's 12-vertex limit, so Planck
+silently truncates and then gift-wraps a hull. A wrong collider, no thrown
+error, exactly the failure mode invariant #7 exists to prevent. The
+2026-08-07 "19 → 0" result is not wrong; this entry simply was not over the cap
+*then*, or was not in the library *then* — worth establishing which, because the
+answer decides whether the generator's approved-only export actually closes the
+hole or merely narrowed it. **The guard (CC2) is shipped but DEV-gated**
+(`warnOnOverCapParts` runs under `import.meta.env.DEV`), which is why a
+production library can carry a specimen without anyone seeing a warning.
+
+**2. A census is only valid for the orientation it was run in.** Since the
+facing feature, `scaleManifestColliderToShape` mirrors the *outline* and then
+decomposes (`shapeHelpers.ts:170-175`); `quickDecomp` is orientation-dependent,
+so **part count differs mirrored vs unmirrored in 18 of 175 entries, and the
+largest part's vertex count differs in 19.** Specimens: `open_umbrella`
+8 → 12 vertices (**exactly at the cap**), `arrow` 10 → 11, `runner` 12 → 13,
+`fire_truck` 9 → 11, `helicopter` 14 → 13, `ambulance` 4 → 3 parts,
+`recliner_side` 9 → 6. So "the census" is now two censuses, and any future one
+must run both variants.
+
+The irony worth keeping: mirrored, `wooden_bucket` drops to 9 parts with a
+largest of 10 — **the mirror accidentally fixes the only over-cap collider in
+the library.**
+
+**The fix for hole 2 is structural and small, and it belongs to this track's
+invariant rather than to facing:** decompose ONCE unmirrored, then negate x and
+reverse winding per part. Part count and per-part vertex counts become invariant
+by construction, a sprite needs certifying once instead of twice, and
+`scaleManifestColliderToShape`'s own doc comment at `shapeHelpers.ts:110-111` —
+which already claims "VERTEX COUNTS are preserved, so the Planck 12-vertex cap
+census stays clean (invariant #7)" — becomes true instead of false. Plan and
+measurements: `Notes_on_Facing_Refactor.md` → Findings 2026-12-06 (drive 2),
+finding 6. NOT YET FIXED.
+
+**CC7 (decomposition sanity, PARKED) is still unaffected** — zero decomposition
+*failures* across all 175 entries in either orientation. These are cap
+violations, not decomposition failures.
+
+### 2026-12-06 (later) — hole 1 is ROOT-CAUSED: the generator's gate measures a ring gist never builds
+
+`wooden_bucket` did not slip past the approved-only export. **The export
+invariant held; it guards the wrong ring.**
+
+`planckReadiness` (`physics_sim_icon_dev/src/lib/colliderSchema.js:306`)
+decomposes the collider's **raw SVG coordinates**:
+
+```js
+const ring = verts.map(([x, y]) => [x, y]);   // no transform at all
+polyDecomp.makeCCW(ring);
+const parts = polyDecomp.quickDecomp(ring);
+```
+
+gist decomposes the ring **after `mapV`** (`shapeHelpers.ts:128-131`), which
+centres it, **flips y**, scales to the authored size and optionally mirrors x.
+`quickDecomp` is orientation-sensitive and the y-flip reverses handedness — so
+the generator's verdict corresponds to gist's **MIRRORED** collider:
+
+```
+wooden_bucket
+  GENERATOR (raw SVG ring):   9 parts [6,5,4,3,4,3,5,4,10]  -> max 10   PASS
+  GIST      (mapV ring):     10 parts [4,3,3,4,3,4,3,4,5,13] -> max 13   OVER CAP
+  GIST      (mapV, MIRRORED): 9 parts [6,5,4,3,4,3,5,4,10]  -> max 10
+                              ^^^^ byte-identical to the generator's result
+```
+
+That identity is the proof of mechanism, not a coincidence. **Before the facing
+feature existed there was only the unmirrored path — the one the gate has never
+measured.** Across all 175 polygon entries the two repos disagree on part count
+or largest part in **28 cases**; exactly **1** is a pass-that-should-fail.
+
+**So "structural" was true of the mechanism and false of the property.** ✖P →
+`fix` status and the approved-only download filter both work exactly as
+documented; the verdict feeding them was computed on a different ring for the
+whole library's history. That is a harder failure to notice than a leaky gate,
+and it is why the 2026-08-07 census and the gate could both report "zero
+over-cap" while disagreeing with each other.
+
+**Fix is one line in the generator** (flip y, or reverse the ring, before
+decomposing). **Sequence it behind the gist-side mirror-stability fix**
+(decompose once unmirrored, then mirror the parts — `Notes_on_Facing_Refactor.md`
+drive-2 finding 6): if that lands first, gist has only ONE ring and the gate's
+fix collapses to "match it". Full write-up with the measurements:
+`SVG_Generator_Open_Items.md` → **SG1**.
+
+**Still open after this:** whether the approved-only path is otherwise sound
+(SG6). Worth one re-confirmation now that we know what the verdict was measuring.
+
+### Ratified — 2026-12-06 decision console (Bill)
+
+**B3 — the invariant #7 amendment stands.** "The library is currently clean" is
+no longer true, and `CLAUDE.md` invariant #7 says so. Bill: *"make sure we
+document any consequences of this in `SVG_Generator_Open_Items.md`"* — done, as
+the standing clauses on SG5 (measure per decomposed part, in both orientations).
+
+**A7 — fix the GATE, not the sprite.** *"Fix the gate and write a clear prompt in
+`SVG_Generator_Open_Items.md` that takes A7 in light of A6 landing into
+account. There should be some repo cross talk on this one."* The one-entry
+hand-fix to `wooden_bucket` treats the symptom; the gate would pass the next one.
+One line in the generator closes all 28 disagreements. → SG1.
+
+**A6 — the mirror-stability fix lands now, standalone, and it RETIRES HALF OF
+THIS ENTRY.** Decompose once unmirrored, then negate x and reverse winding per
+part. Bill: *"All win. No down-side!"* Consequence worth stating plainly, because
+it decides how this note ages:
+
+- **Hole 2 (a census is only valid in one orientation) IS CLOSED — A6 landed
+  2026-12-06.** Part count and per-part vertex counts are now mirror-invariant by
+  construction (`mirrorShapeX`); re-measured over all 175 entries in both
+  orientations: **0 differ by part count, 0 by largest part** (was 18 and 19).
+  **"The census" is one census again.** SG5's both-orientations clause can be
+  deleted from `SVG_Generator_Open_Items.md` once the generator matches the
+  canonical ring (SG1). Instrument: `scripts/facing/mirror_stability.ts`.
+- **Hole 1 (`wooden_bucket`) is OPEN and now reads WORSE, which is correct.**
+  Pre-fix the census said `13/10` — the mirror accidentally hid the only over-cap
+  collider in the library. With one canonical decomposition it says `13/13`, so
+  nobody can conclude "it's fine when it faces left." Still needs the gate fix
+  (SG1) plus a re-authored outline.
+- `shapeHelpers.ts:110-111`'s doc comment becomes **true** instead of false,
+  which is the tidiest argument for doing it at all.
+
+One question from the entry above is still unanswered and still worth answering:
+whether `wooden_bucket` was **added** after the 2026-08-07 census or
+**re-authored** since. The answer decides whether the approved-only export ever
+closed this hole or merely narrowed it (SG6).
