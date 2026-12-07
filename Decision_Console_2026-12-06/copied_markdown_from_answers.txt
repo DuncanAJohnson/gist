@@ -1,0 +1,143 @@
+# Decision Console answers — 2026-12-06 — sprite-facing validation drive
+
+Captured Sun Dec 06 2026 22:46:11 GMT-0500 (Eastern Standard Time)
+
+> Transcribe these into the home doc named on each item, then delete nothing —
+> this file is the capture, the docs are the record.
+
+**15 decided · 1 deferred · 0 discuss live · 0 unanswered**
+
+---
+
+## Section A — Needs a call
+
+### A1 · Do the appliedForce and acceleration rungs stay?
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → Decisions 2026-12-06, “Explicitly NOT decided”
+- **Bill's note:** Agreed!
+
+### A2 · Split NON_FLIPPING_SPRITES into a generator-emitted mirrorable flag
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → D-F2 item 4 · also SVG_Generator_Open_Items.md
+- **Bill's note:** With this note -- we can push on the SVG generator to include mirror-able or similar manifest element.
+
+### A3 · A benchmark B-ID for the facing fixture
+
+- **Verdict:** Deferred
+- **Home doc:** BENCHMARK_SIMS.md (new ID) · fixture: src/simulations/facingRamps.json
+- **Bill's note:** The benchmark prompt needs to overlap with a good pedagogical prompt. This is the diorama rationale  -- what we decide is in service of the benefit of GIST to science/STEM classrooms.
+
+### A4 · The §15 geometry budget — accept, reject, or move the numbers
+
+- **Verdict:** Decided
+- **Home doc:** GIST_Physics_Wishlist.md §15 · SVG_Generator_Open_Items.md
+- **Bill's note:** I accept the three "strong" rules (≤8 vertices per part, flush flat footprint, no collinear vertices)
+
+### A5 · Does §15 (the certified-collider tier) graduate from wishlist to a scoped track?
+
+- **Verdict:** Decided
+- **Home doc:** GIST_Physics_Wishlist.md §15 (currently) → would become Notes_on_*_Refactor.md
+- **Bill's note:** Agreed to keep it as a wishlist but make sure notes on the collinearity of vertices rule and the mirror-able flag gets put into the .md for the work on the generator.
+
+### A6 · The mirror-decomposition fix — now, standalone, or bundled with §15?
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → drive-2 finding 6 · fix site: src/physics/shapeHelpers.ts:170-175
+- **Bill's note:** Makes good sense as stated.  All win. No down-side!
+
+### A7 · wooden_bucket is over Planck's 12-vertex cap — and the generator's gate has been measuring the wrong ring
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Concave_Colliders_Refactor.md → Findings 2026-12-06 · CLAUDE.md inv #7
+- **Bill's note:** Yes, fix the gate and write a clear prompt in SVG_Generator_Open_Items.md that takes A7 in light of A6 landing into account.  There should be some repo cross talk on this one.  After this set of decisions, I need to bring to the SVG Gen repo, clear rationale for necessary changes and new additions.  We need to make sure that the two prodocts -- SVG Generator and GIST talk the same language and use the same core algorithms where colliders are concerned.
+
+### A8 · A body can silently end up with no collider at all — guard it now?
+
+- **Verdict:** Decided
+- **Home doc:** parking_lot.md 2026-12-06 (rewritten) · fix site: src/physics/shapeHelpers.ts
+- **Bill's note:** Yes, AND, let's save this numerical hazard as something we potentially share with teachers who are interested some of the surprises we have found while trying to take these physics engines and work them into a reliable physics education tool!
+
+### A9 · Ratify the F1–F39 matrix ID set
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → “Test matrix — F1–F38” (heading needs the 39)
+
+### A10 · Should the over-cap guard warn in a production build?
+
+- **Verdict:** Decided
+- **Home doc:** parking_lot.md “Decomposition sanity guard — CC7” · diagnostics-bus semantics
+
+### A11 · Move the facing harnesses into scripts/facing/ and push?
+
+- **Verdict:** Decided
+- **Home doc:** memory dir facing-harnesses/ (local-only, hardcoded macOS paths) · precedent: scripts/rapier_resting_contact/ (bf5427c)
+
+## Section B — Ratify what was recorded
+
+### B1 · “A flat surface seeds nothing, and that is now declared”
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → Decisions 2026-12-06 · D-F1 · closes open question 2
+
+### B2 · The conservative ladder, items 1–3: surfaces ignored, containers excluded, disagreement reported
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → Decisions 2026-12-06 · D-F2 · closes open question 4 and finding 3
+
+### B3 · The invariant #7 amendment — “the library is currently clean” is no longer true
+
+- **Verdict:** Decided
+- **Home doc:** CLAUDE.md invariant #7 · evidence: Notes_on_Concave_Colliders_Refactor.md → Findings 2026-12-06
+- **Bill's note:** And make sure we document any consequences of this in SVG_Generator_Open_Items.md.
+
+### B4 · F34 stays ✅ — the drive's instrument was blind, not the property
+
+- **Verdict:** Decided
+- **Home doc:** Notes_on_Facing_Refactor.md → drive-2 finding 10 · matrix row F34
+- **Bill's note:** Yes, AND lets predict other issues like this because I'll rely on the VM's in-browser testing heavily as we move toward MVP.
+
+## Section C — Done — no decision needed
+
+### C1 · eslint now ignores the evidence folders — 7,691 errors → 4
+
+- **Verdict:** Decided
+- **Home doc:** eslint.config.js · memory: lint-and-maintenance-queue
+
+---
+
+## Claude's recommendations, for reference
+
+**A1** — Keep both rungs. Deleting them makes a body that starts at rest and is pushed leftward face right — a confidently wrong answer with no author error to point at, which is strictly worse than the assumption it replaces. The conservative principle you named is about inference not overriding statements; nothing is being overridden in rows 1–2, because the author said nothing else. Close the conflicts, keep the rungs.
+
+**A2** — Yes, and make it a hard override. mirrorable: false should beat an explicit facing and report on the bus — a backwards clock face is never what an author meant, and it is the one case where the library genuinely knows better than the author. Keep arrow-style entries out of the flag entirely: they need no opt-out, because rung 3–5 silence already lands them at “faces right”. This is the facing workstream's only cross-repo dependency — the console captures the decision, it cannot verify the generator side.
+
+**A3** — Open one B-ID using the B0 configuration (opposed ramps), not the as-authored one. The whole teaching value is that the two trucks must disagree; the as-authored pair is correct even when the implementation is wrong, so it cannot fail the way real input does. Keep the fixture file after the B-ID lands rather than deleting it — it is now the fastest way to vary facing in place with ?nosave=1, which is a different job from a frozen benchmark.
+
+**A4** — Accept the three “strong” rules now (≤8 vertices per part, flush flat footprint, no collinear vertices) and hold the rest. Those three are each traceable to a measurement. “≤3 parts” and “COM over footprint” are guesses wearing numbers — adopting them would repeat exactly the shape-class reasoning the 2026-12-05 census falsified. Let them earn their way in.
+
+**A5** — Keep it at wishlist for now, and pull two pieces out of it immediately. The collinearity rule (A4/A8) and the mirrorable flag (A2) are small, root-caused, and useful whether or not a tier is ever built — they should go into the generator as ordinary fixes, not wait on a track. What genuinely needs scoping is the certification run itself, and that is blocked on the Rapier bump deciding what “clean” even means.
+
+**A6** — Now, standalone, not bundled. It is small, it is independent of §15 and of the Rapier bump, it halves every future census, and it turns a false comment into a true one. Bundling it into a tier that may never be built leaves a known-wrong invariant claim standing in the meantime. Land it with the A8 guard in the same commit — both are shapeHelpers.ts correctness.
+
+**A7** — Fix the gate, not the sprite. The hand-fix is one manifest entry, but it treats the symptom — the gate will pass the next one too. One line in the generator (flip y, or reverse the ring, before decomposing) makes the verdict measure what gist builds and closes all 28 disagreements at once. Sequence it behind card A6 if A6 lands, because then there is only one ring to match. Written up as SG1 in SVG_Generator_Open_Items.md, which is the doc to open when you are in the generator repo.
+
+**A8** — Land the guard today; it is unconditionally correct and independent of the cause. Zero parts is never a valid collider: fall back to the convex hull of the outline (it is isSimple, so a hull is safe and close) and reportDiagnostic so it is visible rather than silent. ~5 lines, same commit as A6. Then the generator collinearity filter (A4) removes the trigger for the whole library, and the two hand-fixes unbreak twoBoxes immediately. I would not chase poly-decomp upstream — it is unmaintained, and per the upstream-triage stance the guard is independently better anyway.
+
+**A9** — Ratify F1–F39 as append-only, and keep D7 (corners.reverse()) deferred. Freezing the IDs costs nothing and buys cross-run comparability. The one row I would not change is F34: the drive downgraded it to ⬜ on correct reasoning about its own instrument, but verify.ts settles the property at the seam — see card B4.
+
+**A10** — Defer the runtime question; take the build-time census instead. An over-cap collider is a library defect, not a scene defect — it is the same for every sim, so paying for it at runtime is the wrong place. A census script run before deploy catches A7-class problems structurally and does not touch the bus-graduation question at all. If you want one cheap thing now: console.warn ungated, because the VM agent already harvests the console and that is how this class gets found.
+
+**A11** — Yes — move them, and push. The precedent is already set by bf5427c (scripts/rapier_resting_contact/), and the reason is the same: an out-of-repo harness evaporates while the claim it supported stays in the docs looking verified. The push is the part that actually unblocks the next drive.
+
+**B1** — Ratify, and treat the describe sentence as the deliverable. One clause: “a bench or ground seat derives no facing — only a ramp does, because only a slope has a direction.” Declaring it in the refactor note alone would leave the decision recorded but not landed, which is the state the three-places rule exists to flag.
+
+**B2** — Ratify all three. The measured cost of item 1 (60°, 0.19 m, silent) is the strongest single argument on this page for the conservative branch. Note that all three are decided, not landed, and items 1 and 2 need the LLM audience: “a facing on a ramp, bench or container is ignored” is authorable-and-wrong, so the prompt must say it.
+
+**B3** — Ratify the amendment, and let A6 retire half of it. Hole (b) stops existing the moment the decomposition is made mirror-stable — at which point the amendment should be edited down rather than left as permanent scar tissue. Hole (a) is a sprite fix plus the “added after or re-authored after?” question in A7.
+
+**B4** — Ratify ✅ (headless only). Keep the parenthetical permanently rather than cleaning it to a bare ✅ — the provenance is the useful part, and it is a standing reminder that a browser-measured facing claim cannot settle a seam property.
+
+**C1** — If a future lint ever reports a five-figure count again, the cause is almost certainly a new evidence folder rather than a regression. Filter to src/ and modal_functions/ first.
+
