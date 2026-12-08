@@ -81,6 +81,30 @@ does today, and how to tell when it is done.
 > wait on the certified-tier track), A7 → SG1 (fix the gate, not the sprite),
 > B3 → SG1/SG5 (the invariant #7 amendment's consequences).
 
+> ## ✅ 2026-12-08 (later): gist now GUARANTEES ≤12 per part — read this before SG5
+>
+> gist's `decomposePolygonShape` now cuts any convex part over 12 vertices into
+> under-cap convex pieces after scaling (`splitOverCapRing`; lossless — same
+> silhouette, area, mass). The hull fallback goes through the same cut. Measured
+> with `scripts/facing/overcap_split.ts`: shipped library byte-identical across
+> 199,962 cells; the pre-swap library goes 2,178 over-cap cells → 0.
+>
+> **What that changes for the generator, in one place so SG5 need not be re-read:**
+>
+> | Item | Before | Now |
+> |---|---|---|
+> | Over-cap part reaching Planck | possible under aspect distortion | impossible, by construction |
+> | Generator's 12-vertex gate | gist's safety net | authoring hygiene; a miss is no longer a wrong collider |
+> | ≤8 ratchet (SG5) | margin against the cap | no correctness role; optional tidiness |
+> | Generator Task 18 (rotate / ladder / compound / swept warn) | headroom tooling | **parked by Bill 2026-12-08**, until after the MVP |
+> | gist card A10, vertex census | owed | nothing left to catch |
+> | gist card A10, `svg`-names-resolve check (SG7) | owed | **still owed** |
+> | SG2 collinear filter | shipped, confirmed two-sided | unchanged: keep it |
+> | SG3 `mirrorable` | wanted | unchanged, still wanted |
+>
+> SG5's text below is history from here on. Where it says the guarantee is "not
+> proposed as work" or that A10 is "what GIST owes", this block supersedes it.
+
 > **Division of labor (settled 2026-08-07, unchanged):** gist single-sources
 > decomposition *for physics*; the generator runs the same decomposition
 > *for verdict only*. The generator prevents bad colliders from shipping; gist's
@@ -778,9 +802,9 @@ non-monotonic, so it is not a quality dial.
    generator: split any decomposed part over budget *after* scaling, in
    `decomposePolygonShape` — the one place that runs at the actual instantiated
    size. A convex part of n verts always splits into parts of ≤8, and it changes
-   no silhouette, so it is lossless where re-tracing is not. **Not proposed as
-   work** — recorded because it is the only place the guarantee can live, and
-   because it would retire the re-tracing treadmill this item nearly started.
+   no silhouette, so it is lossless where re-tracing is not. ~~**Not proposed as
+   work**~~ — **✅ SHIPPED 2026-12-08**, splitting at the 12 cap (see the block
+   at the top of this doc). The re-tracing treadmill is retired.
 4. **A10 still earns its keep** regardless: it is what would have caught all
    three of these, and it is what will catch the next one.
 
@@ -804,6 +828,9 @@ are data, not references). So the deletion is safe. Two things follow:
 - Minor, for whoever next reads the resting-contact baselines: that census covered
   the whole library, so its denominator changes once `dress_shoe` leaves. Not a
   regression — just don't read it as one.
+
+> **SUPERSEDED 2026-12-08:** the split in `decomposePolygonShape` makes the
+> paragraph below moot on the vertex side. Kept as the record of why.
 
 **What GIST owes:** card **A10** — a build-time census that sweeps `w` × `h`
 **independently** and fails on any part over 12 in ANY cell. Native-aspect-only
@@ -857,7 +884,13 @@ is the only thing that would make the rule evidence-based rather than a guess.
 it reaches the simulation. Recorded here only so a future gist-side exact
 comparison does not read them as a regression.
 
-## Still open, and still gist's: card A10
+## Still open, and still gist's: card A10 — now only its names-resolve half
+
+> **Narrowed 2026-12-08.** The over-cap census this section argues for is no
+> longer needed: gist splits over-cap parts at load, so there is nothing for it
+> to find. What remains of A10 is the SG7 standing check — every `svg` name in
+> `src/simulations/*.json` resolves against the manifest, and files and entries
+> stay 1:1 — which no instrument runs today.
 
 The response's closing point stands and is worth repeating where gist will see
 it: gist only ever experiences SG1's gate as "exports no longer carry over-cap

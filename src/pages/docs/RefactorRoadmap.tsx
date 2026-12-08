@@ -162,7 +162,7 @@ flowchart LR
       direction TB
       CC3["3 · open-container factory ⭐<br/>cup / box / wagon (makeOpenContainer)<br/>+ one-sided walls · <b>SHIPPED 2026-07-15</b>"]
       CC1["1 · collider debug / observation overlay<br/>BodyOutline; shows decomposition + Planck-12"]
-      CC2["2 · post-decompose Planck guard<br/>dev-warn on any part over 12 verts · <b>SHIPPED 2026-07-18</b>"]
+      CC2["2 · post-decompose Planck guard<br/>dev-warn on any part over 12 verts · <b>SHIPPED 2026-07-18</b><br/>over-cap parts split at load · <b>SHIPPED 2026-12-08</b>"]
       CC6["6 · Option B — manifest bakes view_box<br/>+ convex → polygon tag (v2) · <b>SHIPPED 2026-07-16</b>"]
       CC7["7 · decomposition sanity<br/>self-intersect + part-count cap<br/>(winding auto-handled) · <b>PARKED</b> → ingestion boundary"]
     end

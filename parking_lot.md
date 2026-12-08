@@ -416,6 +416,13 @@ with the playback-speed UI reframe). Move all of these into
 > variants. One cheap thing now, though: make the existing CC2 warn an
 > **ungated `console.warn`**, because the VM agent already harvests the console
 > and that is how this entire class got found.
+>
+> **A10 NARROWED, 2026-12-08.** `decomposePolygonShape` now splits any part over
+> 12 vertices after scaling (`splitOverCapRing`), so an over-cap collider can no
+> longer reach an engine and the build-time over-cap census has nothing to
+> catch. The CC2 warn is now an assertion on the splitter. What is left of A10
+> is the check that every fixture `svg` name resolves against the manifest
+> (`SVG_Generator_Open_Items.md` → SG7).
 
 **What it is.** A load-time robustness guard on `decomposePolygonShape`
 ([shapeHelpers.ts](src/physics/shapeHelpers.ts)) for outline defects the

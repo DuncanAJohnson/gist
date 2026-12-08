@@ -1927,3 +1927,35 @@ Consequences, recorded rather than actioned:
 property.** Cross-repo items and the SG5 decision (≤8 as a ratchet for new work
 only; the library-wide sweep declined at 121 of 190 re-traces against an exposure
 of three): `SVG_Generator_Open_Items.md`.
+
+#### ✅ SHIPPED 2026-12-08 (later the same day): consequence 3 is built — the per-part guarantee
+
+Consequence 3 above was recorded as "not proposed as work". Bill approved it the
+same day and it is in `shapeHelpers.ts`.
+
+- **What:** `splitOverCapRing` cuts any convex part over 12 vertices into
+  under-cap convex pieces, inside `decomposePolygonShape`, i.e. after scaling.
+  The cut is a fan from vertex 0 with its triangles shared evenly, so a 13-gon
+  becomes 7 + 8 rather than 12 + a sliver. Parts at or under the cap are
+  returned untouched.
+- **Also fixed:** the A8 hull fallback could return a hull of more than 12
+  vertices (`spike_prime_car` reached 13 this way in the pre-swap library). It
+  now goes through the same cut.
+- **Measured** (`scripts/facing/overcap_split.ts`, `w`×`h` independent, both
+  orientations):
+
+  | library | hash of every shape | cells over 12 | largest part |
+  |---|---|---|---|
+  | shipped (189 polygon entries, 199,962 cells) | identical before/after | 0 → 0 | 12 → 12 |
+  | pre-swap (175 entries, 185,150 cells) | changed, as intended | **2,178 → 0** | **13 → 12** |
+
+  Every part convex and CCW in both; summed part area equals outline area
+  except in the 336 hull-fallback cells of the old library, where it never did.
+  `mirror_stability.ts --sweep` all zeros, `verify.ts` 47/47.
+- **What changes in how to read this track:** "no part over 12" is now true by
+  construction at every size, aspect and facing. It is no longer a dated
+  measurement. Consequence 4 (card A10's `w`×`h` census) has nothing left to
+  catch on the vertex side; ≤8 keeps no correctness role. The CC2 dev warn
+  remains as an assertion on the splitter.
+- **Cost:** a split adds one fixture per cut, only for parts that were over cap,
+  which the shipped library has none of.
