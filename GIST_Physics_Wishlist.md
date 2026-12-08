@@ -1106,11 +1106,21 @@ below, which are real and which geometry genuinely does control.
    the e = 0.8 default under the MAX combine rule. Measured recovery on the
    resting census: **36% → 60%**. Also kills the 0.19 m interpenetration class
    seen in the facing drive.
-2. **Per-part vertex cap, enforced on BOTH mirror variants** — invariant #7's
-   real metric. Two live holes today: `wooden_bucket` has a 13-vertex part
-   unmirrored, and 18 of 175 entries change part count under the mirror
-   (`Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-06). A generator
-   gate, not a DEV-gated runtime warning.
+2. **Per-part vertex cap** — invariant #7's real metric. **✅ Both 2026-12-06
+   holes are CLOSED as of 2026-12-08** (`wooden_bucket` re-traced to 2 parts /
+   max 8; the mirror variance fixed structurally by A6, so "enforced on BOTH
+   mirror variants" is retired — part counts are mirror-invariant by
+   construction). A generator gate rather than a DEV-gated runtime warning
+   remains the right shape, and the gate itself was fixed upstream (SG1).
+   **⚠️ But the defect class did NOT close — it moved axes.** A6 bought
+   orientation-invariance and nothing about SCALE: sweeping `w` × `h`
+   independently found **3 of 190 entries crossing the cap only when
+   instantiated off native aspect** (`dress_shoe` ×1.34, `cactus` ×1.41,
+   `pumpkin` ×2.08), two of which read ≤8 at native aspect. All three are now
+   resolved, and the live library measures clean across 199,962 independent
+   `w` × `h` cells — the first time that property has been verified. **The
+   standing rule this leaves: a cap census must name the ASPECT RATIO it was run
+   at.** See `Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-08.
 3. **A `mirrorable` flag** — replacing the hardcoded `NON_FLIPPING_SPRITES` list
    in TypeScript, and splitting its two conflated reasons: "no motion to infer
    from" (`arrow`, where mirroring is correct and wanted) vs "mirroring is never
@@ -1118,11 +1128,18 @@ below, which are real and which geometry genuinely does control.
    `Notes_on_Facing_Refactor.md` → Decisions 2026-12-06, D-F2 item 4. This is the
    facing workstream's one cross-repo dependency.
 
-**The structural fix that is cheaper than any cull.** Mirror the *decomposed
-parts*, not the outline: decompose once unmirrored, then negate x and reverse
-winding per part. Part count and per-part vertex counts become invariant by
-construction, defect class 2's second hole closes, and a sprite needs certifying
-**once instead of twice**. ~10 lines in `shapeHelpers.ts`. Worth doing whether or
+**The structural fix that is cheaper than any cull — ✅ SHIPPED 2026-12-06 as
+card A6 (`c883b43`).** Mirror the *decomposed parts*, not the outline: decompose
+once unmirrored, then negate x and reverse winding per part. Part count and
+per-part vertex counts are now invariant by construction, defect class 2's second
+hole is closed, and a sprite is certified **once instead of twice**. Measured
+18 → 0 and 19 → 0 across all 175 entries, area preserved, unmirrored output
+byte-identical across 525 cells. It also unblocked SG1 upstream: with one ring to
+match, the generator's gate fix was a single y-flip instead of a reproduction of
+gist's transform pipeline. **The lesson that outlived it:** this bought
+invariance along ONE axis, and the next census found the same class of hole along
+scale — a structural fix retires a measurement's caveat, not the need to say what
+the measurement covered. Worth doing whether or
 not this entry is ever built.
 
 **Cull the colliders, not the art.** The manifest already separates them — the

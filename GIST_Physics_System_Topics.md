@@ -464,6 +464,40 @@ version reports those two numbers separately — *hazard reachable* vs *collider
 leaked* — because collapsing them would make a guard that merely survives the
 problem look like a fix that removed it.
 
+> **✅ Superseded on the numbers, 2026-12-08: the 439 is now 0.** The generator
+> removed the TRIGGER at its DB write boundary (SG2), and gist re-measured the
+> same sweep at **0 of 199,962 cells**. The guard stays as the backstop. The
+> methodological point above is unaffected and is the reason the entry is kept.
+> **Two new instances of this class landed the same day — see below.**
+
+### 2026-12-08 — two more instances, one of them the same mistake on a new axis
+
+**Instance: the cap census was scale-bound, exactly as the zero-part census was.**
+Card A6 made part counts mirror-invariant by construction, which retired the
+"measure in both orientations" clause — and the next census promptly found the
+same class of hole along **scale**. Sweeping `w` × `h` independently, **3 of 190
+sprites crossed Planck's 12-vertex cap only when instantiated off native aspect**
+(`dress_shoe` ×1.34, `cactus` ×1.41, `pumpkin` ×2.08), and **two of them read
+≤8 at native aspect**. A 4-month-old ✅ "full-manifest census 19 → 0" had reported
+the library clean on a `wooden_bucket` collider that is **byte-identical** to the
+one a later census read as 13 verts — same bytes in, opposite verdicts out
+(evidence: `Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-08).
+**The operational rule, generalized: a census must name the INSTANTIATION it
+covers — orientation AND aspect ratio — because "clean" is a measurement, never
+a property.** A structural fix retires a caveat; it does not retire the need to
+say what was covered.
+
+**Instance: coarsening an outline does not monotonically shrink its largest
+decomposed part.** The obvious lever for a per-part vertex budget is a coarser
+trace. Measured, it is not a dial: `pumpkin` 28 → 15 outline verts moved its
+native-aspect largest part the **wrong way, 9 → 11**, and `cactus` 30 → 14 moved
+its first over-8 failure **earlier** (×1.41 → ×1.23). Removing outline vertices
+also removes the places `quickDecomp` can cut, so part count collapses (8 → 4,
+6 → 4) and each surviving part absorbs more. Both re-traces still met the cap
+goal, which was the real constraint. **Joins the shipped non-monotonic knobs**
+(`precomputeTimestepHz`, `solverIterations` — Performance & tuning): the test for
+this class is not "did it improve?" but "is it monotonic at all?".
+
 Three things this sharpens:
 
 - **An aspect-derived second dimension is still ONE dimension.** A sweep is only

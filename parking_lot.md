@@ -1241,6 +1241,33 @@ investigation. Run each scenario in its own process.
 
 ## `decomposePolygonShape` can return ZERO parts, and nothing guards it — a body with no collider (2026-12-06)
 
+> ## ✅ RESOLVED BOTH ENDS — 2026-12-08. Eligible to leave the holding pen.
+>
+> - **Guard shipped** 2026-12-06, card A8 (`c883b43`): an empty decomposition now
+>   falls back to the outline's convex hull and reports on the diagnostics bus.
+> - **Trigger removed** 2026-12-08: the generator drops exactly-collinear vertices
+>   at its DB write boundary (SG2), so the defect cannot be re-minted by any flow,
+>   including LLM output — which is where all ten offenders came from.
+>   Bill ratified **exact-zero** removal (not a minimum-cross-product rule): the
+>   library's smallest non-zero cross product is 0.0166, so any threshold above
+>   that deletes real geometry, and exact-zero removal is provably lossless.
+> - **Re-measured from gist:** the `--sweep` hazard went **439 → 0** cells (of
+>   199,962). The guard **stays** as the backstop for anything that still lands on
+>   ±ε after gist's scaling.
+>
+> Closure record: `Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-08;
+> cross-repo detail: `SVG_Generator_Open_Items.md` and
+> `../physics_sim_icon_dev/SG_Response_for_GIST.md`.
+>
+> **Lifecycle note (deliberate, not an oversight):** per the parking lot's own
+> rule this entry has a refactor home and should now be MOVED there and deleted
+> here. It is left in place pending Bill's call, because the root-cause detail
+> below (the ±ε cross-product mechanism, the per-engine symptoms, the
+> scale-dependence) is richer than the closure summary in the refactor note, and
+> moving it means transplanting that evidence rather than dropping it. **Do not
+> simply delete it** — the mechanism is the reusable part.
+
+
 **Symptom.** `box` and `spike_prime_car` render their sprite normally, show
 **"0 parts"** in the `?colliders=1` overlay, and then misbehave per engine: on
 Planck the body free-falls through the floor (y = −74.64 m by t = 4 s), on Rapier

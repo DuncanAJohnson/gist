@@ -1810,3 +1810,120 @@ One question from the entry above is still unanswered and still worth answering:
 whether `wooden_bucket` was **added** after the 2026-08-07 census or
 **re-authored** since. The answer decides whether the approved-only export ever
 closed this hole or merely narrowed it (SG6).
+
+### 🟢 2026-12-08 — both holes CLOSED, the open question ANSWERED, and a THIRD hole found in the same place
+
+The library was replaced wholesale with the generator's `..._colinear_fix`
+export (gist commit `3e367c3`; the generator's side is
+`../physics_sim_icon_dev/SG_Response_for_GIST.md`, its Task 17). Measured from
+gist with its own instrument, `scripts/facing/mirror_stability.ts`:
+
+| | before (246 entries) | now (263) |
+|---|---|---|
+| over Planck's 12-vertex cap | 1 (`wooden_bucket` 13/13) | **0** |
+| zero-part hazard, `--sweep` | **439** cells | **0** of 199,962 |
+| mirror part / largest / area / CW deltas | 0 | **0** |
+
+**Hole 1 (`wooden_bucket`) is CLOSED.** Bill re-traced it by hand — *"I
+intentionally deleted a bunch of vertices to make the collider simpler"* —
+28 → 9 outline verts, 10 parts (max 13) → 2 parts (max 8), area +2.4%. It is in
+no sim and no benchmark, so nothing recorded shifts, and the original outline is
+NOT to be restored from `svg_versions`.
+
+**Hole 2 stays closed** (A6, `c883b43`), and SG1 landed upstream so the two
+repos now decompose the **same ring** — 28 disagreements → 0. SG5's
+both-orientations clause has been **deleted** from
+`SVG_Generator_Open_Items.md`, as A6 always said it should be.
+
+#### The open question above is ANSWERED — and it is neither option
+
+*"Whether `wooden_bucket` was **added** after the 2026-08-07 census or
+**re-authored** since."* **Neither. It was re-authored BEFORE that census, and
+the census missed it.** From the manifest's own git history:
+
+- Present since at least 2026-04-15 at **8** outline verts.
+- Re-authored to **28** verts in the **2026-07-16** export (`3841da5`) — three
+  weeks *before* the 19 → 0 census.
+- Its collider is **byte-identical** between the manifest in tree during the
+  2026-08-07 census (`0eeddb8`) and the one the 2026-12-06 census measured
+  (`7a0dfcf`) — same `physical_properties.collider`, same `view_box`, both
+  `version 6`, both `exported_at 2026-08-07T19:52:33.649Z`.
+
+**Same bytes in, opposite verdicts out.** So the 🟢 2026-08-07 "full-manifest
+census 19 → 0" entry above is **not wrong about the 19 it fixed, but it was not
+the clean sweep it reads as** — it reported zero over-cap while a 13-vertex part
+sat in the library, and that claim stood for four months. **This answers SG6 in
+the direction the gate's defenders would not want:** the approved-only export
+never closed this hole, and the downstream census that appeared to verify it was
+itself bound to one instantiation. Nothing was lying; the measurement was
+narrower than the claim built on it.
+
+#### 🔴 THIRD hole, new and open: the census is not SCALE-invariant
+
+A6 bought **orientation**-invariance. It bought nothing about **scale**, and
+nobody had looked. Sweeping `w` and `h` **independently** (0.5–6 m, step 0.25,
+both orientations) through the shipped `scaleManifestColliderToShape` over the
+pre-swap library, **3 of 190 entries crossed the 12-vertex cap**:
+
+```
+dress_shoe   max 13, 592 cells   first fails at aspect distortion x1.34
+cactus       max 13, 374 cells   first fails at x1.41
+pumpkin      max 13, 262 cells   first fails at x2.08
+```
+
+**Two of the three read ≤8 at native aspect.** So "the library is clean" was
+still a claim about **one instantiation** — it used to be one orientation, now it
+was one aspect ratio. Same trap, new axis, and this note has now been wrong in
+this exact shape three times.
+
+**It is live, not theoretical.** gist instantiates sprites off native aspect
+routinely: 11 of 15 polygon-collider instantiations in hand-authored fixtures,
+up to ×1.17 — and LLM-generated sims cannot aim at native aspect at all, because
+the objects stage tells the model to *"keep the svg's natural aspect ratio"*
+while `manifest_names_block()` sends names only, never `view_box`. ×1.34 is
+within reach of ordinary authoring.
+
+**Resolved for today:** Bill re-traced `cactus` and `pumpkin` and deleted
+`dress_shoe`. The live library now measures clean the strong way — largest
+decomposed part **anywhere** across 199,962 independent `w` × `h` cells is
+**12**, with **0** entries over the cap. That property had never been verified
+before.
+
+#### ⚠️ Finding worth more than the fix: outline coarseness is the WRONG LEVER
+
+The two re-traces hit the cap goal but **missed the ≤8 headroom target**, and two
+readings got *worse*:
+
+| | outline | native aspect | worst anywhere | over 12 | over 8 |
+|---|---|---|---|---|---|
+| `pumpkin` | 28 → **15** | 8p/max 9 → 4p/max **11** | 13 → **11** | 262 → **0** | 918 → 840 |
+| `cactus` | 30 → **14** | 6p/max 8 → 4p/max **6** | 13 → **10** | 374 → **0** | 374 → **438** |
+
+`pumpkin`'s native-aspect largest part went **9 → 11**; `cactus`'s first over-8
+failure moved **earlier** (×1.41 → ×1.23). **Mechanism:** coarsening an outline
+removes the places `quickDecomp` can cut, so part count collapses (8 → 4, 6 → 4)
+and each surviving part absorbs more vertices. Against a *max-verts-per-part*
+metric a coarser trace is **not monotonically better**, and here was measurably
+worse. This is the same family as the resting-contact substep knobs: a
+non-monotonic knob is not a quality dial.
+
+Consequences, recorded rather than actioned:
+
+1. **11 and 10 are accepted.** The cap was the real constraint; ≤8 was margin.
+   Re-tracing further would coarsen Bill's art for a metric that just moved the
+   wrong way.
+2. **≤8 at authoring time is a HEURISTIC and cannot be made a guarantee there** —
+   the generator cannot know a sim's authored `w`/`h`, so no authoring-time
+   budget survives an arbitrary non-similarity scale.
+3. **A real per-part guarantee could only live in gist**, splitting over-budget
+   parts *after* scaling inside `decomposePolygonShape` — lossless, where
+   re-tracing is not. **Not proposed as work**; recorded because it is the only
+   place it could go, and because it would end the re-tracing treadmill.
+4. **Card A10 (a build-time census) must sweep `w` × `h` independently**, not at
+   native aspect. Native-aspect-only is exactly how all three of these hid.
+
+**Status of this track's over-cap concern: 🟢 clean as measured 2026-12-08, and
+"clean" is now explicitly a DATED MEASUREMENT naming its aspect ratio — never a
+property.** Cross-repo items and the SG5 decision (≤8 as a ratchet for new work
+only; the library-wide sweep declined at 121 of 190 re-traces against an exposure
+of three): `SVG_Generator_Open_Items.md`.

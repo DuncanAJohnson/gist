@@ -473,10 +473,18 @@ agree exactly.
 2. **The guard did not remove the hazard; it made it survivable.** Those are
    counted separately on purpose. The trigger still wants removing at the
    generator (SG2) — 439 reachable cells is not "fixed".
+   > **✅ CLOSED 2026-12-08.** The generator removed the trigger at its DB write
+   > boundary; gist re-measured the sweep at **0 of 199,962 cells**. The guard
+   > stays as the backstop.
 3. **`wooden_bucket` now reads `13/13` where it used to read `13/10`, and that is
    the fix working.** The mirror used to *accidentally* hide the only over-cap
    collider in the library; with one canonical decomposition nobody can conclude
    "it's fine when it faces left." It still needs SG1 plus a re-authored outline.
+   > **✅ BOTH DONE 2026-12-08.** SG1 landed upstream (one y-flip, now that A6
+   > gave gist a single ring) and Bill re-traced the outline by hand to 2 parts /
+   > max 8. The library's over-cap count is **0**. Full record:
+   > `Notes_on_Concave_Colliders_Refactor.md` → Findings 2026-12-08;
+   > cross-repo close-out: `SVG_Generator_Open_Items.md`.
 
 **Deliberately NOT touched:** `corners.reverse()` on the off-center `box` branch
 (drive-1 finding 1 / D7). It stays in "Decisions deferred" — it does not go
