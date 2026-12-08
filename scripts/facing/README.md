@@ -69,11 +69,85 @@ dumping per-part vertex lists, and diffing:
   drive-2 finding 6 and naming the same specimens (`open_umbrella`, `arrow`,
   `runner`, `fire_truck`, `helicopter`, `ambulance`, `wooden_bucket`).
 
-## Still missing — card A11
+## `verify.ts` — the seam track (47 checks)
 
-`verify.ts` (47 seam assertions) and `regress.ts` (18 local sims) still live
-out-of-repo at
-`~/.claude/projects/-Users-williamchurch-...-gist/memory/facing-harnesses/`
-with hardcoded macOS paths. A11 decided they move here with relative imports so
-the VM agent — which has no repo — can run the seam track and cross-check the
-browser track. Not done yet.
+```bash
+npx tsx scripts/facing/verify.ts        # 47 passed, 0 failed
+```
+
+Headings, the full inference ladder, collider isometry, and the ramp pair.
+**Numbers are written RE-DERIVABLE**: every expectation states the geometry it
+comes from, so the harness can be rebuilt from the file alone.
+
+**The load-bearing pair, and the bug signature.** A 30° `highSide: "left"` ramp
+seeds its resting rider with `{magnitude: 0, angle: -30}` — cos > 0, so it faces
+**right**. `highSide: "right"` seeds `{magnitude: 0, angle: -150}`, down AND
+left, **not** +150 — cos < 0, so it faces **left**. A `velocity.x`
+implementation reads **0 for both**, so *"both trucks face right"* is the bug
+signature. That one assertion (`THE PAIR DISAGREES`) is the test that matters;
+the other 46 are scaffolding around it.
+
+This is the track the browser cannot replace: it settles **properties at the
+seam**, where the browser measures **pictures**. F34 is the standing example — a
+browser reads `flipX: e.mirrored === true` and so cannot distinguish `undefined`
+from `false`, while `verify.ts` asserts `typeof === 'boolean'` directly.
+
+## `regress.ts` — which shipped sims change appearance
+
+```bash
+npx tsx scripts/facing/regress.ts       # 18 sims; 3 mirrored, 15 byte-identical
+```
+
+Expands every `src/simulations/*.json` and reports which objects come out
+mirrored. Current: `facingRamps` (both trucks, by design), `rampEnergy`
+(`cannonball`), `twoBoxes` (`box`). The other 15 render byte-identical, which is
+the regression claim worth re-checking after any change to the facing ladder or
+the expansion seam.
+
+## `validate.ts` — the one that should have run FIRST
+
+```bash
+npx tsx scripts/facing/validate.ts      # Zod-parse every src/simulations/*.json
+```
+
+**Nothing in the frontend parses at runtime (invariant #1)**, so a fixture
+authored to a shape the schema does not have fails only when some component
+reaches into it. `facingRamps.json` shipped with `outputs` as a FLAT array of
+value configs (the real shape is a GROUP: `{title?, values[]}`), plus a
+`precision` field that does not exist and `name` where the required field is
+`title`. It rendered, then crashed in `OutputGroup` on `values.map` and again in
+`JsonSimulation:1229` on `group.values.forEach`.
+
+**Run this on any new fixture before driving it.** It is the `local-sim-workflow`
+memory's "AUTHOR TO THE CONTRACT" rule made executable, and it is not
+facing-specific — it is a fixture linter for the whole `src/simulations/` tree.
+
+Known failures, pre-existing and left alone (all four run fine, *because*
+nothing parses — which is the point): `appliedForce1D` + `appliedForce2D` lack a
+top-level `description`; `rampEnergy` + `rampSlide` omit `objects.1.y` on a
+`seatOn` rider.
+
+## `chirality.py` — how much of the library is handed
+
+```bash
+python3 -I scripts/facing/chirality.py
+```
+
+The measurement behind *"29% of the library is clearly-to-strongly chiral"*: it
+reflects each polygon collider about its viewBox centerline and estimates IoU on
+a 56×56 grid. Bands on the 2026-12-05 manifest (246 entries — 29 circle / 42
+rect / 175 polygon, no nulls): IoU ≥ 0.97 → 54, 0.90–0.97 → 49, 0.75–0.90 → 46,
+< 0.75 → 26. Low IoU means mirroring genuinely changes the physics, which is
+what makes the collider half of the facing feature necessary rather than
+cosmetic.
+
+## Conventions these follow
+
+- **Relative imports into `../../src/`** — they measure the shipped code, never
+  a copy of its logic.
+- **Paths resolved from the file, not the cwd** (`import.meta.url` /
+  `__file__`), so every one runs from anywhere. The pre-move versions had
+  absolute `/Users/williamchurch/...` paths baked in and ran only on one
+  machine, which is exactly why they could not be used by the VM agent.
+- **No test runner.** GIST has no test suite; these are instruments, and their
+  output is meant to be read.

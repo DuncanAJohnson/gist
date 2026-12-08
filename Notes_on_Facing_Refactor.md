@@ -102,11 +102,26 @@ We copied the discipline, not the mechanism.
 ## Test matrix — F1–F39 (**RATIFIED** 2026-12-06, Bill — card A9; append-only)
 
 Drafted 2026-12-06. **Coverage marks are measured, not assumed**: ✅ = asserted
-by `verify.ts` (47 checks, preserved at
-`~/.claude/projects/-Users-...-gist/memory/facing-harnesses/`, re-run clean
-2026-12-06); ⬜ = not covered; ⚠️ = covered-but-wrong, see the findings.
+by `verify.ts` (47 checks, re-run clean 2026-12-07); ⬜ = not covered; ⚠️ =
+covered-but-wrong, see the findings.
 
-Run `npx tsx <harness-dir>/verify.ts` from the repo root. The drive fixture is
+**The harnesses live IN THE REPO as of 2026-12-07 (card A11): `scripts/facing/`.**
+They were out-of-repo in the agent memory dir until then, with absolute
+`/Users/williamchurch/...` imports that ran on exactly one machine — which is
+why the 2026-12-06 drive had no seam track and re-derived every property row
+through the browser. All five now use relative imports and resolve their paths
+from the file rather than the cwd, so they run from anywhere, including a fresh
+clone on the VM:
+
+```bash
+npx tsx scripts/facing/verify.ts     # 47 seam checks — the property track
+npx tsx scripts/facing/regress.ts    # which shipped sims change appearance
+npx tsx scripts/facing/validate.ts   # Zod-parse every fixture (run FIRST on a new one)
+npx tsx scripts/facing/mirror_stability.ts   # collider-mirror + empty-decomp census
+python3 -I scripts/facing/chirality.py       # how much of the library is handed
+```
+
+See `scripts/facing/README.md`. The drive fixture is
 `/simulation/facing-ramps`, authored so each rung is readable off the picture.
 
 ### 1. What determines the facing — the ladder
@@ -472,9 +487,13 @@ with this commit would blur a future drive regression.
 
 1. ~~**`shapeHelpers.ts`, one commit** — A6 mirror-stability + A8
    empty-decomposition guard.~~ ✅ **DONE 2026-12-06**, see above.
-2. **A11** — move the facing harnesses to `scripts/facing/` with relative imports
-   and push, on the `scripts/rapier_resting_contact/` precedent (`bf5427c`), so
-   the next drive can run the seam track and cross-check the browser track.
+2. ~~**A11** — move the facing harnesses to `scripts/facing/`.~~ ✅ **DONE
+   2026-12-07**, on the `scripts/rapier_resting_contact/` precedent (`bf5427c`).
+   All five instruments are in-repo with relative imports and cwd-independent
+   paths (verified by running each from outside the repo), so the next drive can
+   run the seam track and cross-check the browser track. `validate.ts` came
+   along and is NOT facing-specific — it is a Zod fixture linter for the whole
+   `src/simulations/` tree, and the thing to run first on any new exhibit.
 3. **The LLM audience** — the `facing` `.describe()` + `gist_instructions.py`
    clauses for D-F1 and D-F2 (the audience table above). Still the gap between
    DECIDED and LANDED.
