@@ -57,6 +57,38 @@ reads `13/13`. **That is the fix working**: the sprite was always over the cap,
 and a reader can no longer conclude "it's fine when it faces left." It needs the
 real fix — the generator's gate (SG1) plus a re-authored outline.
 
+### Current baseline — 2026-12-08, re-run on the post-swap library
+
+The table above is the **A6/A8 baseline on the old 175-entry library**; keep it,
+it is what those cards were decided against. The library was replaced wholesale
+the next day, so the numbers to compare a future run against are these — re-run
+from this repo on the shipped manifest:
+
+```
+189 polygon/convex entries (was 175), w = 2.6 m
+  part/largest/area/CW/zero-part        : 0 0 0 0 0
+  over Planck's 12-vertex cap           : 0      (was 1, wooden_bucket)
+--sweep, 0.5..6 m step 0.25, both orientations
+  cells examined                        : 199962 (was 185,150 — entry count changed)
+  quickDecomp returned EMPTY (hazard)   : 0      (was 439)
+  final shapes with NO collider         : 0
+```
+
+**`wooden_bucket` and the 439 hazard cells are both gone at the source**, not
+worked around: the generator re-traced the bucket (28 → 9 verts) and now drops
+exactly-collinear vertices at its DB write boundary (SG1/SG2, closed). A8's hull
+fallback **stays** as the backstop — the trigger was removed upstream, not made
+impossible. `pumpkin` and `cactus` were also re-traced and `dress_shoe` deleted,
+which is why the sweep is clean with `w` and `h` INDEPENDENT and not merely at
+native aspect (`SVG_Generator_Open_Items.md` → SG5).
+
+⚠️ **Expected noise, not a failure:** after the results, the run prints
+`renderableManifest: failed to load manifest [TypeError: Failed to parse URL from
+/renderables/manifest.json]`. That is `renderableManifest.ts`'s module-level
+browser `fetch` of a root-relative path, which cannot resolve under Node; the
+census reads the manifest from disk itself and is unaffected. It surfaces AFTER
+the numbers, so do not read it as the census having aborted.
+
 ## A/B against pre-fix code
 
 Both claims below were verified by `git stash push -- src/physics/shapeHelpers.ts`,

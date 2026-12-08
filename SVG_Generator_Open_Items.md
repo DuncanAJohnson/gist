@@ -1,7 +1,9 @@
 # SVG generator — open items that belong to the other repo
 
 **Open this doc when working in
-`/Users/williamchurch/Documents/CRCS/Tufts/GIST_Sim_Work/physics_sim_icon_dev`**
+`../physics_sim_icon_dev`** (a sibling of this repo; both live in
+`/Users/williamchurch/Documents/CRCS/Tufts/GIST_Sim_Work/Two_REPOS--gist_and_sim_icon_dev_generator/`
+since 2026-12-08)
 (the generator; its roadmap is `Dev_Tasks.md`, the counterpart to gist's refactor
 notes. A stale `physics_sim_icon_dev copy` also exists — ignore it.)
 
@@ -789,14 +791,16 @@ references it — no fixture, no source (the only hits are inside the
 `scripts/rapier_resting_contact/results_2026-12-05/` census *output* files, which
 are data, not references). So the deletion is safe. Two things follow:
 
-- **It is still live in gist today.** `public/renderables/manifest.json` still
-  carries `dress_shoe` at version 3, and its 592 over-cap cells are still there
-  until the next export. **The hazard closes on the next export, not on the DB
-  delete.**
-- **The next export will orphan `dress_shoe.svg`**, which is still on disk. That
-  breaks the 1:1 (264/264) property the 2026-12-08 swap established, and SG7's
-  standing check is a file-vs-manifest diff — so **delete the SVG in the same step
-  as the next export**, or the orphan class the swap retired comes straight back.
+- ✅ **CLOSED on gist's side the same day, by hand rather than by export.** Both
+  loose ends below were live when this section was written and are now done:
+  `dress_shoe` is gone from `public/renderables/manifest.json` AND its
+  `dress_shoe.svg` is deleted from disk, in the swap commit `3e367c3`. So the 592
+  over-cap cells are gone, and the 1:1 property holds at **263 manifest entries /
+  263 SVGs**, not 264/264 — that is the number to cite for the shipped library.
+  Recorded because the reasoning stands for next time: **a generator DB delete
+  does not close a gist-side hazard**, and an export that drops an entry orphans
+  its SVG unless the file is deleted in the same step. SG7's standing check is a
+  file-vs-manifest diff; run it after any export.
 - Minor, for whoever next reads the resting-contact baselines: that census covered
   the whole library, so its denominator changes once `dress_shoe` leaves. Not a
   regression — just don't read it as one.
