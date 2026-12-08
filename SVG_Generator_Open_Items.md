@@ -35,6 +35,30 @@ does today, and how to tell when it is done.
 > ONE ring, and most of this doc collapses to "match it", which is a far easier
 > thing to ask of the other repo than "reproduce our transform pipeline."
 >
+> ## 📬 OPEN HANDOFF — generator-side work exists and has NOT been reported back
+>
+> **As of 2026-12-07, Bill had a Claude session in the generator repo work on
+> SG1 and SG2.** That work is ready to report back and was deliberately deferred
+> to a later session. **Nothing in gist has heard its result yet**, so until then:
+>
+> - **Do not assume SG1 or SG2 is done**, and do not re-derive their fixes from
+>   scratch — ask for the report first.
+> - **Do not assume they are undone either.** The generator may already flip the
+>   ring (SG1) and filter collinear vertices (SG2), in which case gist's side of
+>   both is a re-measurement, not a fix.
+> - **The measurement that settles it, now cheap and in-repo:**
+>   `npx tsx scripts/facing/mirror_stability.ts`. If SG2 landed, the hazard count
+>   in `--sweep` drops from 439 cells toward 0 and `box`/`spike_prime_car` stop
+>   needing the hull fallback. If SG1 landed, the generator's `planckReadiness`
+>   verdict should match gist's canonical (unmirrored) numbers for all 175
+>   entries — `wooden_bucket` is the specimen to check first, since the repos
+>   disagreed on exactly it.
+> - **One thing changed on gist's side in the meantime that affects both:** card
+>   A6 landed (`c883b43`), so **gist now has exactly ONE ring**. SG1 was
+>   explicitly sequenced behind this, and its fix therefore collapses to "match
+>   the unmirrored ring" rather than "reproduce our transform pipeline." If the
+>   generator work predates that commit, re-read SG1's caveat before accepting it.
+>
 > **Status of the cards that point here:** A2 → SG3 (approved, hard override),
 > A4 → SG2 + SG4 + SG5 (three rules accepted, two held), A5 (SG2 and SG3 do NOT
 > wait on the certified-tier track), A7 → SG1 (fix the gate, not the sprite),

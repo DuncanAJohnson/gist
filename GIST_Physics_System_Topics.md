@@ -448,6 +448,37 @@ certifying at one size would have passed every sprite that later failed.
 or layer *under active study* was blamed first, and was innocent. Check the
 neighbouring configuration before accusing the component in front of you.
 
+**The rule was then broken by the instrument built to enforce it (2026-12-07) —
+which is the most useful thing in this entry.** The census written to verify the
+A6/A8 fix (`scripts/facing/mirror_stability.ts`) swept **width only** and derived
+each sprite's height from its aspect ratio. It reported **zero** zero-part
+cells — a clean pass, published nowhere, believed for about five minutes. The
+documented `box` failure sits at the fixture's **rounded** height `2.364`, not the
+exact aspect height `2.3636`; those two cells are neighbours and they disagree.
+The harness had sampled a 113-cell line through a 2-D hazard and called it a
+property.
+
+Re-run with `w` and `h` varied **independently**: the hazard is present in **439
+of 185,150 cells (0.237%)**, and the guard catches all of them. The honest
+version reports those two numbers separately — *hazard reachable* vs *collider
+leaked* — because collapsing them would make a guard that merely survives the
+problem look like a fix that removed it.
+
+Three things this sharpens:
+
+- **An aspect-derived second dimension is still ONE dimension.** A sweep is only
+  a sweep over the parameters it actually varies; deriving one from another hides
+  the whole plane. Authored JSON routinely carries *rounded* values, so the
+  rounding itself is a parameter.
+- **Having written the rule down is no protection against breaking it.** The
+  entry above was authored the previous day by the same session that then shipped
+  a width-only sweep. Treat a green result from your own new instrument as the
+  least trustworthy kind, especially when it *disagrees with a number already in
+  the docs* — that disagreement is the signal, and here it was the only one.
+- **It is now cheap to check.** `npx tsx scripts/facing/mirror_stability.ts
+  --sweep` is the independent-grid version; `scripts/facing/README.md` states the
+  trap in its own section so the next author meets it before writing a census.
+
 ### 📋 Reset → Play vs. first Play
 After a Reset, does a re-Play produce identical trajectories to the first Play? If sliders re-fire (see idempotency), and all setters are idempotent, yes. If any setter has hidden state, no. Currently presumed yes; would benefit from a one-shot test.
 

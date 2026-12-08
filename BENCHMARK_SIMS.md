@@ -14,6 +14,19 @@
 
 **ID discipline.** B-IDs are append-only. Never renumber and never reword a frozen prompt — both are eval drift (Protocol #2). New IDs are added at the end of their tier, so numbering is not contiguous within a tier; that is intentional.
 
+**When a B-ID gets minted at all (Bill, 2026-12-06).** The rules above govern IDs that exist; this one governs whether one should. **A B-ID is minted when a prompt TEACHES something a classroom wants — never to give a shipped feature test coverage.**
+
+> *"The benchmark prompt needs to overlap with a good pedagogical prompt. This is the diorama rationale — what we decide is in service of the benefit of GIST to science/STEM classrooms."*
+
+Said while **deferring** a benchmark home for the sprite-facing feature (decision card A3, `Notes_on_Facing_Refactor.md` open question 3). Facing works and is driven; what it lacks is a prompt a teacher would actually want. Because B-IDs are frozen and append-only, one minted to cover a feature permanently spends a curriculum slot on a developer's concern — which inverts invariant #6 (**curriculum LEADS capability**, not the reverse).
+
+Two consequences worth stating, since both came up in practice:
+
+1. **"Deferred until a pedagogical prompt exists" is a complete answer**, not a gap in coverage. Do not offer a B-ID as the tidy close-out for a feature that lacks one.
+2. **A fixture is not a benchmark, and keeping the fixture is the right call.** They do different jobs: with `?nosave=1` a local fixture is the fastest way to vary one field in place, while a benchmark is a frozen prompt scored across time. `facingRamps.json`'s own description says to delete it once facing has a B-ID — **that instruction is overridden**; the fixture stays either way.
+
+The test to apply to any proposed B-ID: **would a teacher want this prompt for its physics?** If it is only interesting because it exercises our code, it is a fixture.
+
 **What "pedagogical core" means (and doesn't).** We are not cloning UI. Each benchmark names the 2–4 things a learner must be able to *do and see* for the sim to teach its concept (vary these parameters, observe this graph/vector/bar chart, hit this prediction beat). Matching that is a pass. Polish, skins, and game wrappers are out of scope.
 
 **Scoring rubric (0–3 each, per benchmark):**
