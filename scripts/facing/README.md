@@ -89,6 +89,41 @@ browser `fetch` of a root-relative path, which cannot resolve under Node; the
 census reads the manifest from disk itself and is unaffected. It surfaces AFTER
 the numbers, so do not read it as the census having aborted.
 
+## `overcap_split.ts`
+
+```bash
+npx tsx scripts/facing/overcap_split.ts                  # shipped manifest (~1 min)
+npx tsx scripts/facing/overcap_split.ts <manifest.json>  # any other library
+```
+
+The instrument behind `splitOverCapRing` (2026-12-08): `decomposePolygonShape`
+cuts any convex part over Planck's 12-vertex cap into under-cap convex pieces
+after scaling, so the cap holds by construction. Same independent `w` × `h`
+grid as the sweep above. It prints a hash of every shape built, the largest
+part anywhere, and whether every part is convex, CCW and tiles the outline.
+
+The shipped library has no over-cap part, so on it the script only proves
+nothing moved. To exercise the split, feed it the pre-swap library:
+
+```bash
+git show '3e367c3^:public/renderables/manifest.json' > /tmp/old.json
+npx tsx scripts/facing/overcap_split.ts /tmp/old.json
+```
+
+Baseline, 2026-12-08:
+
+| library | hash | cells over 12 | largest part |
+|---|---|---|---|
+| shipped, 189 entries, 199,962 cells | `0d81875d80b49297` (same before and after the split) | 0 | 12 |
+| pre-swap, 175 entries, 185,150 cells | `cd32f1fe84f8903e` → `1de5c4e8058c151c` | 2,178 → **0** | 13 → **12** |
+
+Non-CCW and non-convex parts: 0 in both. The pre-swap library reports 336 cells
+where part area differs from outline area; those are the hull-fallback cells
+(`box`, `spike_prime_car`), where a hull replaces the outline, and the count is
+the same before and after. **The shipped hash is the regression check**: it
+changes if any collider in the library changes at any swept size, so expect it
+to move on a library swap and not otherwise.
+
 ## A/B against pre-fix code
 
 Both claims below were verified by `git stash push -- src/physics/shapeHelpers.ts`,

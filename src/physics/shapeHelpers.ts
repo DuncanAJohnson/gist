@@ -87,6 +87,40 @@ function convexHullOf(points: Vec2[]): Vec2[] {
 }
 
 /**
+ * Split a CONVEX ring that exceeds Planck's vertex cap into convex pieces that
+ * each fit under it. Rings already at or under the cap are returned untouched
+ * (same array), so output for every collider that was already legal is
+ * byte-identical.
+ *
+ * This is the per-part GUARANTEE, and it lives here because this is the only
+ * place that sees the ring at its instantiated size: `quickDecomp` picks cuts
+ * by distance, so a sprite stretched off its native aspect can produce a
+ * 13-vertex part that no authoring-time check could predict. Rather than
+ * warn about it, cut it.
+ *
+ * The cut is a fan from vertex 0, with the fan's triangles shared evenly
+ * between the pieces (a 13-gon becomes a 7-gon and an 8-gon, not a 12-gon and
+ * a sliver). Every piece is a run of consecutive vertices of a convex ring
+ * closed by a diagonal, so it is convex, keeps the ring's winding, and the
+ * pieces tile the original exactly: the silhouette, area and mass do not change.
+ */
+function splitOverCapRing(ring: Vec2[]): Vec2[][] {
+  const cap = PLANCK_MAX_POLYGON_VERTS;
+  const n = ring.length;
+  if (n <= cap) return [ring];
+  const triangles = n - 2;
+  const pieces = Math.ceil(triangles / (cap - 2));
+  const out: Vec2[][] = [];
+  for (let k = 0; k < pieces; k++) {
+    // Piece k owns fan triangles [from, to): vertices 0, from+1 … to+1.
+    const from = Math.floor((k * triangles) / pieces);
+    const to = Math.floor(((k + 1) * triangles) / pieces);
+    out.push([ring[0], ...ring.slice(from + 1, to + 2)]);
+  }
+  return out;
+}
+
+/**
  * Decompose a (possibly concave) polygon in SI into a convex-polygon
  * ShapeDescriptor. Single convex polygons return a `polygon` shape;
  * concave inputs return a `compound` with one part per convex piece.
@@ -136,14 +170,25 @@ export function decomposePolygonShape(
         `can depend on the authored SIZE. Fix at the source by removing the ` +
         `collinear vertex from the manifest outline.`,
     );
-    return { type: 'polygon', vertices: hull };
+    // The hull of a many-vertex outline can itself exceed the cap.
+    const hullParts: ShapeDescriptor[] = splitOverCapRing(hull).map((v) => ({
+      type: 'polygon' as const,
+      vertices: v,
+    }));
+    return hullParts.length === 1
+      ? hullParts[0]
+      : { type: 'compound', parts: hullParts };
   }
 
-  const parts: ShapeDescriptor[] = convex.map((poly: [number, number][]) => ({
-    type: 'polygon' as const,
-    vertices: poly.map(([x, y]) => ({ x, y })),
-  }));
-  // Dev-build only. `(import.meta as any).env` matches the codebase idiom for
+  // Any part over Planck's cap is cut into under-cap convex pieces here, at
+  // the instantiated size, so no engine is ever handed an over-cap polygon.
+  const parts: ShapeDescriptor[] = convex
+    .map((poly: [number, number][]) => poly.map(([x, y]) => ({ x, y })))
+    .flatMap(splitOverCapRing)
+    .map((vertices: Vec2[]) => ({ type: 'polygon' as const, vertices }));
+  // Dev-build only, and since the split above it should never fire: it is now
+  // an assertion on `splitOverCapRing` rather than a report on the library.
+  // `(import.meta as any).env` matches the codebase idiom for
   // reading Vite env without wiring in vite/client types (no vite-env.d.ts).
   // Optional-chained: outside Vite (headless tsx harnesses) `env` is
   // undefined — the guard silently no-ops there instead of throwing.
