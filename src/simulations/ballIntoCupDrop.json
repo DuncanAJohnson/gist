@@ -12,10 +12,8 @@
     {
       "id": "cup",
       "x": 2.0,
-      "y": 0.34,
-      "width": 0.9,
-      "height": 0.9,
-      "svg": "cup",
+      "y": 0,
+      "container": { "innerWidth": 0.6, "wallHeight": 0.6, "mode": "grounded" },
       "mass": 2,
       "restitution": 0.1,
       "friction": 0.5,

@@ -35,29 +35,44 @@ does today, and how to tell when it is done.
 > ONE ring, and most of this doc collapses to "match it", which is a far easier
 > thing to ask of the other repo than "reproduce our transform pipeline."
 >
-> ## 📬 OPEN HANDOFF — generator-side work exists and has NOT been reported back
+> ## ✅ HANDOFF CLOSED — SG1 + SG2 reported back and CONFIRMED from gist (2026-12-08)
 >
-> **As of 2026-12-07, Bill had a Claude session in the generator repo work on
-> SG1 and SG2.** That work is ready to report back and was deliberately deferred
-> to a later session. **Nothing in gist has heard its result yet**, so until then:
+> **The report is `../physics_sim_icon_dev/SG_Response_for_GIST.md`** (generator
+> session 2026-12-07; generator-side record = `Dev_Tasks.md` Task 17). Read that
+> for SG1/SG2 rather than this doc's item text, which is now history.
 >
-> - **Do not assume SG1 or SG2 is done**, and do not re-derive their fixes from
->   scratch — ask for the report first.
-> - **Do not assume they are undone either.** The generator may already flip the
->   ring (SG1) and filter collinear vertices (SG2), in which case gist's side of
->   both is a re-measurement, not a fix.
-> - **The measurement that settles it, now cheap and in-repo:**
->   `npx tsx scripts/facing/mirror_stability.ts`. If SG2 landed, the hazard count
->   in `--sweep` drops from 439 cells toward 0 and `box`/`spike_prime_car` stop
->   needing the hull fallback. If SG1 landed, the generator's `planckReadiness`
->   verdict should match gist's canonical (unmirrored) numbers for all 175
->   entries — `wooden_bucket` is the specimen to check first, since the repos
->   disagreed on exactly it.
-> - **One thing changed on gist's side in the meantime that affects both:** card
->   A6 landed (`c883b43`), so **gist now has exactly ONE ring**. SG1 was
->   explicitly sequenced behind this, and its fix therefore collapses to "match
->   the unmirrored ring" rather than "reproduce our transform pipeline." If the
->   generator work predates that commit, re-read SG1's caveat before accepting it.
+> **Both are done on both sides, and gist has verified it with its own
+> instrument** — the step the response listed as the one thing still open:
+>
+> | gist's `scripts/facing/mirror_stability.ts` | before (246 items) | now (264 items) |
+> |---|---|---|
+> | over Planck's 12-vertex cap | 1 (`wooden_bucket` 13/13) | **0** |
+> | entries decomposing to ZERO parts | 0 | **0** |
+> | `--sweep` hazard cells | **439** of 185,150 | **0** of 201,020 |
+> | mirror part-count / largest-part / area / CW-part deltas | 0 | **0** |
+>
+> `box` now censuses `1 part [6]` and `spike_prime_car` `6 parts max 8` — neither
+> needs A8's hull fallback at any size in the grid. **The A8 guard stays**: it is
+> the backstop for anything that still lands on ±ε after scaling, and the
+> trigger was removed at the generator rather than made impossible.
+> `scripts/facing/verify.ts` is 47/47 and `validate.ts` is at its recorded
+> 4-fixture baseline, so the swap disturbed neither seam.
+>
+> **Library swap, for the record:** Bill replaced `public/renderables/` wholesale
+> on 2026-12-08 from `physics-sim-svgs-2026-12-08_colinear_fix.zip`.
+> gist now serves **264 items** (`exported_at 2026-12-08T01:32:35.046Z`,
+> `export_mode: all_approved`, `manifest_version` still 2), verified **1:1 with
+> its 264 SVGs, zero orphans either direction**, all 264 `status: approved`.
+> Entry count 246 → 264, polygon colliders 175 → 190, so **part-profile and cell
+> totals are NOT comparable across the changeover** — only the hazard and
+> over-cap counts are.
+>
+> **Two gist-side consequences the response could not see — see the new
+> § "Fallout from the 2026-12-08 swap" at the bottom of this doc:** the deleted
+> `cup` sprite does break two local fixtures (the response's name-check
+> attributed those hits to the container path; they are real `"svg": "cup"`
+> references), and gist's answer to the response's Q1 is **yes, gist distorts
+> aspect routinely**, which changes what an authoring-time gate can promise.
 >
 > **Status of the cards that point here:** A2 → SG3 (approved, hard override),
 > A4 → SG2 + SG4 + SG5 (three rules accepted, two held), A5 (SG2 and SG3 do NOT
@@ -280,17 +295,30 @@ built) requires it to be zero.
 
 ---
 
-## SG5 — the per-part vertex budget, measured in BOTH orientations
-> **✅ ACCEPTED 2026-12-06 (Bill, cards A4 + B3): ≤8 vertices per part**, with
-> headroom under Planck's 12 for mirror and scale jitter. Two rules travel with
-> it, and both come from B3 (the invariant #7 amendment — *"the library is
-> currently clean" is no longer true*):
+## SG5 — the per-part vertex budget — ✅ DECIDED 2026-12-08 as a RATCHET
+> **✅ DECIDED 2026-12-08 (Bill): ≤8 vertices per part, for NEWLY AUTHORED AND
+> RE-TRACED colliders only — not a library-wide sweep.** Bill re-traces the three
+> measured offenders by hand; everything else is left alone. See **"SG5 priced"**
+> below for the measurement this rests on, and **"The decision"** at the end of it
+> for what each repo owes.
+>
+> Accepted in principle 2026-12-06 (cards A4 + B3), **deferred 2026-12-07** so the
+> number could come from the measured distribution rather than from derived
+> headroom, and settled 2026-12-08 once SG1+SG2 landed and that distribution could
+> actually be measured. The deferral was right: the measurement changed the shape
+> of the rule from a sweep into a ratchet.
+>
+> One rule travels with it, from B3 (the invariant #7 amendment):
 > - **Measure per DECOMPOSED PART, never the raw outline.** 128 outlines exceed
 >   12 vertices with zero parts over; the outline count is not the metric.
-> - **Measure in BOTH mirror orientations** — until gist's card A6 lands, at
->   which point one orientation is provably enough and this clause can be deleted
->   rather than maintained. That is the cheapest consequence of A6 and worth
->   noting here so the budget does not outlive its reason.
+>
+> ~~**Measure in BOTH mirror orientations**~~ — **DELETED 2026-12-08, as this item
+> always said it should be.** gist's card A6 landed (`c883b43`), so part counts and
+> per-part vertex counts are mirror-invariant by construction and one orientation
+> is provably enough. The clause is gone rather than maintained. **Its replacement
+> is not symmetric, and that is the live lesson:** A6 bought orientation-invariance
+> but NOT scale-invariance, so **a census must now state the ASPECT RATIO it was
+> run at** — see "SG5 priced".
 
 Once SG1 is fixed, the cap check is measuring the right ring — but gist currently
 builds **two** rings per sprite (mirrored and not), and they decompose
@@ -344,3 +372,494 @@ was computed on the wrong ring for the whole library's history.
   is a *library* defect, not a scene defect.
 - Vocabulary drift to watch: the generator's internal type name is `convex`;
   gist's manifest_version 2 name is `polygon`. Same union member, same shape.
+
+---
+
+# Fallout from the 2026-12-08 library swap (gist side)
+
+Measured in gist on 2026-12-08, after Bill replaced `public/renderables/`
+wholesale. **SG1 and SG2 are closed** (see the ✅ block at the top). What follows
+is the residue: two things the generator's response flagged for gist to check,
+two it asked gist to answer, and one it could not see at all.
+
+## SG7 — RESOLVED 2026-12-08: `cup` is a BUILDABLE, not a renderable
+
+**The response's name-check was wrong on this one point, and it was the one it
+flagged for a second look.** `SG_Response_for_GIST.md` §0/§Q4 reports the `cup`
+grep hits as "substring noise from the `ball-into-cup` routes, the runtime
+container-synthesis path which derives its own collider." They are not. Two
+hand-authored fixtures carry a literal manifest reference:
+
+```
+src/simulations/ballIntoCupArc.json   "svg": "cup"   (also id/targetObj "cup")
+src/simulations/ballIntoCupDrop.json  "svg": "cup"
+```
+
+Neither object has a `container` field, so neither takes the synthesis path —
+they take the manifest path, and the entry is now absent.
+
+**How it degrades — silently, and in the one way that matters.** `cup` is simply
+unknown to `getManifestItem`, so `ObjectRenderer` takes its `!item` branch: a
+`console.warn` and a **plain rectangle collider**. The sprite then 404s, because
+`getRenderablePath` still resolves `/renderables/cup.svg`. So the two Phase-0
+concave regression fixtures — `ballIntoCupArc` is the "crowd-pleaser" that tips
+and tumbles — now place a **solid box** where the concave catcher should be. The
+sim loads, nothing throws, and the ball can no longer land *in* anything. **A
+fixture whose whole purpose is concavity has quietly lost its concavity**, which
+is the same class of invisible disagreement SG1 was.
+
+The scale here is the point: these are 2 of gist's 18 local fixtures, and they
+are the only two that exercise a dynamic concave compound from the manifest.
+
+**Do NOT fix this by hand-dropping `cup.svg` back into `public/renderables/`.**
+The swap's best new property is that the directory is **1:1, 264 files / 264
+entries, zero orphans** — the response rightly calls that "a cheap invariant to
+keep", and a hand-dropped file re-creates exactly the orphan class it just
+retired (a file with no entry, hence no collider and no `view_box`). It would
+also still render as a rectangle, since the collider comes from the manifest, so
+it would restore the picture and not the physics — the worst of the three
+outcomes.
+
+### ✅ Bill's resolution (2026-12-08) — and it is better than any of the three
+### options this item originally listed
+
+**"Cups are not entities from renderables but rather buildables as containers."**
+`cup` should never have been a manifest sprite in these fixtures. The `container`
+field already synthesizes exactly this — a U profile that catches and carries,
+with its sprite, concave collider, width, height and svg all derived at the
+expansion seam. So the fix is not to bring `cup` back from the generator; it is
+to author the fixtures the way the capability has worked since the Phase-1
+container factory shipped 2026-07-15. **These two fixtures are Phase-0 relics**
+(`ballIntoCupArc`'s own description still says "Phase 0 concave-collider test"),
+written before the container path existed, and they were the last two things in
+gist still reaching for a `cup` sprite.
+
+**`cup` therefore stays deleted, and the 264-item 1:1 library is unchanged.**
+
+**Three places checked, and the prompt side needed NO edit** — it already says
+this, in both of its voices:
+
+- `gist_instructions.py` already tells the model: *"an object may instead carry a
+  `container` field (open cup / box / wagon — a U or L profile that can catch and
+  carry other bodies). Its sprite, concave collider, and bounding box are
+  synthesized from the container parameters — omit width/height/svg."*
+- `ContainerConfigSchema`'s own describe already reads *"Open-container synthesis
+  parameters (cup / open box / wagon)"*, and `walls: "both"` is documented as
+  *"U profile (cup / open box)"*.
+
+So the LLM was never being told to reach for a `cup` sprite. **Only the two
+hand-authored fixtures were stale** — which is the three-places rule working as
+intended: the capability landed in schema + prompt + renderer, and the fixtures
+were simply never migrated.
+
+**SHIPPED — both fixtures re-authored to the container form**, matching the
+pattern `marbleOffTable.json` has used all along:
+
+```json
+{ "id": "cup", "x": 58, "y": 0,
+  "container": { "innerWidth": 10, "wallHeight": 8, "mode": "grounded" },
+  "mass": 1, "restitution": 0.1, "friction": 0.5, "showVectors": ["velocity"] }
+```
+
+Verified through the shipped `expandObjects` seam — the derived poses nearly
+reproduce the authored originals, so neither demo's behaviour should shift:
+
+| fixture | authored before | derived now |
+|---|---|---|
+| `ballIntoCupArc` | 14 × 11 at y 4.5 | **12.4 × 9.2 at y 4.6** |
+| `ballIntoCupDrop` | 0.9 × 0.9 at y 0.34 | **0.744 × 0.672 at y 0.336** |
+
+`validate.ts` parses both, all 18 fixtures now resolve every `svg` name against
+the manifest, and `mode: "grounded"` additionally FIXED a latent authoring bug
+the old form carried: `ballIntoCupArc`'s cup was authored `y: 4.5` with
+`height: 11`, so its center put its floor **1 m below the ground plane** —
+invariant #1's y-is-the-CENTER trap, sitting in a shipped fixture. Seating now
+derives it.
+
+**Standing lesson, and the reason this item is kept rather than deleted:** the
+breakage was real, but the *right* fix was not "restore the deleted asset" — it
+was to notice the fixtures were two releases behind the capability. A missing
+asset is worth asking whether the asset should exist at all.
+
+**Deleted alongside it, confirmed unreferenced anywhere in gist** (checked by
+quoted-name grep across `src/`, `modal_functions/`, `scripts/`, and the input
+docs, then by resolving every `svg` field in all 18 local sims against the new
+manifest): `barrel`, `autumn_leaf`, `striped_ball`, and the eight `*_cat`
+variants. The response's reading of those is correct — `barrel`'s hits were
+`barrelwithhoops`. **All twelve, `cup` included, are still recoverable from
+`public/renderables_pre_facing_work/`**, Bill's pre-swap copy of the directory.
+
+> **Standing check, now cheap and worth keeping:** resolve every `svg` field in
+> `src/simulations/*.json` against the manifest after any library swap. Nothing
+> in gist does this today — `validate.ts` Zod-parses the fixtures but the schema
+> knows nothing about the manifest, so a sprite name that no longer exists parses
+> green. That is the gap this item fell through.
+
+## Answer to the response's Q1 — **yes, gist distorts aspect, routinely**
+
+This is the question the response calls "the one that changes the contract", and
+it asks whether gist's independent `w`/`h` sweep reflects real usage or is only a
+stress grid. **It reflects real usage.** Measured over every sprite
+instantiation in gist's own hand-authored fixtures:
+
+| | aspect-preserving (≤1%) | distorted |
+|---|---|---|
+| all 33 sprite instantiations | 16 | **17** |
+| the 15 on a **polygon** collider | 4 | **11** |
+
+Worst offenders are ordinary, not pathological: `dynamics_cart` ×1.167 in
+`aristotleBenches`, `truck` ×1.153 in `facingRamps`, `box` ×1.10–1.14 in
+`twoBoxes` / `offCanvasDemo`. These are Bill's deliberate fixtures, not grid
+cells.
+
+**And in LLM-generated sims — the real population — it is worse, structurally.**
+The objects stage instructs the model to "keep the svg's natural aspect ratio"
+(`modal_functions/sim_pipeline/objects_fill.py:57`), but the manifest block the
+model receives is **names and display names only** — `manifest_names_block()` in
+`sim_pipeline/_context.py` deliberately omits vertices, colliders *and*
+`view_box` to keep tokens low. **The model is told to preserve a ratio it is
+never shown.** So generated `width`/`height` cannot systematically respect native
+aspect, and most production instantiations are mildly distorted by construction.
+
+**Two consequences, both for Bill rather than the generator:**
+
+- **The generator's gate is exact for almost nothing in production**, through no
+  fault of its own — §1 of the response is right that no authoring-time
+  transform can predict a non-similarity scale. So **the vertex budget has to be
+  a contract with headroom, not a measurement**. That is a materially better
+  argument for **SG5 (≤8 per part)** than the mirror argument A6 retired, and it
+  is the reasoning Bill deferred SG5 waiting for. **SG5 was re-opened and DECIDED
+  on this basis 2026-12-08** — as a ratchet (≤8 for new work, hand re-trace the
+  three measured offenders), not a library-wide sweep.
+- **Separately, gist owes the prompt a decision.** Bill's instruction was *"drop
+  `view_box` from instruction if it has no benefit"*, with the reasoning *"if we
+  already seat on the sprite's bounding box then we don't need `view_box`."*
+  **⚠️ Two different things are being collapsed here, and the distinction is
+  load-bearing — see the box below.** The seating half is right; `view_box` itself
+  is NOT droppable. What is droppable is *sending the aspect instruction to the
+  LLM*, and the SG5 measurement above has since shown that instruction has a
+  **physics** benefit, not just a cosmetic one. Recommended: **reword rather than
+  drop** (below). Still Bill's call, and still not a prompt edit to make on a
+  singleton.
+
+> ### ⚠️ `view_box` is NOT droppable — it has two unrelated jobs
+>
+> **Job 1 — seating: `view_box` is not involved.** Bill is correct that seating
+> uses the object's authored bounding box (`width`/`height`), per invariant #1.
+> Nothing in `seatOn` reads `view_box`.
+>
+> **Job 2 — collider mapping: `view_box` is REQUIRED, and this is invariant #8.**
+> Manifest colliders are authored in each SVG's **true, often non-square**
+> viewBox coordinates, and `scaleManifestColliderToShape(collider, w, h,
+> vb.width, vb.height, name, mirrored)` maps them **per-axis**.
+> `ObjectRenderer.tsx` passes `item.viewBox?.width/height` for exactly this
+> reason, and its own comment says why: *"Map using the sprite's true authoring
+> viewBox so non-square (rescaled) sprites don't sink."* **Absent, the mapper
+> defaults to 64 × 64** — so every non-square sprite would get a collider
+> stretched against its art. This is not hypothetical: `wooden_bucket`'s
+> `view_box` is `[0, 0, 49.95, 64]`, and 2026-07-16's Option-B bake exists
+> precisely so gist reads `view_box` **per entry** instead of re-fetching each
+> SVG. Removing it from the manifest would silently mis-map colliders library-wide
+> and undo that bake.
+>
+> **So: drop or reword the PROMPT INSTRUCTION if it earns nothing. Keep
+> `view_box` in the manifest and in the mapper.** The two were never the same
+> decision.
+
+**Recommendation on the instruction itself — reword, don't delete.** The current
+text ("keep the svg's natural aspect ratio") is unsatisfiable *as precision*,
+because the model is never shown the ratio. But it is not worthless: the model
+has world knowledge, and it is what currently keeps a truck from being authored
+square. Deleting it outright would let proportions drift to arbitrary — and SG5
+above shows aspect distortion can push a collider **over the Planck cap**, so
+drifting proportions is now a correctness risk and not only an ugly picture.
+
+Three options, cheapest first:
+
+1. **Reword to what the model can actually do** — e.g. *"give each object
+   plausible real-world proportions; do not stretch a sprite to fill a space."*
+   Keeps the benefit, removes the false precision, costs no tokens.
+2. **Make it satisfiable** — add one ratio per entry to `manifest_names_block()`
+   (`- truck — Truck (w:h 1.8)`). ~264 short tokens against a manifest block that
+   is only ~4% of the prompt budget, and the only option that lets the model
+   *actually* hit native aspect.
+3. **Delete it outright.** Cheapest, and the one Bill's instruction literally asks
+   for.
+
+### ⭐ FINAL RECOMMENDATION — option 1, reword; do NOT surface `view_box` to the LLM
+
+**The SG5 decision is what settles this, and it settles it against option 2.**
+The instruction was carrying two different burdens:
+
+- a **correctness** burden (distortion can push a part over Planck's cap), and
+- a **plausibility** burden (don't author a square truck).
+
+**SG5 + A10 take the correctness burden off the prompt entirely**, and put it
+where it belongs — a build-time gate that sweeps `w` × `h` and fails on any cell
+over 12. That is a guarantee; a prompt instruction is at best a tendency.
+**Never ask the prompt to enforce what a gate can enforce**, especially when the
+model cannot even see the number it is being asked to respect.
+
+What remains is the plausibility burden, and the model handles that from world
+knowledge alone — it knows a truck is wider than it is tall. So reword to the
+achievable claim and spend nothing. **Option 2 is declined on cost-for-benefit,
+not on principle:** per-entry ratios would be real information, but their only
+unique benefit was exactness, and exactness is now A10's job. Revisit option 2
+only if generated sims turn out to look *badly* proportioned in practice — which
+is measurable from the sim corpus and has never been measured.
+
+**Option 3 is declined** because it drops the plausibility benefit for no saving
+over option 1 — both cost zero tokens, and one of them still shapes the output.
+
+**Scope when actioned:** two places plus a regeneration, because schema-describe
+and prompt are ONE audience under the five-audience model:
+`modal_functions/sim_pipeline/objects_fill.py:57`, `ObjectConfig.height`'s
+describe in `src/schemas/simulation.ts`, then `npm run generate:schema`.
+**Held, not landed** — it is a prompt edit, and prompt edits do not get made on
+the strength of a singleton.
+
+**Note the second home:** the same unsatisfiable instruction also lives in the
+schema, at `ObjectConfig.height`'s describe — *"pick to match the SVG's natural
+aspect ratio given `width`."* Schema-describe and prompt are ONE audience under
+the five-audience model, so whichever option wins must change **both**, plus a
+`npm run generate:schema`.
+
+## SG5 priced — measured 2026-12-08, and ≤8 is NOT what the evidence buys
+
+Bill's read is *"we are all arguing yes we need the ≤8 to give us headroom,
+right?"* **The headroom half is right and now has real evidence behind it. The
+≤8 half is not what the measurement supports** — it is a 64%-of-the-library
+re-trace bought to fix an exposure of three sprites.
+
+Measured through the SHIPPED `scaleManifestColliderToShape` over all 190 polygon
+entries (largest decomposed part, at native aspect, w = 2.6 m):
+
+| largest part | entries |  | cap | entries over it |
+|---|---|---|---|---|
+| 4–8 verts | 69 | | **> 8** | **121 of 190 (63.7%)** |
+| 9–10 verts | 38 | | > 10 | 83 of 190 (43.7%) |
+| **11–12 verts** | **83** | | > 12 | **0** |
+
+**The distribution is gate-shaped, and that is the real finding.** Nothing
+exceeds 12 and 83 of 190 sit at exactly 11–12 — the library has been coarsened
+until it *just* passed a 12-vertex gate, so **it currently has almost no headroom
+by construction.** That is a structural argument for a lower target, independent
+of any single sprite.
+
+**But the measured exposure is three sprites.** Sweeping `w` and `h`
+independently (0.5–6 m, step 0.25, both orientations, 201,020 cells) — the
+documented lesson about never deriving the second dimension from aspect:
+
+```
+largest part seen anywhere                      : 13
+entries exceeding the 12 cap in >= 1 cell       : 3 of 190
+   dress_shoe   max 13, 592 cells   first fails at aspect distortion x1.34
+   cactus       max 13, 374 cells   first fails at x1.41
+   pumpkin      max 13, 262 cells   first fails at x2.08
+```
+
+**This is a NEW hazard class, and it is the scale twin of the mirror bug A6
+fixed.** A6 made the census orientation-invariant; **it is still not
+SCALE-invariant.** `dress_shoe` and `cactus` measure comfortably under 8 at
+native aspect and cross the Planck cap only when stretched — so "the library is
+clean" is clean *at one aspect ratio*, exactly as it used to be clean *in one
+orientation*. And x1.34 is **not a stress-grid artifact**: real fixtures already
+reach x1.17, and LLM-authored sims cannot aim at native aspect at all (see Q1).
+Three sprites would silently get a Planck-truncated collider — invariant #7's
+named hazard, no thrown error.
+
+**Recommended, as a ratchet rather than a sweep:**
+
+1. **Re-trace the three** that actually cross. Cheap, targeted, removes today's
+   entire measured exposure.
+2. **Adopt ≤8 as the target for newly authored and re-traced colliders only.**
+   Free — it costs nothing today, and it stops the gate-shaped pile at 11–12
+   from growing. This is the headroom Bill is after, bought forward instead of
+   retroactively.
+3. **Make it enforced, not spot-checked:** gist's card **A10** build-time census
+   should sweep `w` × `h` independently and fail on a part over 12 in ANY cell,
+   not just at native aspect. Without that, a clean census is a dated claim about
+   one instantiation — which is how all three of these hid.
+4. **Do NOT mass re-trace the 121** unless a fourth sprite crosses from the
+   11–12 pile. The art is Bill's, re-tracing coarsens silhouettes, and 118 of the
+   121 are not implicated by any measurement.
+
+### ✅ The decision (Bill, 2026-12-08)
+
+**"I'll manually retrace the 3 and we'll adopt ≤8 for newly authored."** The
+ratchet, not the sweep. The library-wide option is declined — for the record its
+honest cost was **121 re-traces (64%)** for ≤8, or **83 (44%)** for ≤10, against
+margin that has not been observed to matter outside those three.
+
+**What the GENERATOR owes** (this doc's purpose — carry this over):
+
+1. **Re-trace these three to ≤8.** Bill does these by hand. The target is a
+   **largest decomposed part of ≤8 verts at every aspect ratio**, not a vertex
+   count on the outline — these are multi-part compounds, so coarsening the
+   outline is the lever and part count is the consequence. Native-aspect readings
+   are given because **two of the three already read ≤8 there** — that is the
+   whole point of the item:
+
+   | sprite | outline verts | at native aspect | worst over the sweep | first fails at |
+   |---|---|---|---|---|
+   | `dress_shoe` | 18 | 4 parts, max **8** | max **13** (592 cells) | distortion **×1.34** |
+   | `cactus` | 30 | 6 parts, max **8** | max **13** (374 cells) | **×1.41** |
+   | `pumpkin` | 28 | 8 parts, max **9** | max **13** (262 cells) | **×2.08** |
+
+   View boxes, since all three are non-square and that is what makes the per-axis
+   map distort them: `dress_shoe` `[0,0,64,43.08]`, `cactus` `[0,0,61.44,64]`,
+   `pumpkin` `[0,0,64,55.96]`.
+
+   ⚠️ **Verify a re-trace by sweeping, not at native aspect.** All three pass a
+   native-aspect check today. The gating measurement is
+   `scripts/facing/mirror_stability.ts --sweep`, or A10 once it exists.
+
+2. **Target ≤8 for new and re-traced colliders**, in auto-coarsen and the
+   coarseness slider's default landing spot. A warn at 9–12 rather than a block is
+   the right strength: 83 of 190 existing entries live there legitimately and must
+   not start failing.
+3. **Do NOT mass re-trace**, and do not let a bulk tool quietly coarsen the
+   11–12 pile. The art is Bill's.
+
+### ✅⚠️ Re-trace VERIFIED 2026-12-08 — cap goal met, ≤8 target NOT met
+
+Bill re-traced `pumpkin` and `cactus` and deleted `dress_shoe` outright
+(*"I didn't like it anyway"*). Measured on the delivered fragments
+(`pumpkin.zip` / `cactus.zip`) through the shipped
+`scaleManifestColliderToShape`, swept `w` × `h` independently, both orientations,
+1,058 cells per sprite:
+
+| | outline | native aspect | worst part anywhere | cells over **12** | cells over **8** |
+|---|---|---|---|---|---|
+| `pumpkin` before | 28 | 8 parts, max 9 | **13** | **262** | 918 |
+| `pumpkin` after | **15** | 4 parts, max **11** | **11** | **0** ✅ | 840 |
+| `cactus` before | 30 | 6 parts, max 8 | **13** | **374** | 374 |
+| `cactus` after | **14** | 4 parts, max **6** | **10** | **0** ✅ | 438 |
+
+**✅ The goal this item was opened for is MET.** Both sprites are now under
+Planck's 12-vertex cap at **every** aspect ratio swept — 262 → 0 and 374 → 0.
+The silent-truncation hazard is gone, which was the correctness concern.
+Neither outline carries a collinear vertex (smallest |cross| 32.1 and 21.2
+against a library minimum of 0.0166), so SG2 stays clean and the A8 fallback is
+not engaged. No manifest fields are lost relative to the live entries, so both
+fragments are safe to merge as-is.
+
+**⚠️ The ≤8 ratchet target is NOT met, and coarsening cannot get there.**
+Largest parts are **11** (`pumpkin`) and **10** (`cactus`). Two readings got
+*worse*, which is the instructive part:
+
+- `pumpkin`'s native-aspect largest part went **9 → 11**.
+- `cactus`'s first over-8 failure moved **earlier**, ×1.41 → ×1.23, and its
+  over-8 cell count rose 374 → 438.
+
+**The mechanism, and it is a genuine non-monotonicity.** Coarsening the outline
+removes vertices but also removes the places `quickDecomp` can cut, so **part
+count collapses and each surviving part absorbs more vertices** — `pumpkin`
+8 parts → 4, `cactus` 6 → 4. Against a *max-verts-per-part* metric, a coarser
+trace is not reliably better and here was measurably worse at native aspect.
+**Outline coarseness is the wrong lever for a per-part budget.** This is the same
+family as the resting-contact and `box`-scale findings: the knob is
+non-monotonic, so it is not a quality dial.
+
+**Consequence for SG5, and it is worth taking seriously before more re-tracing:**
+
+1. **Accept both as shipped.** 11 and 10 are *correct and safe* — ≤8 was
+   headroom, never correctness, and the cap violation is what was real. Asking
+   Bill to re-trace these again would be asking him to coarsen art further for a
+   metric that just moved the wrong way.
+2. **≤8 is a HEURISTIC at authoring time, not a guarantee** — and it cannot be
+   made one there, for exactly Q1's reason: the generator cannot know the authored
+   `w`/`h`, so no authoring-time budget survives an arbitrary non-similarity
+   scale. A generator-side ≤8 buys margin and nothing stronger. **Keep the
+   ratchet; stop expecting it to be a gate.**
+3. **If a real per-part guarantee is ever wanted, it belongs in gist**, not the
+   generator: split any decomposed part over budget *after* scaling, in
+   `decomposePolygonShape` — the one place that runs at the actual instantiated
+   size. A convex part of n verts always splits into parts of ≤8, and it changes
+   no silhouette, so it is lossless where re-tracing is not. **Not proposed as
+   work** — recorded because it is the only place the guarantee can live, and
+   because it would retire the re-tracing treadmill this item nearly started.
+4. **A10 still earns its keep** regardless: it is what would have caught all
+   three of these, and it is what will catch the next one.
+
+### `dress_shoe` — deleted from Supabase, still on gist's disk (two loose ends)
+
+Bill deleted it from the generator's DB rather than re-tracing. Nothing in gist
+references it — no fixture, no source (the only hits are inside the
+`scripts/rapier_resting_contact/results_2026-12-05/` census *output* files, which
+are data, not references). So the deletion is safe. Two things follow:
+
+- **It is still live in gist today.** `public/renderables/manifest.json` still
+  carries `dress_shoe` at version 3, and its 592 over-cap cells are still there
+  until the next export. **The hazard closes on the next export, not on the DB
+  delete.**
+- **The next export will orphan `dress_shoe.svg`**, which is still on disk. That
+  breaks the 1:1 (264/264) property the 2026-12-08 swap established, and SG7's
+  standing check is a file-vs-manifest diff — so **delete the SVG in the same step
+  as the next export**, or the orphan class the swap retired comes straight back.
+- Minor, for whoever next reads the resting-contact baselines: that census covered
+  the whole library, so its denominator changes once `dress_shoe` leaves. Not a
+  regression — just don't read it as one.
+
+**What GIST owes:** card **A10** — a build-time census that sweeps `w` × `h`
+**independently** and fails on any part over 12 in ANY cell. Native-aspect-only
+is how all three of these hid, and an aspect-derived second dimension is still
+one dimension. The instrument already exists in substance
+(`scripts/facing/mirror_stability.ts --sweep`); A10 is about making it a gate
+rather than a thing someone remembers to run. **Until A10 lands, ≤8-for-new-work
+is a convention, not a guarantee** — and the three sprites above are the proof
+that the difference is not academic.
+
+## Answer to Q3 — the `wooden_bucket` repair is free to accept
+
+**Bill 2026-12-08: the re-trace was his own deliberate simplification** — *"I
+intentionally deleted a bunch of vertices to make the collider simpler."* So this
+was an authoring decision, not an automated coarsen, which settles the response's
+second sub-question outright: the silhouette change is intended, not a
+side-effect to be weighed. Recorded because the response offered to restore the
+original 28-vertex outline from `svg_versions` — **do not**.
+
+`28 verts → 9`, `10 parts (max 13) → 2 parts (max 8)`, area **+2.4%**, and gist's
+census now reads **0 over cap**. The response asks whether any benchmark sim's
+recorded results would shift. **No.** `wooden_bucket` appears nowhere in
+`src/`, `modal_functions/`, or any fixture — only in gist's own prose
+(`CLAUDE.md`, `GIST_Physics_Wishlist.md`, and the two refactor notes). No B-ID
+touches it, so the frozen-prompt concern does not arise and the +2.4% is
+unobservable. **Accepted.**
+
+On the response's second half of Q3 — keep the authored 28-vertex outline and let
+the engine cope? **No.** Planck truncating silently to a wrong collider is
+precisely invariant #7's named hazard, and the engines would disagree with each
+other (Rapier re-hulls, Planck truncates), which is worse than a slightly coarse
+fixture in both engines. Authoring-time safety was the right call.
+
+## Q5 — ✅ RATIFIED by Bill 2026-12-08: stays at EXACT-ZERO
+
+The response asks whether gist wants exact-zero removal or a stated minimum cross
+product, and notes the number has to come from gist. **Recommend staying at
+exact-zero**, on the evidence already in hand: the library's gap is wide (10
+vertices at exactly 0, next-smallest 0.0166), removal at exact-zero is provably
+lossless, and A8's hull fallback remains the backstop for anything that still
+lands on ±ε after gist's scaling. A minimum-cross-product rule deletes real
+geometry, and nothing yet measured shows it buying anything. **If** the certified
+tier (wishlist §15) later wants a margin, the number should come from a sweep of
+*post-scaling* cross products at authored sizes — which nobody has run, and which
+is the only thing that would make the rule evidence-based rather than a guess.
+
+## Q4a — the 16 hairline OOB readings are accepted as non-defects
+
+0.00–0.04 units of 64 (≤0.06%), below anything physical, and gist seats by the
+**sprite's** bounding box rather than the collider's (invariant #1), so none of
+it reaches the simulation. Recorded here only so a future gist-side exact
+comparison does not read them as a regression.
+
+## Still open, and still gist's: card A10
+
+The response's closing point stands and is worth repeating where gist will see
+it: gist only ever experiences SG1's gate as "exports no longer carry over-cap
+colliders", and its own engine-side backstop `warnOnOverCapParts` is **DEV-gated**,
+so a production build warns about nothing. Today's green census is **a dated
+spot-check, not a property** — and SG7 above is the proof that a library swap can
+regress something no instrument was watching. **A10 (a build-time census) is what
+makes it durable**, and it should now also assert the `svg`-names-resolve check
+from SG7's standing-check box.
