@@ -653,6 +653,14 @@ the off-centre box branch. `mirror_stability.ts` gained a box census, which read
 rows. Neither engine is affected today (both build a hull), so this is
 correctness of the descriptor, not of a trajectory.
 
+**6. A teacher-facing page, `/docs/facing` (`src/pages/docs/Facing.tsx`).** At
+Bill's request, the first docs page written for a teacher rather than the dev
+team, and deliberately scoped to this one feature: what facing is, the rules in
+plain language, which objects never turn on their own, and how to pin a facing
+in a prompt or in the JSON. It is the seed of a future teacher guide, **not** that
+guide. Change it whenever the facing rules change: it is the teacher audience's
+copy of the ladder.
+
 **Still open on this track:** `mirrorable` (SG3, the generator's), F28's badge
 staleness above, D5, O9, live flip-on-reversal (open question 1), and a benchmark
 home (open question 3).

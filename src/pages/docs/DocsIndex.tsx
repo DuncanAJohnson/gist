@@ -47,6 +47,11 @@ const diagrams = [
     title: '9. Authoring sim JSON',
     blurb: 'Soup-to-nuts developer guide to hand-writing the simulation JSON: the local workflow, the coordinate system, and a field-by-field tour of environment / objects / container / showVectors / controls / outputs / graphs, with a full worked example.',
   },
+  {
+    to: '/docs/facing',
+    title: '10. Which way objects face',
+    blurb: 'DRAFT, written for teachers: how GIST turns a sprite (and its collision shape) to face the way it moves, which objects never turn on their own, and how to pin a facing in a prompt or in the JSON. The seed of a future teacher guide, scoped to this one feature.',
+  },
 ];
 
 const docFiles = [

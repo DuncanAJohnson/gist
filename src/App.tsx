@@ -39,6 +39,7 @@ const VectorArrows = lazy(() => import('./pages/docs/VectorArrows'))
 const RecordingsAndCameras = lazy(() => import('./pages/docs/RecordingsAndCameras'))
 const DesignPhilosophy = lazy(() => import('./pages/docs/DesignPhilosophy'))
 const AuthoringJson = lazy(() => import('./pages/docs/AuthoringJson'))
+const Facing = lazy(() => import('./pages/docs/Facing'))
 
 function DocsFallback() {
   return (
@@ -117,6 +118,10 @@ function AppContent() {
         <Route
           path="/docs/authoring-json"
           element={<Suspense fallback={<DocsFallback />}><AuthoringJson /></Suspense>}
+        />
+        <Route
+          path="/docs/facing"
+          element={<Suspense fallback={<DocsFallback />}><Facing /></Suspense>}
         />
       </Routes>
     </>
