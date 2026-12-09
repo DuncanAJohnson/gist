@@ -100,7 +100,7 @@ does today, and how to tell when it is done.
 > | gist card A10, vertex census | owed | nothing left to catch |
 > | gist card A10, `svg`-names-resolve check (SG7) | owed | **still owed** |
 > | SG2 collinear filter | shipped, confirmed two-sided | unchanged: keep it |
-> | SG3 `mirrorable` | wanted | unchanged, still wanted |
+> | SG3 `mirrorable` | wanted | **generator side delivered 2026-12-09**; gist does not read it yet (see SG3) |
 >
 > SG5's text below is history from here on. Where it says the guarantee is "not
 > proposed as work" or that A10 is "what GIST owes", this block supersedes it.
@@ -111,6 +111,9 @@ does today, and how to tell when it is done.
 > browser. **`exported_by` is still in the live `/renderables/manifest.json`**,
 > holding an email address, publicly readable. That fix is the generator's
 > export, followed by a fresh export here. Do not hand-edit the manifest.
+> **✅ Fixed in the repo 2026-12-09:** the generator's re-export (exported
+> 2026-12-09T16:56:53Z, `manifest_version` 3) drops `exported_by`; no value in the
+> file contains `@`. It leaves the live site when the frontend is next deployed.
 
 > **Division of labor (settled 2026-08-07, unchanged):** gist single-sources
 > decomposition *for physics*; the generator runs the same decomposition
@@ -257,6 +260,24 @@ sweep returns 0 zero-part results.
 >   to split.
 >
 > Like SG2, this does not wait on the certified-collider track.
+>
+> **✅ GENERATOR SIDE DELIVERED 2026-12-09; gist does not read it yet.** The
+> re-export (2026-12-09T16:56:53Z, `manifest_version` 3) carries `mirrorable` on
+> all 263 entries. **18 are `false`:** `alarm_clock`, `large_analog_clock_face`,
+> `milk_carton`, and `billiard_ball_1`–`15` (all fifteen). `arrow` is `true`, as
+> required above. Nothing else in any entry changed; the SVGs are untouched,
+> the collider hash is `0d81875d80b49297`, and every fixture `svg` name resolves.
+> (The first export of the day left out `large_analog_clock_face` and
+> `billiard_ball_7`; Bill re-exported.)
+> **What gist still owes:** read `mirrorable` in `resolveMirrored` in place of
+> `NON_FLIPPING_SPRITES`, as a hard override that beats an explicit `facing` and
+> reports on the bus. That changes behaviour beyond the old list: the billiard
+> balls and `milk_carton` stop auto-flipping, and an explicit `facing` no longer
+> flips any of the 18. So it is its own planned change, with `verify.ts` rows
+> and the `/docs/facing` teacher page updated alongside (that page currently says
+> arrows and clock faces "are left alone"; after the change, arrows will flip
+> under `auto` only when pinned, as now, and numbered or lettered sprites will
+> never flip).
 
 gist's facing feature mirrors a sprite **and its collider** together from one
 derived boolean. Three sprites must never mirror because mirroring is not merely

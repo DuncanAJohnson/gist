@@ -1,7 +1,6 @@
 {
-  "manifest_version": 2,
-  "exported_at": "2026-12-08T03:16:21.773Z",
-  "exported_by": "bill@crcs.works",
+  "manifest_version": 3,
+  "exported_at": "2026-12-09T16:56:53.793Z",
   "export_mode": "all_approved",
   "items": [
     {
@@ -17,6 +16,7 @@
         64,
         26.2514
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -130,6 +130,7 @@
         64,
         16.2635
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -223,6 +224,7 @@
         62.5088,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -296,6 +298,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -397,6 +400,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -538,6 +542,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -707,6 +712,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -752,6 +758,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -805,6 +812,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -886,6 +894,7 @@
         64,
         38.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -963,6 +972,7 @@
         64,
         52.2449
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1164,6 +1174,7 @@
         43.0419,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1245,6 +1256,7 @@
         64,
         17.0667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1362,6 +1374,7 @@
         61.6296,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1431,6 +1444,7 @@
         41.1429,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1604,6 +1618,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1705,6 +1720,7 @@
         55.2157,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1794,6 +1810,7 @@
         41.8909,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -1943,6 +1960,7 @@
         52.8696,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -2024,6 +2042,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2048,6 +2067,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2072,6 +2092,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -2213,6 +2234,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -2382,6 +2404,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2406,6 +2429,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2430,6 +2454,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2454,6 +2479,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2478,6 +2504,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2502,6 +2529,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2526,6 +2554,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2550,6 +2579,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2574,6 +2604,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2598,6 +2629,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2622,6 +2654,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2646,6 +2679,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2670,6 +2704,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2694,6 +2729,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2718,6 +2754,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -2742,6 +2779,7 @@
         64,
         49.2308
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -2767,6 +2805,7 @@
         64,
         53.2573
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -2908,6 +2947,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -2997,6 +3037,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3098,6 +3139,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3239,6 +3281,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3408,6 +3451,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3453,6 +3497,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3506,6 +3551,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3587,6 +3633,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3632,6 +3679,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -3656,6 +3704,7 @@
         64,
         58.1818
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3701,6 +3750,7 @@
         64,
         46.7692
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3774,6 +3824,7 @@
         64,
         48
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -3799,6 +3850,7 @@
         64,
         61.5385
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3880,6 +3932,7 @@
         31.3881,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -3925,6 +3978,7 @@
         64,
         51.4733
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4122,6 +4176,7 @@
         64,
         48
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -4147,6 +4202,7 @@
         64,
         54.9789
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4360,6 +4416,7 @@
         61.44,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4437,6 +4494,7 @@
         61.2174,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4498,6 +4556,7 @@
         41.6744,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4611,6 +4670,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -4635,6 +4695,7 @@
         64,
         40.6154
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4688,6 +4749,7 @@
         64,
         48
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -4713,6 +4775,7 @@
         64,
         63.0634
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4794,6 +4857,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -4819,6 +4883,7 @@
         33.3913,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -4948,6 +5013,7 @@
         52.9655,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5085,6 +5151,7 @@
         64,
         60.4141
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5258,6 +5325,7 @@
         64,
         54
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5367,6 +5435,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -5392,6 +5461,7 @@
         56,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5493,6 +5563,7 @@
         64,
         61.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5578,6 +5649,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -5602,6 +5674,7 @@
         64,
         40.2496
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5691,6 +5764,7 @@
         64,
         33.2308
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5828,6 +5902,7 @@
         64,
         44.3077
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -5853,6 +5928,7 @@
         64,
         14.7692
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -5878,6 +5954,7 @@
         64,
         58.1818
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -5903,6 +5980,7 @@
         62.8364,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -5976,6 +6054,7 @@
         64,
         22.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6077,6 +6156,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -6101,6 +6181,7 @@
         48,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6174,6 +6255,7 @@
         64,
         32
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6227,6 +6309,7 @@
         22.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6296,6 +6379,7 @@
         52.7059,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6349,6 +6433,7 @@
         48,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6450,6 +6535,7 @@
         64,
         54.1538
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -6475,6 +6561,7 @@
         35.84,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6556,6 +6643,7 @@
         64,
         36.9231
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6629,6 +6717,7 @@
         60.9524,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6702,6 +6791,7 @@
         64,
         52.1435
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6859,6 +6949,7 @@
         64,
         27.4286
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -6952,6 +7043,7 @@
         46.08,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7049,6 +7141,7 @@
         54.5185,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7162,6 +7255,7 @@
         64,
         49.2822
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7311,6 +7405,7 @@
         43.0164,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7488,6 +7583,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7541,6 +7637,7 @@
         64,
         52.1481
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7630,6 +7727,7 @@
         64,
         37.8435
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7683,6 +7781,7 @@
         64,
         46.7692
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7828,6 +7927,7 @@
         64,
         13.7143
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -7853,6 +7953,7 @@
         64,
         48
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -7878,6 +7979,7 @@
         41.1429,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -7967,6 +8069,7 @@
         38.4,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8040,6 +8143,7 @@
         64,
         18.2857
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8089,6 +8193,7 @@
         64,
         51.3741
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8230,6 +8335,7 @@
         64,
         34.4615
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8303,6 +8409,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8384,6 +8491,7 @@
         64,
         52.3636
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -8409,6 +8517,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8462,6 +8571,7 @@
         51.2,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8555,6 +8665,7 @@
         64,
         32
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8608,6 +8719,7 @@
         64,
         34.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8657,6 +8769,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -8681,6 +8794,7 @@
         64,
         33.1852
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8810,6 +8924,7 @@
         64,
         27.4286
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -8835,6 +8950,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -8976,6 +9092,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9145,6 +9262,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9190,6 +9308,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9271,6 +9390,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9372,6 +9492,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9513,6 +9634,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9682,6 +9804,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9727,6 +9850,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9780,6 +9904,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9861,6 +9986,7 @@
         40.7273,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -9962,6 +10088,7 @@
         17.92,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10079,6 +10206,7 @@
         62.5778,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10164,6 +10292,7 @@
         56,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10217,6 +10346,7 @@
         29.5385,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10286,6 +10416,7 @@
         64,
         40
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -10311,6 +10442,7 @@
         64,
         41.8462
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10468,6 +10600,7 @@
         64,
         59.0769
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -10493,6 +10626,7 @@
         64,
         39.0536
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10582,6 +10716,7 @@
         64,
         29.0909
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10651,6 +10786,7 @@
         64,
         58.1818
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -10676,6 +10812,7 @@
         46.7692,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10773,6 +10910,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10866,6 +11004,7 @@
         60.9524,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10911,6 +11050,7 @@
         44.3077,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -10948,6 +11088,7 @@
         64,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -10972,6 +11113,7 @@
         64,
         53.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -10997,6 +11139,7 @@
         48,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11090,6 +11233,7 @@
         64,
         33.8462
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11175,6 +11319,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -11199,6 +11344,7 @@
         39.3846,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11224,6 +11370,7 @@
         64,
         54.1538
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11249,6 +11396,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11274,6 +11422,7 @@
         34.4615,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11367,6 +11516,7 @@
         64,
         44.3077
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11392,6 +11542,7 @@
         51.2,
         64
       ],
+      "mirrorable": false,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11433,6 +11584,7 @@
         60.2492,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11594,6 +11746,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -11618,6 +11771,7 @@
         64,
         22.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11643,6 +11797,7 @@
         64,
         39.3846
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -11668,6 +11823,7 @@
         52.1481,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11797,6 +11953,7 @@
         43.4717,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -11974,6 +12131,7 @@
         63.9698,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12071,6 +12229,7 @@
         51.022,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12160,6 +12319,7 @@
         64,
         29.8667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -12185,6 +12345,7 @@
         46.08,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12262,6 +12423,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12299,6 +12461,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12380,6 +12543,7 @@
         64,
         56.6154
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12621,6 +12785,7 @@
         33.5268,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12794,6 +12959,7 @@
         44.1379,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12879,6 +13045,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -12980,6 +13147,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13121,6 +13289,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13290,6 +13459,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13335,6 +13505,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13388,6 +13559,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13469,6 +13641,7 @@
         64,
         39.9352
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13566,6 +13739,7 @@
         64,
         39.3846
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -13591,6 +13765,7 @@
         64,
         54.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13640,6 +13815,7 @@
         59.2593,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13705,6 +13881,7 @@
         64,
         55.9644
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13786,6 +13963,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -13887,6 +14065,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14028,6 +14207,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14197,6 +14377,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14242,6 +14423,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14295,6 +14477,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14376,6 +14559,7 @@
         34.0426,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14517,6 +14701,7 @@
         64,
         41.8462
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14574,6 +14759,7 @@
         64,
         34.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -14599,6 +14785,7 @@
         64,
         56.32
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14692,6 +14879,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14793,6 +14981,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -14934,6 +15123,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15103,6 +15293,7 @@
         64,
         41.1429
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15176,6 +15367,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15221,6 +15413,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15274,6 +15467,7 @@
         48,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15343,6 +15537,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15424,6 +15619,7 @@
         45.7143,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -15449,6 +15645,7 @@
         64,
         34.4615
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15570,6 +15767,7 @@
         34.4615,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15651,6 +15849,7 @@
         41.3913,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15740,6 +15939,7 @@
         64,
         43.6364
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -15765,6 +15965,7 @@
         64,
         52.0678
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15854,6 +16055,7 @@
         61.6296,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -15931,6 +16133,7 @@
         50.1959,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16088,6 +16291,7 @@
         64,
         47.7091
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16173,6 +16377,7 @@
         61.44,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16254,6 +16459,7 @@
         64,
         53.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -16279,6 +16485,7 @@
         64,
         37.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -16304,6 +16511,7 @@
         64,
         18.2857
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16393,6 +16601,7 @@
         64,
         16.6154
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16442,6 +16651,7 @@
         64,
         53.9259
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16571,6 +16781,7 @@
         64,
         56.32
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -16596,6 +16807,7 @@
         64,
         12.0661
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16673,6 +16885,7 @@
         61.0642,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16722,6 +16935,7 @@
         64,
         35.6923
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16795,6 +17009,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16864,6 +17079,7 @@
         64,
         46.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -16973,6 +17189,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -16997,6 +17214,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -17021,6 +17239,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -17045,6 +17264,7 @@
         64,
         54.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -17070,6 +17290,7 @@
         64,
         62.72
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17107,6 +17328,7 @@
         64,
         18.1333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -17132,6 +17354,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17245,6 +17468,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -17269,6 +17493,7 @@
         64,
         52.1481
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17434,6 +17659,7 @@
         64,
         43.0769
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17607,6 +17833,7 @@
         64,
         56.381
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17740,6 +17967,7 @@
         64,
         52.3636
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -17873,6 +18101,7 @@
         56.8889,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18038,6 +18267,7 @@
         42.6667,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18211,6 +18441,7 @@
         64,
         32
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18296,6 +18527,7 @@
         64,
         53.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -18321,6 +18553,7 @@
         64,
         48
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -18346,6 +18579,7 @@
         56.8889,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18431,6 +18665,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -18455,6 +18690,7 @@
         43.52,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18572,6 +18808,7 @@
         64,
         37.9259
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18637,6 +18874,7 @@
         35.3103,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18738,6 +18976,7 @@
         47.0204,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -18879,6 +19118,7 @@
         64,
         42.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19048,6 +19288,7 @@
         64,
         45.6296
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19093,6 +19334,7 @@
         24.3736,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19146,6 +19388,7 @@
         54.8571,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19227,6 +19470,7 @@
         64,
         40
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19348,6 +19592,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -19372,6 +19617,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -19397,6 +19643,7 @@
         64,
         50
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -19422,6 +19669,7 @@
         64,
         57.4694
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19587,6 +19835,7 @@
         64,
         57.3333
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -19612,6 +19861,7 @@
         57.4694,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19741,6 +19991,7 @@
         64,
         35.4286
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -19914,6 +20165,7 @@
         64,
         46.3448
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20047,6 +20299,7 @@
         64,
         33.1034
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20168,6 +20421,7 @@
         64,
         38.1538
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20269,6 +20523,7 @@
         54.1538,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -20294,6 +20549,7 @@
         64,
         26.6667
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20355,6 +20611,7 @@
         44.9123,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20464,6 +20721,7 @@
         64,
         42.2857
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20617,6 +20875,7 @@
         64,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "circle",
@@ -20641,6 +20900,7 @@
         64,
         44.8
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
@@ -20666,6 +20926,7 @@
         49.9512,
         64
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "polygon",
@@ -20723,6 +20984,7 @@
         64,
         46.8571
       ],
+      "mirrorable": true,
       "physical_properties": {
         "collider": {
           "type": "box",
