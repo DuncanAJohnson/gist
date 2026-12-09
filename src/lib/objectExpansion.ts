@@ -60,7 +60,7 @@ import { makeBench, type Bench } from './bench';
 import { isPolarVector } from './unitConversion';
 import { reportDiagnostic } from './diagnosticsBus';
 import { findOffCanvasObjects, describeOffCanvas } from './offCanvas';
-import { resolveMirrored } from './facing';
+import { resolveMirrored, facingRungs, NON_FLIPPING_SPRITES } from './facing';
 
 export interface ObjectExpansionEnv extends ExpansionEnv {
   /** Authored-angle → radians multiplier (angleUnitToRadians(env.angleUnit)). */
@@ -1149,6 +1149,43 @@ export function checkFacingIgnored(objects: ExpandedObjectConfig[]): void {
 }
 
 /**
+ * Cross-rung disagreement (D-F2 item 3, landed 2026-12-09): when facing is
+ * left to `auto` and two AUTHORED motion fields point opposite ways — velocity
+ * left, `appliedForce` right, say, which is a body slowing down — the higher
+ * rung still decides (velocity is the better proxy for which way a thing is
+ * going), but the disagreement is reported instead of resolved silently.
+ *
+ * Only cases where the ladder actually decides are checked: an explicit
+ * `facing` is the author's word, and surfaces, containers and the opt-out list
+ * never auto-face. The ramp-seeded velocity is never one side of a
+ * disagreement, because nobody wrote it (`seeded`, from expandObjects).
+ */
+export function checkFacingDisagreement(
+  objects: ExpandedObjectConfig[],
+  angleScale: number,
+  seeded: ReadonlySet<string>,
+): void {
+  for (const obj of objects) {
+    if ((obj.facing ?? 'auto') !== 'auto') continue;
+    if (obj.ramp || obj.bench || obj.container || NON_FLIPPING_SPRITES.has(obj.svg)) continue;
+    const rungs = facingRungs(obj, angleScale, seeded.has(obj.id)).filter((r) => r.rung !== 'seed');
+    if (rungs.length < 2) continue;
+    const [winner, ...rest] = rungs;
+    const against = rest.filter((r) => Math.sign(r.heading) !== Math.sign(winner.heading));
+    if (against.length === 0) continue;
+    const side = (h: number) => (h < 0 ? 'left' : 'right');
+    reportDiagnostic(
+      `facing-disagree:${obj.id}`,
+      `checkFacingDisagreement: "${obj.id}" faces ${side(winner.heading)} because its ` +
+        `${winner.rung} points ${side(winner.heading)}, but its ` +
+        against.map((r) => `${r.rung} points ${side(r.heading)}`).join(' and its ') +
+        `. Fine for a body that is slowing down or turning around; if it should ` +
+        `face the other way, set facing: "${side(-winner.heading)}".`,
+    );
+  }
+}
+
+/**
  * The seam entry point — JsonSimulation calls this (post dedupeObjectIds)
  * instead of expandContainerObjects directly. Ordinary complete objects pass
  * through all three passes untouched.
@@ -1169,9 +1206,18 @@ export function expandObjects(
   // than below the SI boundary, because `scaleObjectToSI` turns that
   // zero-magnitude polar value into `{x: 0, y: 0}` and destroys the angle.
   // See `src/lib/facing.ts` for the full ordering argument.
+  //
+  // A seeded velocity is GIST's inference, not the author's, and ranks below
+  // the force rungs (see `facingRungs`). seatRiders keeps the authored velocity
+  // by REFERENCE whenever it does not seed, so a changed reference is exactly
+  // "seeded" — no marker field needed on the expanded object.
+  const authoredVelocity = new Map(complete.map((o) => [o.id, o.velocity]));
+  const seeded = new Set(
+    seated.filter((o) => o.velocity !== authoredVelocity.get(o.id)).map((o) => o.id),
+  );
   const faced = seated.map((obj) => ({
     ...obj,
-    mirrored: resolveMirrored(obj, env.angleScale),
+    mirrored: resolveMirrored(obj, env.angleScale, seeded.has(obj.id)),
   }));
 
   // Run last, on settled ids and derived geometry, and mutate nothing — pure
@@ -1181,6 +1227,7 @@ export function expandObjects(
   // their position in this order relative to the facing pass is free.
   checkChapterSplit(faced, env.airResistanceEnabled);
   checkFacingIgnored(faced);
+  checkFacingDisagreement(faced, env.angleScale, seeded);
   checkOffCanvas(faced, env.sceneWidth, env.sceneHeight, env.unitLabel);
   return faced;
 }

@@ -163,5 +163,41 @@ ok('F39 container moving left does NOT auto-face', sm('cup_auto'), false);
 ok('F39 explicit facing:"left" on a container still mirrors', sm('cup_pinned'), true);
 ok('no facing-ignored report for a container', busKeys().some(k => k.startsWith('facing-ignored:cup')), false);
 
+// ------------------------------- D-F2 item 3 + the seed ranks last (2026-12-09)
+console.log('\n== cross-rung disagreement is REPORTED; the ramp seed ranks below the forces ==');
+clearDiagnostics();
+const V = (x: number) => ({ x, y: 0 });
+const dg = expandObjects([
+  // F12's precedence pairs: the outcome is unchanged, and each one reports.
+  mk({ id: 'vR_fL', x: 2, velocity: V(5), appliedForce: V(-50) }),
+  mk({ id: 'vL_fR', x: 6, velocity: V(-5), appliedForce: V(50) }),
+  mk({ id: 'fR_aL', x: 10, appliedForce: V(50), acceleration: V(-3) }),
+  mk({ id: 'fL_aR', x: 14, appliedForce: V(-50), acceleration: V(3) }),
+  mk({ id: 'vR_aL', x: 18, velocity: V(5), acceleration: V(-3) }),
+  // Agreement and a pinned facing report nothing.
+  mk({ id: 'agree', x: 22, velocity: V(-5), appliedForce: V(-50) }),
+  mk({ id: 'pinned_dis', x: 26, velocity: V(5), appliedForce: V(-50), facing: 'right' }),
+  // A ramp rider at rest pushed UP-slope (left-high ramp: up-slope is LEFT).
+  mk({ id: 'ramp_up', x: 39, y: 0, ramp: { angle: 30, run: 18, highSide: 'left' }, width: undefined, height: undefined, svg: undefined } as any),
+  mk({ id: 'pushed_up', x: 36, seatOn: 'ramp_up', appliedForce: { magnitude: 400, angle: 150 } }),
+  // An AUTHORED zero-magnitude polar is authored, not seeded: it still outranks.
+  mk({ id: 'authored_up', x: 42, seatOn: 'ramp_up', velocity: { magnitude: 0, angle: 150 }, appliedForce: V(50) }),
+], env as any);
+const dm = (id: string) => dg.find(o => o.id === id)?.mirrored;
+const dkeys = busKeys();
+ok('vR + fL faces RIGHT (velocity wins)', dm('vR_fL'), false);
+ok('vL + fR faces LEFT (velocity wins)', dm('vL_fR'), true);
+ok('fR + aL faces RIGHT (appliedForce wins)', dm('fR_aL'), false);
+ok('fL + aR faces LEFT (appliedForce wins)', dm('fL_aR'), true);
+ok('vR + aL faces RIGHT (velocity wins)', dm('vR_aL'), false);
+ok('all five disagreements reported', ['vR_fL', 'vL_fR', 'fR_aL', 'fL_aR', 'vR_aL'].every(id => dkeys.includes(`facing-disagree:${id}`)), true);
+ok('agreeing rungs report nothing', dkeys.includes('facing-disagree:agree'), false);
+ok('a pinned facing reports nothing', dkeys.includes('facing-disagree:pinned_dis'), false);
+ok('ramp rider pushed up-slope faces UP-slope (left)', dm('pushed_up'), true);
+approx('...and its seeded velocity is still down-slope (-30deg)', (dg.find(o => o.id === 'pushed_up')!.velocity as any).angle, -30, 1e-3);
+ok('...and the seed is not reported as a disagreement', dkeys.includes('facing-disagree:pushed_up'), false);
+ok('authored {0, 150deg} outranks a +x force (faces left)', dm('authored_up'), true);
+ok('...and that one IS a reported disagreement', dkeys.includes('facing-disagree:authored_up'), true);
+
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 process.exit(fail === 0 ? 0 : 1);

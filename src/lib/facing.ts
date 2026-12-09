@@ -136,9 +136,11 @@ export function authoredHeadingX(
  *   0. a SURFACE (`ramp` or `bench`) never mirrors, whatever it authors
  *   1. explicit `facing: 'left' | 'right'` — the author's word, final
  *   2. a CONTAINER, and the opt-out list (auto only) — never auto-face
- *   3. authored `velocity` direction — covers moving objects, ramp-seated
- *      riders (via the seeded down-slope angle) and up-slope launches
+ *   3. authored `velocity` direction — covers moving objects and up-slope
+ *      launches (an authored `{magnitude: 0, angle}` IS authored)
  *   4. `appliedForce`, then `acceleration` — a body at rest about to be pushed
+ *   4½. the down-slope velocity `seatRiders` SEEDS into a ramp rider that
+ *      authored none — how a rider at rest on a ramp faces down-slope
  *   5. native facing (right)
  *
  * Rungs 3–4 all read through `authoredHeadingX`, so every one of them is
@@ -165,6 +167,8 @@ export function resolveMirrored(
     'svg' | 'facing' | 'velocity' | 'appliedForce' | 'acceleration' | 'ramp' | 'bench' | 'container'
   >,
   angleScale: number,
+  /** True when `velocity` was seeded by `seatRiders`, not authored. See `facingRungs`. */
+  velocitySeeded = false,
 ): boolean {
   if (obj.ramp || obj.bench) return false;
 
@@ -175,10 +179,39 @@ export function resolveMirrored(
   if (obj.container) return false;
   if (NON_FLIPPING_SPRITES.has(obj.svg)) return false;
 
-  const heading =
-    authoredHeadingX(obj.velocity, angleScale) ??
-    authoredHeadingX(obj.appliedForce, angleScale) ??
-    authoredHeadingX(obj.acceleration, angleScale);
-
+  const heading = facingRungs(obj, angleScale, velocitySeeded)[0]?.heading;
   return heading !== undefined && heading < 0;
+}
+
+/** Which inference rung supplied a heading. `seed` = the ramp-seeded velocity. */
+export type FacingRung = 'velocity' | 'appliedForce' | 'acceleration' | 'seed';
+
+/**
+ * The inference rungs that carry a horizontal heading for this object, in
+ * priority order (rungs 3–4 of the ladder above, then the seed). The first
+ * entry decides `resolveMirrored`; `checkFacingDisagreement` compares them.
+ *
+ * THE SEED RANKS LAST (Bill, 2026-12-09, option A). `seatRiders` writes a
+ * down-slope `{magnitude: 0, angle}` into a ramp rider that authored no
+ * velocity, so that a magnitude slider launches along the incline. That value
+ * is GIST's inference, not the author's statement, and treating it as
+ * authored made a cart pushed UP-slope by `appliedForce` face down-slope —
+ * the same confidently-wrong answer card A1 kept the force rungs to prevent.
+ * So an author's force or acceleration outranks the seed, and the seed still
+ * decides when nothing else was said (the F15/F16 ramp pair is unchanged).
+ */
+export function facingRungs(
+  obj: Pick<ExpandedObjectConfig, 'velocity' | 'appliedForce' | 'acceleration'>,
+  angleScale: number,
+  velocitySeeded: boolean,
+): { rung: FacingRung; heading: number }[] {
+  const candidates: [FacingRung, number | undefined][] = [
+    ['velocity', velocitySeeded ? undefined : authoredHeadingX(obj.velocity, angleScale)],
+    ['appliedForce', authoredHeadingX(obj.appliedForce, angleScale)],
+    ['acceleration', authoredHeadingX(obj.acceleration, angleScale)],
+    ['seed', velocitySeeded ? authoredHeadingX(obj.velocity, angleScale) : undefined],
+  ];
+  return candidates
+    .filter((c): c is [FacingRung, number] => c[1] !== undefined)
+    .map(([rung, heading]) => ({ rung, heading }));
 }
