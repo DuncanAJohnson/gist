@@ -570,7 +570,13 @@ function DesignPhilosophy() {
           teacher register is <strong>premature rather than wrong</strong>:
           while the user base is dev-only, the strip is harmless and the
           scene-scale-vs-view-scale question it reports on is still open. It
-          stops being premature the day real teachers arrive.
+          stops being premature the day real teachers arrive.{' '}
+          <em>A second surface, written on purpose this time (2026-12-09):</em>{' '}
+          the draft page <code>/docs/facing</code> (&ldquo;Which way objects
+          face&rdquo;), the first docs page written for a teacher rather than the
+          dev team. It is scoped to one feature by Bill&rsquo;s instruction, as
+          the seed of a future teacher guide rather than that guide, and it has to
+          change whenever the facing rules do.
         </li>
         <li>
           <strong>The student</strong> — in-sim labels, readouts and arrows;

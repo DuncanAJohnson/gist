@@ -647,6 +647,17 @@ pinned; and velocity decides a disagreement. **Model-authored sims see it only
 after a `modal deploy`** (invariant #11), which is Bill's to run. The BYO prompt
 has no facing text, so nothing changed there.
 
+> **Deploy state, end of 2026-12-09.** Bill ran `modal deploy` for
+> `generate_simulation.py` and `remix_simulation.py` from a clean tree at
+> `b0a6d64`, so **the LLM audience is live**. **The frontend is NOT deployed yet**
+> (`vercel --prod` still pending): the live bundle is `index-CKvsrOSN.js` =
+> `b98c2bf`. Until it ships, the two halves disagree in one way a model-authored
+> sim can hit. The prompt now says a container never auto-faces, but the LIVE
+> resolver still auto-faces one, so a container authored moving left mirrors its
+> wall to the other side on gist-bill-dev. Surfaces are safe either way, because
+> the prompt now tells the model not to put `facing` on one. O1's grey rectangle
+> and `/docs/facing` are also frontend-only. **Ship the frontend next.**
+
 **5. D7.** The VM's one-line patch, applied unchanged: no `corners.reverse()` on
 the off-centre box branch. `mirror_stability.ts` gained a box census, which read
 **30** mirrored CW boxes before the patch and **0** after; `verify.ts` gained F27

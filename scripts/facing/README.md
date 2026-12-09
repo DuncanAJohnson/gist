@@ -206,6 +206,14 @@ nothing parses — which is the point): `appliedForce1D` + `appliedForce2D` lack
 top-level `description`; `rampEnergy` + `rampSlide` omit `objects.1.y` on a
 `seatOn` rider.
 
+**These must be fixed before the MVP, so that `validate.ts` is a clean gate.
+Recommendation (2026-12-09, offered to Bill, NOT yet ratified): move the
+FIXTURES, not the schema.** `description` is required because it is the
+student-facing explanation. And a `seatOn` rider should carry the `y: 0`
+placeholder the schema's own `y` describe teaches the LLM. Making `y` optional
+for riders would change what the model is told (invariant #2's three places) to
+accommodate four hand-authored files. The fix is four small JSON edits.
+
 ## `chirality.py` — how much of the library is handed
 
 ```bash
