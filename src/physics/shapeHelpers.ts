@@ -318,10 +318,12 @@ export function scaleManifestColliderToShape(
       }
       // Off-center boxes become offset polygons so the collider tracks where
       // the shape actually sits inside the viewBox (e.g. cat: center [32,30]).
-      // `center` is already mirrored by mapV; the corner list below is written
-      // CCW, and these verts do NOT pass through decomposePolygonShape (which
-      // would normalize winding via makeCCW), so reverse it when mirrored to
-      // keep the polygon CCW for the engines.
+      // `center` is already mirrored by mapV, and the corner list below is
+      // built AROUND that centre, so it is CCW in both orientations: only the
+      // centre moves under the mirror, never the corner order. Do NOT reverse
+      // it when mirrored — that made every mirrored off-centre box CW
+      // (measured 30/30, facing re-check 2026-12-08, D7). These verts skip
+      // decomposePolygonShape, so nothing downstream would re-normalize them.
       const corners: Vec2[] = [
         { x: center.x - w / 2, y: center.y - h / 2 },
         { x: center.x + w / 2, y: center.y - h / 2 },
@@ -330,7 +332,7 @@ export function scaleManifestColliderToShape(
       ];
       return {
         type: 'polygon',
-        vertices: mirrorX ? corners.reverse() : corners,
+        vertices: corners,
       };
     }
 

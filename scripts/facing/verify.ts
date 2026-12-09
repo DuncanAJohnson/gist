@@ -90,6 +90,22 @@ ok('mean x flips sign (the COM shift)', Math.abs(cx(vm) + cx(vp)) < 1e-12 && Mat
 ok('circle collider is mirror-identical', JSON.stringify(scaleManifestColliderToShape({ type: 'circle', radius: 20, center: [32, 32] } as any, 4, 4, 64, 64, 'c', true)),
    JSON.stringify(scaleManifestColliderToShape({ type: 'circle', radius: 20, center: [32, 32] } as any, 4, 4, 64, 64, 'c', false)));
 
+// F27 / D7 (2026-12-09): an off-centre box is built as a 4-corner polygon
+// around the (already mirrored) centre, skipping decomposition, so nothing
+// re-normalizes its winding. Centre [40, 24] in a 64x64 viewBox, mapped into 4 x 2.
+const offBox = { type: 'box' as const, center: [40, 24] as [number, number], width: 16, height: 20 };
+const ob = scaleManifestColliderToShape(offBox as any, 4, 2, 64, 64, 'ob', false) as any;
+const obm = scaleManifestColliderToShape(offBox as any, 4, 2, 64, 64, 'ob', true) as any;
+const sArea = (vs: { x: number; y: number }[]) => {
+  let a = 0;
+  for (let i = 0; i < vs.length; i++) { const p = vs[i], q = vs[(i + 1) % vs.length]; a += p.x * q.y - q.x * p.y; }
+  return a / 2;
+};
+ok('F27 off-centre box is built as a polygon', [ob.type, obm.type], ['polygon', 'polygon']);
+ok('F27 off-centre box is CCW unmirrored (signed area > 0)', sArea(ob.vertices) > 0, true);
+ok('F27 off-centre box is CCW MIRRORED too (D7 made it CW)', sArea(obm.vertices) > 0, true);
+approx('F27 mirrored box centre x is the negation', cx(obm.vertices), -cx(ob.vertices), 1e-12);
+
 // ------------------------------------------------------- the seam, end-to-end
 console.log('\n== expandObjects: the ramp pair, which is the whole test ==');
 const env = {

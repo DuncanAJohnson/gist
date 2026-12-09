@@ -95,6 +95,23 @@ console.log(`  mirrored entries with a CW part          : ${cwParts}   (expect 0
 console.log(`  entries decomposing to ZERO parts        : ${zero}   (expect 0)`);
 console.log(`  over Planck's ${PLANCK_CAP}-vertex cap            : ${overCap.length}   ${overCap.join(', ') || ''}`);
 
+// Off-centre `box` colliders (F27 / D7, added 2026-12-09). They skip
+// decomposition — `scaleManifestColliderToShape` builds a 4-corner polygon
+// around the mapped centre — so the polygon census above never sees them, and
+// nothing asserted their winding until now. Both orientations, signed area.
+const boxes = items.filter((i) => i?.physical_properties?.collider?.type === 'box');
+let offCentre = 0, boxCwU = 0, boxCwM = 0;
+for (const item of boxes) {
+  const u = build(item, 2.6, false), m = build(item, 2.6, true);
+  if (u.type !== 'polygon') continue; // centred box → `rectangle`, its own reflection
+  offCentre++;
+  if (signedArea(u) < 0) boxCwU++;
+  if (m.type === 'polygon' && signedArea(m) < 0) boxCwM++;
+}
+console.log(`\n  box entries: ${boxes.length}, off-centre (built as polygons): ${offCentre}`);
+console.log(`  off-centre boxes CW, unmirrored          : ${boxCwU}   (expect 0)`);
+console.log(`  off-centre boxes CW, mirrored            : ${boxCwM}   (expect 0 — D7 made this ${offCentre})`);
+
 // The two known landmines, at the exact widths the fixture used.
 console.log(`\n=== known empty-decomposition specimens ===\n`);
 for (const name of ['box', 'spike_prime_car']) {
