@@ -103,7 +103,9 @@ We copied the discipline, not the mechanism.
 
 Drafted 2026-12-06. **Coverage marks are measured, not assumed**: ✅ = asserted
 by `verify.ts` (47 checks, re-run clean 2026-12-07); ⬜ = not covered; ⚠️ =
-covered-but-wrong, see the findings.
+covered-but-wrong, see the findings. 🔁 = re-measured against the LIVE deploy by
+drive 3 (2026-12-08), appended to the row's original mark rather than replacing it;
+❌ on a drive-3 note = still failing there. See Findings — 2026-12-08 (drive 3).
 
 **The harnesses live IN THE REPO as of 2026-12-07 (card A11): `scripts/facing/`.**
 They were out-of-repo in the agent memory dir until then, with absolute
@@ -131,19 +133,19 @@ See `scripts/facing/README.md`. The drive fixture is
 
 | ID | Rung | Case | Expected | Cov |
 |---|---|---|---|---|
-| F1 | 1. explicit pin | `facing: "right"` + `velocity.x: -6` | faces **right** while moving left | ✅ |
-| F2 | 1. explicit pin | `facing: "left"` + `velocity.x: +6` | faces **left** while moving right | ✅ |
+| F1 | 1. explicit pin | `facing: "right"` + `velocity.x: -6` | faces **right** while moving left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F2 | 1. explicit pin | `facing: "left"` + `velocity.x: +6` | faces **left** while moving right | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F3 | 2. opt-out list | `arrow`, auto, moving left | **never** flips | ✅ |
 | F4 | 2. opt-out override | `arrow` + explicit `facing: "left"` | author wins, flips | ✅ |
 | F5 | 2. opt-out | `alarm_clock` / `large_analog_clock_face` in set; `ball` not | set membership | ✅ |
-| F6 | 3. velocity | cartesian `x: -6` | faces left | ✅ |
-| F7 | 3. velocity | polar `angle: 180` | faces left | ✅ |
+| F6 | 3. velocity | cartesian `x: -6` | faces left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F7 | 3. velocity | polar `angle: 180` | faces left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F8 | 3. velocity | polar **`magnitude: 0`** + angle | angle alone decides | ✅ |
 | F9 | 3. velocity | `x: 0`, or vertical-only (`angle: 90`) | **no signal** → right | ✅ |
 | F10 | 4. appliedForce | `-x` force, velocity silent | faces left | ✅ |
 | F11 | 4. acceleration | `-x` accel, other two silent | faces left | ✅ |
-| F12 | precedence | velocity ≻ appliedForce ≻ acceleration | each outranks the next | ✅ |
-| F13 | 5. default | bare sprite, nothing authored | faces **right** | ✅ |
+| F12 | precedence | velocity ≻ appliedForce ≻ acceleration | each outranks the next | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F13 | 5. default | bare sprite, nothing authored | faces **right** | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F14 | 4. polar forms | `appliedForce`/`acceleration` authored **polar** | angle decides | ✅ drive 2 |
 
 ### 2. Surface × motion
@@ -153,10 +155,10 @@ effect** — which is the part of this matrix most worth keeping.
 
 | ID | Surface | State | Expected | Cov |
 |---|---|---|---|---|
-| F15 | ramp `highSide: "left"` | seated, at rest | faces **right** (seeded −30°, cos > 0) | ✅ |
-| F16 | ramp `highSide: "right"` | seated, at rest | faces **left** (seeded **−150°**, cos < 0) | ✅ |
-| F17 | **the pair must disagree** | F15 vs F16 | `mirrored` differs — a `velocity.x` build makes both right | ✅ **the one test that matters** |
-| F18 | ramp, uphill launch | explicit polar aimed uphill | faces **uphill**; author preserved at 150° | ✅ |
+| F15 | ramp `highSide: "left"` | seated, at rest | faces **right** (seeded −30°, cos > 0) | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F16 | ramp `highSide: "right"` | seated, at rest | faces **left** (seeded **−150°**, cos < 0) | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F17 | **the pair must disagree** | F15 vs F16 | `mirrored` differs — a `velocity.x` build makes both right | ✅ **the one test that matters** · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F18 | ramp, uphill launch | explicit polar aimed uphill | faces **uphill**; author preserved at 150° | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F19 | flat, `seatOn: "ground"` | `x: -6` | faces left | ✅ |
 | F20 | flat, `seatOn: "ground"` | **at rest** | faces right — no signal exists | ✅ drive 2 |
 | F21 | **bench**, `seatOn: "<bench>"` | **at rest** | faces right — **benches seed nothing** | ✅ drive 2 |
@@ -174,12 +176,12 @@ rest" behaves differently across two of the three `seatOn` families.
 
 | ID | Collider | Manifest count | Expected | Cov |
 |---|---|---|---|---|
-| F24 | `polygon` (concave → compound) | 175 | mirrors via `mapV`; `makeCCW` renormalizes winding | ✅ **LANDED 2026-12-06** — decomposition is now mirror-stable by construction (`mirrorShapeX`); census 18→0 / 19→0 |
+| F24 | `polygon` (concave → compound) | 175 | mirrors via `mapV`; `makeCCW` renormalizes winding | ✅ **LANDED 2026-12-06** — decomposition is now mirror-stable by construction (`mirrorShapeX`); census 18→0 / 19→0 · 🔁 drive 3: 263/263 sprite pairs an exact part-for-part reflection on live (max error 0.1 mm) |
 | F25 | `circle` | 29 | mirror-**identical** | ✅ |
 | F26 | `box`, centered | 12 | → `rectangle`, its own reflection | ✅ drive 2 |
-| F27 | **`box`, off-center** | **30** | mirrored centre + reversed winding | ⚠️ see finding |
-| F28 | unknown name → rectangle fallback | 0 nulls today | no mirror needed | ⬜ |
-| F39 | **container** (synthesized open-container compound) | — | **never mirrors** — containers are excluded from auto facing (decision 2026-12-06) | ⬜ new row, asserts the exclusion |
+| F27 | **`box`, off-center** | **30** | mirrored centre + reversed winding | ⚠️ see finding · ❌ drive 3: still CW when mirrored, 30/30 on live (D7); fix = delete the reverse, see drive-1 finding 1 |
+| F28 | unknown name → rectangle fallback | 0 nulls today | no mirror needed | ⬜ · ❌ **drive 3 (O1): the collider falls back but NO artwork is drawn** — `svg: "ball"` is an invisible body with a rectangle collider; the warning is a bare `console.warn`, outside the bus |
+| F39 | **container** (synthesized open-container compound) | — | **never mirrors** — containers are excluded from auto facing (decision 2026-12-06) | ⬜ new row, asserts the exclusion · ❌ drive 3: still mirrors (wall on the wrong side, ±0.4615 m), as expected until D-F2 lands |
 
 ### 4. Invariants to assert (properties, not scenarios)
 
@@ -187,14 +189,14 @@ rest" behaves differently across two of the three `seatOn` families.
 |---|---|---|---|
 | F29 | AABB width/height unchanged | seating + off-canvas stay untouched | ✅ |
 | F30 | area preserved | isometry → inertia exact | ✅ |
-| F31 | vertex count preserved | Planck 12-cap census stays clean (inv #7) | ✅ **LANDED 2026-12-06** — now true PER DECOMPOSED PART, the metric inv #7 uses, and by construction rather than by luck; measured 0/175 in both orientations |
+| F31 | vertex count preserved | Planck 12-cap census stays clean (inv #7) | ✅ **LANDED 2026-12-06** — now true PER DECOMPOSED PART, the metric inv #7 uses, and by construction rather than by luck; measured 0/175 in both orientations · 🔁 drive 3: per-part counts identical both facings, 263/263 on live |
 | F32 | centroid x flips sign | the actual physics difference | ✅ |
 | F33 | **signed** winding preserved | engines want CCW | ✅ **asserted 2026-12-06** by `scripts/facing/mirror_stability.ts` (shoelace sign per part, not `Math.abs`): 0 of 175 mirrored entries contain a CW part |
 | F34 | every object carries a resolved boolean | no `undefined` leaks downstream | ✅ **headless only** — the browser cannot distinguish `undefined` from `false` (`flipX: e.mirrored === true`), so drive 2 could not see it; `verify.ts` asserts `typeof === 'boolean'` on every object, and that is sufficient |
-| F35 | **no mid-run re-evaluation** | t = 0 only (inv #13, #14) | ✅ drive 2 — measured over a played run |
-| F36 | body rebuilds when `mirrored` flips | the `ObjectRenderer` dep-list entry | ✅ drive 2 |
-| F37 | **Planck parity** on a mirrored collider | inv #4 — Planck is the parity check | ✅ drive 2 — via the debug ENGINE select, NOT a config field (drive-2 finding 5) |
-| F38 | **a surface never mirrors** | see finding | ⚠️ holds under `auto`, **FALSE under an authored `facing`** — measured: 60° rider/surface mismatch, 0.19 m interpenetration at t = 0, no diagnostic. Closed by the 2026-12-06 decision below |
+| F35 | **no mid-run re-evaluation** | t = 0 only (inv #13, #14) | ✅ drive 2 — measured over a played run · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F36 | body rebuilds when `mirrored` flips | the `ObjectRenderer` dep-list entry | ✅ drive 2 · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F37 | **Planck parity** on a mirrored collider | inv #4 — Planck is the parity check | ✅ drive 2 — via the debug ENGINE select, NOT a config field (drive-2 finding 5) · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
+| F38 | **a surface never mirrors** | see finding | ⚠️ holds under `auto`, **FALSE under an authored `facing`** — measured: 60° rider/surface mismatch, 0.19 m interpenetration at t = 0, no diagnostic. Closed by the 2026-12-06 decision below · ❌ drive 3: unchanged to the millimetre (−60°, −0.192 m, no message), as expected until D-F2 lands |
 
 ---
 
@@ -288,6 +290,14 @@ in the generator, and it shrinks if finding 6 lands first.
 `SVG_Generator_Open_Items.md` → SG1. The irony worth keeping: mirrored, the
 same sprite drops to 9 parts / max 10, so **the mirror accidentally fixes the
 only over-cap collider in the library.**
+
+> **SUPERSEDED — the diagnosis below is wrong; kept as the record.** The engine
+> rejected nothing: `quickDecomp` returned an EMPTY parts array at the fixture's
+> rounded height (`box` at 2.6 × 2.364), so the body had no collider at all. The
+> narrowing below missed it because it tried round sizes, not the fixture's
+> (the false-green lesson under "LANDED — A6 + A8"). Fixed by A8 (`c883b43`), with
+> the trigger removed upstream (SG2), and **confirmed fixed on live by drive 3,
+> 2026-12-08** (as D2).
 
 **8. Two sprites get their collider REJECTED by the engine, and it is not a
 facing bug.** `box` and `spike_prime_car` show "0 parts" in the `?colliders=1`
@@ -507,6 +517,79 @@ with this commit would blur a future drive regression.
    DECIDED and LANDED.
 4. **Cross-repo** — SG1/SG2/SG3 in `SVG_Generator_Open_Items.md`, sequenced
    behind step 1 (see A7 there).
+
+## Findings — 2026-12-08 (drive 3: the re-check against live)
+
+Source: `GIST_Sim_Work/VM_Agent_Testing_of_Gist/2026-12-08-facing-recheck/`, a
+sibling of the `Two_REPOS…` folder and outside both repos (`findings.md` plus an
+offline `index.html`; `proposed.patch` beside them). It had three targets: the
+live bundle `index-CKvsrOSN.js`, a local dev build of a copy at `b98c2bf`, and the
+seam harnesses run on that copy. Live and `b98c2bf` were the same build: Bill
+deployed `b98c2bf` on 2026-12-08, the bundle name matches a local build, and the
+VM found `splitOverCapRing` in the minified code. **0 sims created and 0 write
+attempts**: all 94 `writes` fields are empty, which the orchestration session
+spot-checked. This is the first drive to run both tracks together, browser and
+seam, which is what A11 was for.
+
+**Verdict: every commit since drive 2 does what it claims, and nothing
+regressed.** Every headline facing row passed on live and on dev, both as a
+picture and as a resolved value (the 🔁 marks in the matrix).
+
+The drive used the VM's own Dec 6 defect IDs. Here they are mapped to this note:
+
+| VM ID | Here | Drive 3 (measured) |
+|---|---|---|
+| D1 `wooden_bucket` | drive-2 finding 7 | ✅ **closed on live.** All 14 variants render (both engines × both facings × static, dynamic, pinned, moving, wide, seated): 2 parts `[3, 8]`, an exact reflection |
+| D2 `box`, `spike_prime_car` with no collider | drive-2 finding 8 | ✅ **closed on live.** 4 sizes each, including the fixture's 2.6 × 2.364, both facings, both engines: every body has a collider and rests on the floor (gap −0.004 to +0.026 m). Positive control: the pre-swap manifest served through a client-side route override made `collider-empty-decomp` fire, and **the A8 hull held in production** (the car's 13-vertex hull was split `[7, 8]`) |
+| D6 mirrored decomposition | drive-2 finding 6 | ✅ **closed on live.** Browser census: 263/263 pairs are an exact part-for-part reflection, max vertex error 0.1 mm |
+| D7 mirrored off-centre box is CW | drive-1 finding 1 | ❌ unchanged, 30/30. The VM's one-line `proposed.patch` deletes the reverse; in its copy that took the CW count 30 → 0 with `verify.ts` still 47/47 and the polygon hash unchanged |
+| D4 / D3 | F38 / F39 | ❌ unchanged to the millimetre, as expected until D-F2 lands |
+| D5 | not recorded here before | ❌ still present. Changing `environment.physicsEngine` through Tweak JSON blanks the page with `RapierAdapter: world not initialized (call init() first)`. Debug-panel only |
+| O1 | F28 | ❌ still present. An unknown `svg` gets a rectangle collider and **no artwork**, and a `console.warn` that never reaches the bus |
+
+**The over-cap split works in a browser.** The VM served the pre-swap library at
+the documented crossings (`dress_shoe` ×1.34, `cactus` ×1.41, `pumpkin` ×2.08,
+which its own `quickDecomp` run reproduced exactly). The largest part was 8, the
+outline unchanged (IoU ≥ 0.9999), no `collider-overcap` fired, and the bodies
+rested on both engines. **The seam track matched every baseline**: `verify.ts`
+47/47, `overcap_split.ts` `0d81875d80b49297`, `mirror_stability.ts --sweep` all
+zeros, `regress.ts` 18 / 3 mirrored / 2 bus messages, and `validate.ts` the 4 known
+failures with no fifth.
+
+**Which diagnostics reach a user on live.** The VM measured this three ways:
+whether the call site is DEV-gated, whether the message string survives in the
+production bundle, and whether it fires when triggered on live.
+
+- `collider-overcap` is DEV-gated and stripped from production. It is now also
+  **unreachable in any build**, because `splitOverCapRing` runs first. It is an
+  assertion on the split, not a report on the library.
+- `collider-empty-decomp` and `checkOffCanvas` **reach the console on live**:
+  `reportDiagnostic` calls `console.warn` unconditionally. Only the badge is
+  DEV-gated.
+- The unknown-sprite warning reaches the console on live but **never enters the
+  bus in any build**, so no badge shows it even in dev.
+
+So "every seam diagnostic is invisible in production" is true for a user who never
+opens the console, and false for the console. That is what makes the VM's console
+harvest a real instrument on live.
+
+**Corrections and loose ends from the drive.**
+- The VM's Dec 6 report said `checkChapterSplit` printed nothing. It did: the
+  Dec 6 F11, F12 and F14 logs carry it. This note never repeated the claim, so
+  nothing here changes. It is recorded so the Dec 6 report is not cited for it.
+- O9 (new, low severity): an intermittent, non-fatal `unreachable` page error at
+  the debug panel's Rapier → Planck switch. It hit 4 of 6 times on dev and 0 of 6
+  on live in a targeted repro, plus **one occurrence on live** during the drive
+  itself (the D2 Planck clip), so it is not dev-only. Not attributed. It is
+  recorded against the Rapier upgrade in `Notes_on_Engine_Upgrades_Refactor.md`.
+- The `--sweep` ran in 4 s on the VM. It runs in 3.1 s on Bill's Mac (measured
+  2026-12-09), so the "~2 min" in the harness README was stale, not a short run.
+- **For the next drive prompt (B4):** the VM's `klib.runFor` exits early during a
+  slow Planck precompute, so fix it before reuse. The draw-call recorder keys
+  sprites on `drawImage`, so any fallback that draws with `fillRect` will still
+  read as "no sprite draw". Predict that in the prompt.
+- `exported_by` is still in the live manifest; that is the generator's to fix
+  (parent `CLAUDE.md`, open item 8).
 
 ## Open questions
 

@@ -104,6 +104,13 @@ does today, and how to tell when it is done.
 >
 > SG5's text below is history from here on. Where it says the guarantee is "not
 > proposed as work" or that A10 is "what GIST owes", this block supersedes it.
+>
+> **Confirmed on live, 2026-12-08 (VM facing re-check against `b98c2bf`).** The
+> re-traced `wooden_bucket` renders in all 14 variants (2 parts `[3, 8]`); `box` and
+> `spike_prime_car` have colliders at every size tried; the split holds in a
+> browser. **`exported_by` is still in the live `/renderables/manifest.json`**,
+> holding an email address, publicly readable. That fix is the generator's
+> export, followed by a fresh export here. Do not hand-edit the manifest.
 
 > **Division of labor (settled 2026-08-07, unchanged):** gist single-sources
 > decomposition *for physics*; the generator runs the same decomposition

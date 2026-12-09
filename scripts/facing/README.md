@@ -9,7 +9,7 @@ measure the repo rather than a copy of its logic.
 
 ```bash
 npx tsx scripts/facing/mirror_stability.ts            # census at w = 2.6 m
-npx tsx scripts/facing/mirror_stability.ts --sweep    # + independent w x h sweep (~2 min)
+npx tsx scripts/facing/mirror_stability.ts --sweep    # + independent w x h sweep (~3 s; measured 2026-12-09)
 ```
 
 The instrument behind decision cards **A6** (mirror stability) and **A8**
@@ -92,7 +92,7 @@ the numbers, so do not read it as the census having aborted.
 ## `overcap_split.ts`
 
 ```bash
-npx tsx scripts/facing/overcap_split.ts                  # shipped manifest (~1 min)
+npx tsx scripts/facing/overcap_split.ts                  # shipped manifest (~3 s; measured 2026-12-09)
 npx tsx scripts/facing/overcap_split.ts <manifest.json>  # any other library
 ```
 
@@ -207,6 +207,13 @@ rect / 175 polygon, no nulls): IoU ≥ 0.97 → 54, 0.90–0.97 → 49, 0.75–0
 < 0.75 → 26. Low IoU means mirroring genuinely changes the physics, which is
 what makes the collider half of the facing feature necessary rather than
 cosmetic.
+
+**Current baseline, 2026-12-08** (the VM's facing re-check, on the shipped
+263-entry library: 32 circle / 42 rect / 189 polygon, none missing): IoU ≥ 0.97 →
+**60**, 0.90–0.97 → **50**, 0.75–0.90 → **47**, < 0.75 → **32**. Most chiral:
+`acoustic_guitar` 0.219, `comet_asteroid` 0.274, `person_walking` 0.287. The bands
+moved because the library did (189 polygons, was 175), not because the
+instrument changed. Compare future runs against this line, not the one above.
 
 ## Conventions these follow
 

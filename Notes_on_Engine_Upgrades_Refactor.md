@@ -350,6 +350,21 @@ are deferred forever.
    surprise.
 6. Delete the `console.warn` suppressor if the underlying warning is gone;
    re-date the two "0.19.3" comments.
+7. **Re-run the O9 repro before and after the bump** (added 2026-12-08). O9 is an
+   intermittent, non-fatal `[pageerror] unreachable` (a WebAssembly trap) between
+   `adapter ready, engine=rapier` and `adapter ready, engine=planck` when the
+   debug panel switches Rapier → Planck. Measured by the VM in its facing
+   re-check: 4/6 on the dev build and 0/6 on live in a targeted repro, plus one
+   occurrence on live during the drive. Planck then starts normally and every
+   later assertion passed. The VM's reading, **not measured**: the Rapier world is
+   torn down while still in use, more often under StrictMode's double effects.
+   It is not in any Dec 6 capture. Repro: `probes/p11-trap.mjs` in
+   `GIST_Sim_Work/VM_Agent_Testing_of_Gist/2026-12-08-facing-recheck/`. Its
+   sibling D5 (changing `environment.physicsEngine` through Tweak JSON blanks the
+   page with `world not initialized`) sits at the same adapter teardown/init
+   seam. That they share a cause is inferred, not shown, so check both together. Both are debug-panel only. The memory note on Safari 27.2 is
+   the precedent: one wasm panic poisons the module-scoped instance, so read the
+   FIRST console error.
 
 ### Phase 3 — conditional, on the next Rapier release wrapping core ≥ 0.35.2
 **Delete `corr` entirely** and re-verify contact forces read `m·a` directly.

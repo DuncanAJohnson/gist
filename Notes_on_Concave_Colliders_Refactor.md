@@ -1959,3 +1959,11 @@ same day and it is in `shapeHelpers.ts`.
   remains as an assertion on the splitter.
 - **Cost:** a split adds one fixture per cut, only for parts that were over cap,
   which the shipped library has none of.
+- **Confirmed in a browser and on live, 2026-12-08 (VM facing re-check, drive 3).**
+  `splitOverCapRing` is in the deployed bundle `index-CKvsrOSN.js`. On a dev build
+  serving the pre-swap library at the three documented crossings, the largest
+  built part was **8**, no `collider-overcap` fired, the union outline matched
+  the outline (IoU ≥ 0.9999), and every body rested on both engines. The A8
+  hull fallback was also exercised in production: the pre-swap `spike_prime_car`
+  hull of 13 vertices came out split `[7, 8]`, and the body rested. Details:
+  `Notes_on_Facing_Refactor.md` → Findings 2026-12-08 (drive 3).
