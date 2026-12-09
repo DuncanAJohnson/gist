@@ -57,6 +57,14 @@ reads `13/13`. **That is the fix working**: the sprite was always over the cap,
 and a reader can no longer conclude "it's fine when it faces left." It needs the
 real fix — the generator's gate (SG1) plus a re-authored outline.
 
+### Box census — added 2026-12-09 (F27 / D7)
+
+Off-centre `box` colliders are built as 4-corner polygons and skip
+decomposition, so the polygon census above never saw them. The census now
+counts them in both orientations: **42 box entries, 30 off-centre; CW unmirrored
+0, CW mirrored 0.** Before the D7 fix the mirrored count was **30**: the
+`corners.reverse()` turned every one clockwise.
+
 ### Current baseline — 2026-12-08, re-run on the post-swap library
 
 The table above is the **A6/A8 baseline on the old 175-entry library**; keep it,
@@ -136,13 +144,17 @@ dumping per-part vertex lists, and diffing:
   drive-2 finding 6 and naming the same specimens (`open_umbrella`, `arrow`,
   `runner`, `fire_truck`, `helicopter`, `ambulance`, `wooden_bucket`).
 
-## `verify.ts` — the seam track (47 checks)
+## `verify.ts` — the seam track (77 checks since 2026-12-09; 47 before)
 
 ```bash
-npx tsx scripts/facing/verify.ts        # 47 passed, 0 failed
+npx tsx scripts/facing/verify.ts        # 77 passed, 0 failed
 ```
 
 Headings, the full inference ladder, collider isometry, and the ramp pair.
+Since 2026-12-09 also: surfaces never mirror and report an ignored `facing`
+(F38), containers never auto-face but can be pinned (F39), flat seating seeds
+nothing (F20/F21), cross-rung disagreement is reported (F12), the ramp seed ranks
+below the force rungs, and an off-centre box is CCW in both orientations (F27).
 **Numbers are written RE-DERIVABLE**: every expectation states the geometry it
 comes from, so the harness can be rebuilt from the file alone.
 
@@ -152,7 +164,7 @@ seeds its resting rider with `{magnitude: 0, angle: -30}` — cos > 0, so it fac
 left, **not** +150 — cos < 0, so it faces **left**. A `velocity.x`
 implementation reads **0 for both**, so *"both trucks face right"* is the bug
 signature. That one assertion (`THE PAIR DISAGREES`) is the test that matters;
-the other 46 are scaffolding around it.
+the rest are scaffolding around it.
 
 This is the track the browser cannot replace: it settles **properties at the
 seam**, where the browser measures **pictures**. F34 is the standing example — a

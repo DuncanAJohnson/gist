@@ -573,10 +573,13 @@ function RefactorRoadmap() {
           collider mirror is not decomposition-stable (18 of 175 sprites change
           part count), so the note carries that fix and the F1&ndash;F39 matrix
           (ID set ratified 2026-12-06). All 16 decision-console cards are now
-          answered &mdash; <strong>15 decided, 1 deferred</strong> &mdash; and the
-          next code step is a single <code>shapeHelpers.ts</code> commit: make the
-          mirror decomposition-stable, and guard the empty-decomposition case that
-          can otherwise leave a body with <em>no collider at all</em>.
+          answered &mdash; <strong>15 decided, 1 deferred</strong>. The
+          decomposition fix shipped 2026-12-06 and was re-confirmed on live by a
+          third drive 2026-12-08. <strong>The conservative ladder LANDED
+          2026-12-09</strong>: surfaces never mirror, containers never auto-face
+          (an explicit <code>facing</code> still flips one), a pushed ramp rider
+          faces the push, and disagreements are reported. Waiting on the
+          generator's <code>mirrorable</code> flag (SG3).
         </li>
       </ul>
 
