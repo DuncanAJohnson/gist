@@ -1,0 +1,10 @@
+rapier 0.19.3    60 Hz  iters  1  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.276 mm
+rapier 0.19.3    60 Hz  iters  2  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.276 mm
+rapier 0.19.3    60 Hz  iters  4  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.276 mm
+rapier 0.19.3    60 Hz  iters  8  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.276 mm
+rapier 0.19.3    60 Hz  iters 16  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.275 mm
+rapier 0.19.3   480 Hz  iters  1  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.276 mm
+rapier 0.19.3   480 Hz  iters  2  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.275 mm
+rapier 0.19.3   480 Hz  iters  4  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.273 mm
+rapier 0.19.3   480 Hz  iters  8  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.267 mm
+rapier 0.19.3   480 Hz  iters 16  N/(m·g) = 1.0000  (min 1.0000, max 1.0000)  |friction| = 0.0e+0 N  y-drift = -1.245 mm

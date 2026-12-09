@@ -1,0 +1,12 @@
+rapier 0.21.0    60 Hz  iters  1  N/(m·g) = 0.5000  (min 0.5000, max 0.5000)  |friction| = 0.0e+0 N  y-drift = -0.086 mm
+rapier 0.21.0    60 Hz  iters  2  N/(m·g) = 0.6667  (min 0.6667, max 0.6667)  |friction| = 0.0e+0 N  y-drift = -0.086 mm
+rapier 0.21.0    60 Hz  iters  4  N/(m·g) = 0.8000  (min 0.8000, max 0.8000)  |friction| = 0.0e+0 N  y-drift = -0.086 mm
+rapier 0.21.0    60 Hz  iters  8  N/(m·g) = 0.8889  (min 0.8889, max 0.8889)  |friction| = 0.0e+0 N  y-drift = -0.086 mm
+rapier 0.21.0    60 Hz  iters 16  N/(m·g) = 0.9412  (min 0.9412, max 0.9412)  |friction| = 0.0e+0 N  y-drift = -0.085 mm
+rapier 0.21.0   480 Hz  iters  1  N/(m·g) = 0.5000  (min 0.5000, max 0.5000)  |friction| = 0.0e+0 N  y-drift = -0.086 mm
+rapier 0.21.0   480 Hz  iters  2  N/(m·g) = 0.6667  (min 0.6667, max 0.6667)  |friction| = 0.0e+0 N  y-drift = -0.085 mm
+rapier 0.21.0   480 Hz  iters  4  N/(m·g) = 0.8000  (min 0.8000, max 0.8000)  |friction| = 0.0e+0 N  y-drift = -0.084 mm
+rapier 0.21.0   480 Hz  iters  8  N/(m·g) = 0.8889  (min 0.8889, max 0.8889)  |friction| = 0.0e+0 N  y-drift = -0.081 mm
+rapier 0.21.0   480 Hz  iters 16  N/(m·g) = 0.9412  (min 0.9412, max 0.9412)  |friction| = 0.0e+0 N  y-drift = -0.072 mm
+(node:17351) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

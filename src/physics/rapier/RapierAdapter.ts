@@ -38,20 +38,11 @@ function loadRapier(): Promise<RAPIER> {
   if (!rapierModulePromise) {
     rapierModulePromise = (async () => {
       const R = await import('@dimforge/rapier2d-compat');
-      // @dimforge/rapier2d-compat 0.19.x's own init() passes a Uint8Array to
-      // the underlying WASM loader, which triggers a "deprecated parameters …
-      // pass a single object instead" console.warn. It's internal to the
-      // compat bundle (no caller-side fix), so suppress it just for this call.
-      const origWarn = console.warn;
-      console.warn = (...args: unknown[]) => {
-        if (typeof args[0] === 'string' && args[0].includes('deprecated parameters for the initialization function')) return;
-        origWarn.apply(console, args);
-      };
-      try {
-        await R.init();
-      } finally {
-        console.warn = origWarn;
-      }
+      // No console.warn suppressor any more: 0.19.x's compat init() passed a
+      // bare Uint8Array to the WASM loader and tripped a "deprecated parameters"
+      // warning; 0.21.0's passes `{module_or_path}` and is silent (checked
+      // 2026-12-09).
+      await R.init();
       return R;
     })();
   }
@@ -228,6 +219,8 @@ class RapierPhysicsBody implements PhysicsBody {
     // Scaling every collider by the same factor preserves the compound's mass
     // DISTRIBUTION, so the centre of mass stays put and the recomputed inertia
     // stays physical (heavier body → proportionally harder to spin).
+    // Re-verified on 0.21.0, 2026-12-09: 5 kg → 2 kg → 8 kg reads back exactly
+    // (scripts/engine_upgrade/mass_setter_check.ts).
     const n = this.rigid.numColliders();
     if (n === 0) return;
     // A dynamic body at exactly 0 kg is degenerate (infinite acceleration);
@@ -306,15 +299,17 @@ class RapierPhysicsBody implements PhysicsBody {
     // solver iterations, so this is the correct divisor.
     const dt = world.timestep;
     if (!(dt > 0)) return out;
-    // Rapier 0.19's TGS-soft solver runs numSolverIterations substeps PLUS one
-    // extra stabilization iteration, and contactImpulse() accumulates across
-    // all of them — so raw J/dt overshoots the true force by (i+1)/i.
-    // Empirically exact across iteration counts 1–16 (step-3 harness probe,
-    // 2026-08-06): a 2 kg resting box reads N/(m·g) = 2.0, 1.5, 1.25, 1.125,
-    // 1.0625 for i = 1, 2, 4, 8, 16. Read i live so the debug-panel solver-
-    // iterations knob keeps the correction consistent.
-    const iters = world.integrationParameters.numSolverIterations;
-    const corr = iters / (iters + 1);
+    // NO iteration correction, by design. contactImpulse() is the total impulse
+    // over the step, so J/dt is the force. Rapier core 0.35.2 fixed the "one
+    // substep too many" that made core 0.30 (rapier2d-compat 0.19.3) overshoot
+    // by (i+1)/i, and this adapter used to multiply by i/(i+1) to undo it.
+    // Measured on rapier2d-compat 0.21.0 (core 0.36) with
+    // scripts/engine_upgrade/contact_force_probe.ts, 2026-12-09: a resting 2 kg
+    // box reads N/(m·g) = 1.0000 at i = 1, 2, 4, 8, 16 with no factor, and
+    // exactly i/(i+1) with the old factor left in (11% low at the shipped 8).
+    // If a future Rapier changes this again, that probe is the check — it reads
+    // through this method, so it tests what the FBD arrows draw (invariant #14
+    // closure would NOT catch it: normal and friction scale together).
 
     const n = this.rigid.numColliders();
     for (let i = 0; i < n; i++) {
@@ -337,10 +332,10 @@ class RapierPhysicsBody implements PhysicsBody {
           for (let c = 0; c < count; c++) {
             const jn = manifold.contactImpulse(c);
             const jt = manifold.contactTangentImpulse(c);
-            out.normal.x += (sign * nx * jn * corr) / dt;
-            out.normal.y += (sign * ny * jn * corr) / dt;
-            out.friction.x += (sign * tx * jt * corr) / dt;
-            out.friction.y += (sign * ty * jt * corr) / dt;
+            out.normal.x += (sign * nx * jn) / dt;
+            out.normal.y += (sign * ny * jn) / dt;
+            out.friction.x += (sign * tx * jt) / dt;
+            out.friction.y += (sign * ty * jt) / dt;
           }
         });
       });
@@ -424,7 +419,8 @@ export class RapierAdapter implements PhysicsAdapter {
     // below-breakaway scenes that teach static friction.
     //
     // Global at CREATION rather than a per-body knob because Rapier exposes no
-    // runtime canSleep setter (0.19.3): setCanSleep lives on RigidBodyDesc, so
+    // runtime canSleep setter (0.19.3; still none on 0.21.0, re-checked
+    // 2026-12-09): setCanSleep lives on RigidBodyDesc, so
     // a runtime toggle would mean recreating the body. Deliberately NOT a
     // debug toggle either — a knob that changes trajectories would have to
     // join the frame-cache key (invariant #13); a constant doesn't.
