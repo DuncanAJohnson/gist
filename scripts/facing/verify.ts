@@ -129,5 +129,39 @@ ok('uphill author PRESERVED at 150deg', (out.find(o => o.id === 'uphill')!.veloc
 console.log(`  (bus during this expansion: ${getDiagnosticsSnapshot().length} message(s))`);
 getDiagnosticsSnapshot().forEach(d => console.log(`    - ${d.message.slice(0, 95)}`));
 
+// ------------------------------------------- D-F1 + D-F2 items 1–2 (2026-12-09)
+console.log('\n== surfaces never mirror; containers never AUTO-face; flat seeds nothing ==');
+const busKeys = () => getDiagnosticsSnapshot().map(d => d.key);
+clearDiagnostics();
+const sc = expandObjects([
+  // F38: a ramp that authors facing:"left" must not mirror, and its rider is
+  // posed from highSide exactly as if the field were absent (seeded -30deg).
+  mk({ id: 'ramp_L', x: 11, y: 0, facing: 'left', ramp: { angle: 30, run: 18, highSide: 'left' }, width: undefined, height: undefined, svg: undefined } as any),
+  mk({ id: 'rider_L', x: 8, seatOn: 'ramp_L' }),
+  // Same for a bench, and a bench rider at rest seeds nothing (D-F1).
+  mk({ id: 'bench_R', x: 0, y: 0, facing: 'right', bench: { y: 10, from: 20, to: 30 }, width: undefined, height: undefined, svg: undefined } as any),
+  mk({ id: 'bench_rider', x: 25, seatOn: 'bench_R' }),
+  // D-F1 on the ground.
+  mk({ id: 'ground_rider', x: 40, seatOn: 'ground' }),
+  // F39: a container moving left under auto stays unmirrored...
+  { id: 'cup_auto', x: 5, y: 0, container: { innerWidth: 0.6, wallHeight: 0.6, mode: 'grounded', walls: 'right' }, velocity: { x: -4, y: 0 } } as any,
+  // ...but an EXPLICIT facing on a container still wins (Bill, 2026-12-09).
+  { id: 'cup_pinned', x: 15, y: 0, container: { innerWidth: 0.6, wallHeight: 0.6, mode: 'grounded' }, facing: 'left' } as any,
+], env as any);
+const sm = (id: string) => sc.find(o => o.id === id)?.mirrored;
+ok('F38 ramp with facing:"left" does NOT mirror', sm('ramp_L'), false);
+ok('F38 its rider is still posed down-slope (faces right)', sm('rider_L'), false);
+approx('F38 rider seeded angle unchanged at -30deg', (sc.find(o => o.id === 'rider_L')!.velocity as any).angle, -30, 1e-3);
+ok('bench with facing:"right" does not mirror', sm('bench_R'), false);
+ok('ignored facing reported for the ramp', busKeys().includes('facing-ignored:ramp_L'), true);
+ok('ignored facing reported for the bench ("right" included)', busKeys().includes('facing-ignored:bench_R'), true);
+ok('F21 bench rider at rest faces right', sm('bench_rider'), false);
+ok('F21 bench rider gets NO seeded velocity (flat seeds nothing)', sc.find(o => o.id === 'bench_rider')!.velocity, undefined);
+ok('F20 ground rider at rest faces right', sm('ground_rider'), false);
+ok('F20 ground rider gets NO seeded velocity', sc.find(o => o.id === 'ground_rider')!.velocity, undefined);
+ok('F39 container moving left does NOT auto-face', sm('cup_auto'), false);
+ok('F39 explicit facing:"left" on a container still mirrors', sm('cup_pinned'), true);
+ok('no facing-ignored report for a container', busKeys().some(k => k.startsWith('facing-ignored:cup')), false);
+
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);
 process.exit(fail === 0 ? 0 : 1);

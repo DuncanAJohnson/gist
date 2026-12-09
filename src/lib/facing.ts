@@ -133,8 +133,9 @@ export function authoredHeadingX(
  * Should this object's sprite and collider be mirrored?
  *
  * Priority ladder, highest first:
+ *   0. a SURFACE (`ramp` or `bench`) never mirrors, whatever it authors
  *   1. explicit `facing: 'left' | 'right'` — the author's word, final
- *   2. the opt-out list (auto only)
+ *   2. a CONTAINER, and the opt-out list (auto only) — never auto-face
  *   3. authored `velocity` direction — covers moving objects, ramp-seated
  *      riders (via the seeded down-slope angle) and up-slope launches
  *   4. `appliedForce`, then `acceleration` — a body at rest about to be pushed
@@ -143,15 +144,35 @@ export function authoredHeadingX(
  * Rungs 3–4 all read through `authoredHeadingX`, so every one of them is
  * polar-safe. Rung 4's order matches the chapter order: `appliedForce` is the
  * dynamics cause, `acceleration` the kinematic stipulation.
+ *
+ * Rungs 0 and 2's container half are D-F2 (Notes_on_Facing_Refactor.md,
+ * decided 2026-12-06, landed 2026-12-09):
+ *  - A surface's orientation is already stated by `highSide` (ramp) or
+ *    `from`/`to` (bench), and its riders are posed from THAT. Mirroring the
+ *    surface would flip the incline under riders posed for the original — the
+ *    measured F38 failure: a 60° tilt mismatch and 0.19 m of interpenetration
+ *    at t = 0. So an authored `facing` on a surface is ignored, and
+ *    `checkFacingIgnored` in objectExpansion.ts reports it.
+ *  - A container's `walls` side is a world-frame statement, so `auto` must not
+ *    overrule it: a `walls: "right"` wagon moving left would otherwise end up
+ *    with its wall at the front. An EXPLICIT `facing` still wins, by Bill's
+ *    call 2026-12-09: teachers read and edit the JSON, and to them a container
+ *    is just another object, so the same affordance should work on it.
  */
 export function resolveMirrored(
-  obj: Pick<ExpandedObjectConfig, 'svg' | 'facing' | 'velocity' | 'appliedForce' | 'acceleration'>,
+  obj: Pick<
+    ExpandedObjectConfig,
+    'svg' | 'facing' | 'velocity' | 'appliedForce' | 'acceleration' | 'ramp' | 'bench' | 'container'
+  >,
   angleScale: number,
 ): boolean {
+  if (obj.ramp || obj.bench) return false;
+
   const facing = obj.facing ?? 'auto';
   if (facing === 'left') return true;
   if (facing === 'right') return false;
 
+  if (obj.container) return false;
   if (NON_FLIPPING_SPRITES.has(obj.svg)) return false;
 
   const heading =

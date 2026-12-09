@@ -1123,6 +1123,32 @@ export function checkOffCanvas(
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
+ * A surface never mirrors (D-F2 item 1, landed 2026-12-09): `resolveMirrored`
+ * ignores an authored `facing` on a ramp or bench, because the surface's
+ * orientation is already stated by `highSide` / `from`–`to` and its riders are
+ * posed from that. This says so on the bus rather than ignoring it silently —
+ * the `ramp-derived-wins:` precedent. Any explicit value is reported, `"right"`
+ * included: it changes nothing today, but it is still a second statement the
+ * runtime is not reading.
+ */
+export function checkFacingIgnored(objects: ExpandedObjectConfig[]): void {
+  for (const obj of objects) {
+    const kind = obj.ramp ? 'ramp' : obj.bench ? 'bench' : null;
+    if (!kind || (obj.facing !== 'left' && obj.facing !== 'right')) continue;
+    reportDiagnostic(
+      `facing-ignored:${obj.id}`,
+      `checkFacingIgnored: ${kind} "${obj.id}" authors facing: "${obj.facing}", ` +
+        `which is ignored — a ${kind} never mirrors, because its riders are posed ` +
+        `from ${kind === 'ramp' ? '`ramp.highSide`' : '`bench.from` / `bench.to`'}. ` +
+        (kind === 'ramp'
+          ? 'To slope it the other way, change `ramp.highSide`. '
+          : '') +
+        `Remove the facing field.`,
+    );
+  }
+}
+
+/**
  * The seam entry point — JsonSimulation calls this (post dedupeObjectIds)
  * instead of expandContainerObjects directly. Ordinary complete objects pass
  * through all three passes untouched.
@@ -1154,6 +1180,7 @@ export function expandObjects(
   // mirror-invariant for both checks (an AABB is unchanged by a mirror), so
   // their position in this order relative to the facing pass is free.
   checkChapterSplit(faced, env.airResistanceEnabled);
+  checkFacingIgnored(faced);
   checkOffCanvas(faced, env.sceneWidth, env.sceneHeight, env.unitLabel);
   return faced;
 }
