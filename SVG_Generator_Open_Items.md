@@ -275,9 +275,9 @@ sweep returns 0 zero-part results.
 > balls and `milk_carton` stop auto-flipping, and an explicit `facing` no longer
 > flips any of the 18. So it is its own planned change, with `verify.ts` rows
 > and the `/docs/facing` teacher page updated alongside (that page currently says
-> arrows and clock faces "are left alone"; after the change, arrows will flip
-> under `auto` only when pinned, as now, and numbered or lettered sprites will
-> never flip).
+> arrows and clock faces "are left alone"; after the change, arrows keep today's
+> behaviour (never auto-flip, flip when pinned), and the 18 numbered or lettered
+> sprites never flip at all, pinned or not).
 
 gist's facing feature mirrors a sprite **and its collider** together from one
 derived boolean. Three sprites must never mirror because mirroring is not merely
