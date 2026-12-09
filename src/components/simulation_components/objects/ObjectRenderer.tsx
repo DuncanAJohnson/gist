@@ -4,6 +4,7 @@ import type { SIObjectConfig } from './types';
 import type { BodyDef, PhysicsBody, ShapeDescriptor } from '../../../physics/types';
 import { getManifestItem } from '../../../lib/renderableManifest';
 import { scaleManifestColliderToShape } from '../../../physics/shapeHelpers';
+import { reportDiagnostic } from '../../../lib/diagnosticsBus';
 
 // Phase 2a air-resistance defaults. The per-frame quadratic drag model in
 // JsonSimulation reads `userData.dragCdA` (= Cd · A, factored apart from
@@ -84,8 +85,17 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
       );
     } else {
       if (!item) {
-        console.warn(
-          `ObjectRenderer: svg "${svg}" not found in manifest; falling back to a plain rectangle collider.`,
+        // On the bus, not a bare console.warn (VM finding O1, 2026-12-08): the
+        // old warn reached the console only, so the badge never showed it. The
+        // sprite draw falls back to a filled rectangle of the same footprint
+        // (visuals/Renderable.ts), so the body is visible as well as reported.
+        // Known gap, shared with A8's `collider-empty-decomp`: the bus clears on
+        // every re-expansion, but this only re-reports when the body rebuilds.
+        reportDiagnostic(
+          `unknown-svg:${id}`,
+          `ObjectRenderer: "${id}" asks for svg "${svg}", which is not in the ` +
+            `manifest, so it is drawn as a plain grey rectangle with a rectangle ` +
+            `collider of the same size. Use a name from the renderables list.`,
         );
       } else {
         // Manifest entry exists but lacks a collider definition (e.g. legacy

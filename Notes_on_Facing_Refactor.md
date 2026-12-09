@@ -180,7 +180,7 @@ rest" behaves differently across two of the three `seatOn` families.
 | F25 | `circle` | 29 | mirror-**identical** | ✅ |
 | F26 | `box`, centered | 12 | → `rectangle`, its own reflection | ✅ drive 2 |
 | F27 | **`box`, off-center** | **30** | mirrored centre + reversed winding | ⚠️ see finding · ❌ drive 3: still CW when mirrored, 30/30 on live (D7); fix = delete the reverse, see drive-1 finding 1 |
-| F28 | unknown name → rectangle fallback | 0 nulls today | no mirror needed | ⬜ · ❌ **drive 3 (O1): the collider falls back but NO artwork is drawn** — `svg: "ball"` is an invisible body with a rectangle collider; the warning is a bare `console.warn`, outside the bus |
+| F28 | unknown name → rectangle fallback | 0 nulls today | no mirror needed | ⬜ · ❌ **drive 3 (O1): the collider falls back but NO artwork is drawn** — `svg: "ball"` is an invisible body with a rectangle collider; the warning is a bare `console.warn`, outside the bus · ✅ **FIXED 2026-12-09:** an unknown name now draws a plain grey rectangle of the body's own footprint (the collider's shape) and reports `unknown-svg:<id>` on the bus. Checked in a browser on dev (`twoBoxes` with `boxB` served as `ball`): grey box drawn, badge 1. No headless harness can see a draw |
 | F39 | **container** (synthesized open-container compound) | — | **never mirrors** — containers are excluded from auto facing (decision 2026-12-06) | ⬜ new row, asserts the exclusion · ❌ drive 3: still mirrors (wall on the wrong side, ±0.4615 m), as expected until D-F2 lands |
 
 ### 4. Invariants to assert (properties, not scenarios)
