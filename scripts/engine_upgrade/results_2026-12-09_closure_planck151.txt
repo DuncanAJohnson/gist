@@ -1,0 +1,8 @@
+planck 1.5.1  rest-flat        at rest, N = mg, f = 0
+    closure residual: worst 0.000%, mean 0.000% of mg, 0/480 frames over 0.5%   mean a_along = -0.000 m/s²   |N| = 19.620 N (0.000, 19.620)   f = (-0.000, 0.000) |f| = 0.000 N   moved 15.00 mm   asleep 0/600 frames
+planck 1.5.1  slide-ramp       slides, a = g(sin − µcos) = 2.43 m/s²
+    closure residual: worst 0.000%, mean 0.000% of mg, 0/302 frames over 0.5%   mean a_along = 2.433 m/s²   |N| = 18.437 N (6.306, 17.325)   f = (-1.732, 0.631) |f| = 1.844 N   moved 60490.39 mm   asleep 0/600 frames
+planck 1.5.1  stuck-ramp       below breakaway: at rest, f = mg·sin20 = 6.71 N
+    closure residual: worst 0.000%, mean 0.000% of mg, 0/480 frames over 0.5%   mean a_along = 0.000 m/s²   |N| = 18.437 N (6.306, 17.325)   f = (-6.306, 2.295) |f| = 6.710 N   moved 15.00 mm   asleep 0/600 frames
+planck 1.5.1  stuck-flat-push  pushed at half breakaway: at rest, f = −4.905 N
+    closure residual: worst 0.000%, mean 0.000% of mg, 0/480 frames over 0.5%   mean a_along = -0.000 m/s²   |N| = 19.620 N (0.000, 19.620)   f = (-4.905, 0.000) |f| = 4.905 N   moved 15.00 mm   asleep 0/600 frames

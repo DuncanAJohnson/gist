@@ -1,0 +1,22 @@
+planck 1.4.2 · rapier 0.21.0 · 189 polygon colliders × 2 facings, native aspect, larger side 1 m
+§B raw-outline prediction (1.4.2 formula, one fixture): median 5.00%  worst 29.14%
+planck, density (the bug)          COM err (of extent): median 2.10%  p90 7.21%  worst 19.13%  >1%: 285/378   |  I err: median 1.70%  worst 47.21%
+rapier, density (control)          COM err (of extent): median 0.00%  p90 0.01%  worst 0.23%  >1%: 0/378   |  I err: median 0.00%  worst 1.59%
+  control's worst: paper_airplane, 1 parts — Rapier builds each part with convexHull, f32
+planck, mass override              COM err (of extent): median 2.10%  p90 7.21%  worst 19.13%  >1%: 285/378   |  I err: median 1.70%  worst 47.21%
+rapier, mass override (count split) COM err (of extent): median 9.63%  p90 23.93%  worst 37.58%  >1%: 308/378   |  I err: median 31.42%  worst 162.65%
+  rapier override, single-part only: COM worst 0.23% (66 rows)
+
+worst 12, planck density:
+  glass_of_water           native   parts  2  COM  19.13%  I   0.14%
+  wooden_bucket            mirrored parts  2  COM  17.19%  I   0.12%
+  wooden_bucket            native   parts  2  COM  17.07%  I   0.12%
+  glass_of_water           mirrored parts  2  COM  14.71%  I   0.11%
+  hippo                    native   parts  6  COM  14.27%  I   1.69%
+  gold_ingot               native   parts  1  COM  12.97%  I   0.00%
+  coffee_maker             mirrored parts  6  COM  12.06%  I   6.10%
+  blender                  native   parts  5  COM  11.46%  I  25.85%
+  candle                   mirrored parts  4  COM  11.40%  I   1.07%
+  fire_truck               mirrored parts  5  COM  10.60%  I   3.24%
+  candle                   native   parts  4  COM  10.55%  I  12.54%
+  fire_truck               native   parts  5  COM  10.34%  I   5.03%

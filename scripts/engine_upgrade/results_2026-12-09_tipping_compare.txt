@@ -1,0 +1,8 @@
+A = results_2026-12-09_tipping_planck1.4.2_rapier0.21.0.tsv
+B = results_2026-12-09_tipping_planck1.5.1.tsv
+planck(A) vs rapier(A)                       density  disagree  241/2389 settled  (79 sprites)   unsettled in either 257
+planck(B) vs rapier(A)                       density  disagree   92/2505 settled  (42 sprites)   unsettled in either 141
+planck(B) vs planck(A) — cells that moved    density  disagree  193/2404 settled  (72 sprites)   unsettled in either 242
+planck(A) vs rapier(A)                       mass     disagree  566/2320 settled  (117 sprites)   unsettled in either 326
+planck(B) vs rapier(A)                       mass     disagree  511/2418 settled  (107 sprites)   unsettled in either 228
+planck(B) vs planck(A) — cells that moved    mass     disagree  192/2404 settled  (72 sprites)   unsettled in either 242
