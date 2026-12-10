@@ -309,7 +309,7 @@ vector-rep Phase 1 the moment the field lands.
 
 ## Decisions deferred
 
-1. **Force vs impulse semantics in the JSON.** ~~Lean: keep this.~~ **RATIFIED 2026-08-09 (Bill)** — Newtons at every surface a human or an LLM touches; one conversion line in `onUpdate`; the adapter speaks impulse. `J = F · FIXED_DT_SECONDS` (verified against the loop, NOT `substepDt` — that under-delivers 8×). Two properties earned free: both engines are natively impulse solvers, and the mass slider works by construction since mass never enters the conversion. See **Findings 2026-08-09 (Goal 2, item #3)** — which also records the one place the abstraction leaks (delivery is a frame-boundary kick, not a spread push, unlike gravity) and the revised Phase 1 acceptance test that measures it.
+1. **Force vs impulse semantics in the JSON.** ~~Lean: keep this.~~ **RATIFIED 2026-08-09 (Bill)** — ⚠️ **the "adapter speaks impulse" half was SUPERSEDED 2026-12-09 (Bill): the adapter now takes a constant force, `PhysicsBody.setAppliedForce`; see Findings 2026-12-09 at the end. "Newtons at every surface a human or an LLM touches" is unchanged.** — Newtons at every surface a human or an LLM touches; one conversion line in `onUpdate`; the adapter speaks impulse. `J = F · FIXED_DT_SECONDS` (verified against the loop, NOT `substepDt` — that under-delivers 8×). Two properties earned free: both engines are natively impulse solvers, and the mass slider works by construction since mass never enters the conversion. See **Findings 2026-08-09 (Goal 2, item #3)** — which also records the one place the abstraction leaks (delivery is a frame-boundary kick, not a spread push, unlike gravity) and the revised Phase 1 acceptance test that measures it.
 2. **Off-center forces (torque from a force).** PhET Basics doesn't need them — bodies are translation-only on flat ground. Defer `applyImpulseAtPoint` until a sim actually needs torque-from-force.
 3. **`frictionStatic` field — alias or remove?** Done: **removed** from `BodyDef` + schema + prompt (2026-05-11). The principled `μs / μk` story will return as part of the opt-in `frictionDemo` mode (see the Static-friction demo section), not as a per-body field that's silently a no-op for ordinary sims.
 4. **Camera follow / scrolling background.** Not a physics concern — separate UI work; flag for whoever owns the canvas/viewport code.
@@ -798,7 +798,11 @@ overlay now draws all five: gravity, drag, normal, friction, net. Only
 `force-applied` remains unwired.
 
 **3c — THE SPIKE FINDING: zero jitter in the canonical teaching
-scenarios.** The 2026-07-19 research predicted impulse-solver readback
+scenarios.** ⚠️ **DATED, not a property (2026-12-09): on Rapier 0.21.0 a box HELD
+on a 20° ramp jitters on every frame (mean 3.3% of mg, max 4.6%); Planck still
+reads 0.000%. Measured on 0.19.3 / core 0.30, which is what this finding was. See
+Findings 2026-12-09 at the end; open, to be characterized after the Planck
+upgrade.** The 2026-07-19 research predicted impulse-solver readback
 would "shimmer and not cleanly sum to a stable net." Empirically, on BOTH
 engines at 1/60: resting box N = 19.600 N exact (std 0.0000 over the awake
 window); 30° ramp slide N = 16.974 = mg·cosθ exact, |Ff| = 4.244 = µN
@@ -3019,3 +3023,59 @@ ships) is unchanged, but the hold is better supported than it was this morning.
 the pair is currently IN CONTACT (the contact-force seam knows) — now the
 natural next step rather than a nicety, since the auto-pair deliberately shows
 a DECLARED contact that the solver may have ended.
+
+### Findings 2026-12-09 — `appliedForce` now reaches the engine as a FORCE, not an impulse (SUPERSEDES the 2026-08-09 delivery)
+
+**Why.** The Rapier upgrade to 0.21.0 (core 0.36, `987b053`) made the per-step
+impulse `J = F · dt_of_the_next_step` leak through static friction. A 2 kg box on
+µ 0.5, pushed at half its breakaway force, crept **0.59 mm/s** (0.07 mm/s at a
+quarter, 2.8 mm/s at 0.9; 4.7 mm/s at 60 Hz). On 0.19.3 the same push held. The
+clue was that gravity-driven tangential load did NOT creep (a box held on a 20°
+ramp moved 0.00 mm): gravity is integrated by the engine inside its substeps,
+while the impulse was a kick before each step.
+
+**What changed.** New `PhysicsBody.setAppliedForce(F)` (newtons, constant until
+set again). `handlePreStep` sets it on every dynamic body before every step,
+**zero included**, because a force now persists: skipping zero would leave a body
+pushed after its slider returned to 0. Engine differences stay in the adapters
+(invariant #4): Rapier's user force persists until `resetForces`, so its adapter
+resets and re-adds only when the value changes; Planck clears forces after every
+`world.step()`, so its adapter re-applies the stored force before each step.
+`applyImpulse` stays on the interface; nothing in the app calls it now.
+
+**Measured** (`scripts/engine_upgrade/applied_force_creep.ts`, displacement after 10 s):
+
+| load / breakaway | Rapier 0.21 impulse | Rapier 0.21 force | Planck 1.4.2 impulse | Planck 1.4.2 force |
+|---|---|---|---|---|
+| 0.25 | 0.70 mm | **0.00 mm** | 0.00 mm | 0.00 mm |
+| 0.5 | 5.90 mm | **0.00 mm** | 0.00 mm | 0.00 mm |
+| 0.9 | 27.70 mm | **0.00 mm** | 0.00 mm | 0.00 mm |
+| 0.5 at 60 Hz | 47.19 mm | **0.03 mm** | 0.02 mm | 0.02 mm |
+| 1.1 (kinetic a, expect 0.491) | 0.491 | 0.491 | 0.491 | 0.491 |
+
+On Planck the two paths are **byte-identical** (Box2D integrates `v += dt·F/m` in
+the same pass as gravity, which is the impulse arithmetically), so Planck
+trajectories do not move. FBD closure through the new path is exact on both
+engines for rest, ramp slide and the pushed-at-half-breakaway case
+(`closure_and_sleep_check.ts`, `ENGINE=planck` for Planck).
+
+**Corrected along the way.** The `applyImpulse` docstring and the docs site's
+Runtime loop page both said "both engines CLEAR accumulated forces after every
+substep". True of Planck only; Rapier keeps a user force until it is reset.
+
+**What survives from 2026-08-09.** Newtons at every authoring surface; one
+resolve site (`userData.appliedForce`) read by physics, arrow, readouts and
+replay; and the per-ENGINE-STEP hook itself. The "never convert over the logical
+frame dt" lesson still holds for any impulse; a force carries no dt, so it cannot
+make that mistake.
+
+**Found while checking, NOT caused by this change (open).** On 0.21.0 a box HELD
+on a 20° ramp reads a per-frame closure residual on every frame, mean 3.3% of mg
+(max 4.6%, about 0.65 N against 6.7 N of friction), while the averaged forces are
+exact. Flat contacts read clean, a SLIDING ramp contact reads clean (mean
+0.014%), Planck reads 0.000%, and 0.19.3 read 0.000%. It came in with the Rapier
+commit, and may show as flickering normal/friction arrows on a rider held on a
+ramp. Candidate fix, not tried: average contact forces over all of a frame's
+substeps instead of reading the last one. **Plan (Bill, 2026-12-09): characterize
+after the Planck upgrade, then evaluate fixes.** Tracked as open question 3 in
+`Notes_on_Engine_Upgrades_Refactor.md`.

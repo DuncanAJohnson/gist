@@ -429,11 +429,13 @@ function RefactorRoadmap() {
           <strong>Applied forces + air resistance</strong> — both rely on a
           substep-correct formulation, but they reach it differently, and the difference
           is measured rather than assumed. Drag is a body PROPERTY (<code>linearDamping</code>),
-          so the engine applies it inside every substep. Force is an IMPULSE, and it must
-          be delivered per engine step via <code>onPreStep(adapter, dt)</code> with{' '}
-          <code>J = F · dt_of_that_step</code>; converting over the logical frame dt
-          collapsed measured breakaway from 19.6 N to 6 N. Drag needs no per-step hook;
-          force does.
+          so the engine applies it inside every substep. Force, since 2026-12-09, is a
+          constant FORCE set before every engine step via <code>onPreStep(adapter, dt)</code>{' '}
+          (<code>body.setAppliedForce</code>), so the engine also integrates it inside every
+          substep. It was an impulse <code>J = F · dt_of_that_step</code> from 2026-08-09; on
+          Rapier 0.21.0 that impulse leaked through static friction (0.59 mm/s creep at half
+          breakaway), and the force path holds to 0.00 mm. Converting over the logical frame
+          dt had collapsed measured breakaway from 19.6 N to 6 N, which is why the hook exists.
         </li>
         <li>
           <strong>Vector representation + LLM prompting</strong> — the schema description prose

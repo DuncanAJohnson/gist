@@ -280,6 +280,9 @@ const getNestedValue = (obj: any, path: string, gravity: Vec2): any => {
   return path.split('.').reduce((current, key) => current?.[key], obj);
 };
 
+/** Shared zero for handlePreStep: a body with no resolved force gets this, never `undefined`. */
+const ZERO_FORCE: Vec2 = Object.freeze({ x: 0, y: 0 }) as Vec2;
+
 /**
  * Fold the configured applied force (+ the debug-panel force, superposed) into
  * userData.appliedForce — the ONE value the solver (handlePreStep), the
@@ -1115,32 +1118,37 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     applyControlToBody(control, value);
   }, [applyControlToBody]);
 
-  // Per-ENGINE-STEP hook (Goal-2 Phase 1). Delivers the debug applied force on
-  // the engine's own cadence, exactly the way gravity is delivered: once per
-  // adapter.step(), converted with THAT step's dt.
+  // Per-ENGINE-STEP hook (Goal-2 Phase 1). Hands every dynamic body its
+  // resolved applied force before each adapter.step().
   //
-  // J = F · dt_of_the_next_step. Converting over the LOGICAL frame dt and
-  // handing the result to a 1/480 s step dumps eight steps' worth of tangential
-  // impulse into one step's friction budget — measured breakaway collapsed to
-  // 6 N against a true 19.6 N, and a crate crept 36 mm in 5 s at half of
-  // breakaway. Per-step delivery restores breakaway to ~3% and the creep to
-  // 0.3 mm. (Solver iterations are a different axis entirely and do not fix
-  // it: 1 → 32 iterations leaves the wrong number unchanged.)
+  // Since 2026-12-09 the force goes in AS A FORCE (body.setAppliedForce), which
+  // the engine integrates inside its own substeps the way it integrates
+  // gravity. Before that it went in as an impulse J = F · dt_of_the_next_step,
+  // and on Rapier core 0.36 that impulse leaked through static friction: a box
+  // at half its breakaway force crept 0.59 mm/s instead of holding. The force
+  // path holds to 0.00 mm and breaks away at the exact kinetic acceleration
+  // (scripts/engine_upgrade/README.md; PhysicsBody.setAppliedForce in types.ts).
+  //
+  // The 2026-08-09 lesson still stands underneath: never convert over the
+  // LOGICAL frame dt and hand that to a substepped loop. A force carries no dt
+  // at all, so it cannot make that mistake.
+  //
+  // Sets EVERY dynamic body, zero included, because a force now PERSISTS until
+  // it is set again: skipping zero would leave a body pushed after its slider
+  // returned to 0. Unchanged values are free (the adapters cache them).
   //
   // Reads the Newton value stashed by handleUpdate rather than the ref, so the
   // engine and the `force-applied` arrow cannot disagree.
-  const handlePreStep = useCallback((_adapter: PhysicsAdapter, dtSeconds: number) => {
+  const handlePreStep = useCallback(() => {
     if (jsonModeRef.current === 'replay') return;
     // Every body may carry a force now that `appliedForce` is authorable — the
     // Phase 1 shortcut of visiting only the debug target would silently drop
-    // authored forces. Reads the resolved Newton value handleUpdate stashed,
-    // never the debug ref, so the engine and the arrow cannot disagree.
+    // authored forces.
     for (const id in objRefs.current) {
       const body = objRefs.current[id];
       if (!body || body.isStatic) continue;
       const F = body.userData.appliedForce as Vec2 | undefined;
-      if (!F || (F.x === 0 && F.y === 0)) continue;
-      body.applyImpulse({ x: F.x * dtSeconds, y: F.y * dtSeconds });
+      body.setAppliedForce(F ?? ZERO_FORCE);
     }
   }, []);
 
@@ -1221,8 +1229,8 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
         // APPLIED FORCE — the SINGLE compute site (invariant #14's drag
         // precedent). Writes Newtons onto userData here, once per logical
-        // frame; handlePreStep below reads this same value back and converts
-        // it to an impulse per engine step, and the Frame capture below reads
+        // frame; handlePreStep below hands this same value to the engine as a
+        // force before every engine step, and the Frame capture below reads
         // it for replay. One number, four consumers (physics, arrow, outputs/
         // graphs, replay), no way for them to drift apart.
         //

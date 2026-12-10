@@ -132,8 +132,8 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
     // Authored applied force in NEWTONS (applied-forces Phase 2). Like
     // acceleration this is a per-body config rather than an engine field, but
     // it reaches the solver very differently: handleUpdate resolves it into
-    // userData.appliedForce each frame and handlePreStep converts it to an
-    // impulse per engine step (J = F · dt_of_that_step). Sliders bound to
+    // userData.appliedForce each frame and handlePreStep hands it to the engine
+    // as a force before every engine step (body.setAppliedForce). Sliders bound to
     // "appliedForce.*" write HERE; the resolved total is what the physics, the
     // arrow, the outputs and the replay snapshot all read.
     created.userData.configuredAppliedForce = appliedForce

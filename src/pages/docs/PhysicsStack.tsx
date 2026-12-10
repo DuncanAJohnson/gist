@@ -54,6 +54,7 @@ flowchart LR
   subgraph PROPOSED["Adapter additions (proposed)"]
     direction TB
     AI["applyImpulse (Vec2)<br/>← Applied Forces refactor"]
+    SAF["setAppliedForce (Vec2)<br/>← engine-integrated force, 2026-12-09"]
     SF["setFriction(μ)<br/>← Applied Forces / frictionDemo"]
     APAT["applyImpulseAtPoint (optional)<br/>← Applied Forces"]
   end
@@ -76,7 +77,7 @@ flowchart LR
   classDef inprog fill:#fef3c7,stroke:#d97706,color:#92400e;
   classDef open fill:#fee2e2,stroke:#dc2626,color:#991b1b;
 
-  class P,M,R,D done;
+  class P,M,R,D,SAF done;
   class AI,SF,APAT inprog;
   class JOINTS,SENSORS,EVENTS,CCD open;
   class Q1 done;
@@ -146,7 +147,8 @@ function PhysicsStack() {
         <li>
           <code>Notes_on_Applied_Forces_Refactor.md</code> — adds{' '}
           <code>applyImpulse</code>, <code>setFriction</code>, opt-in <code>frictionDemo</code>{' '}
-          mode
+          mode; <code>setAppliedForce</code> replaced the impulse as the applied-force path
+          2026-12-09
         </li>
         <li>
           <code>GIST_Physics_System_Topics.md</code> — the cross-engine quirks above

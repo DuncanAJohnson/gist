@@ -430,7 +430,24 @@ Phase 1 (Planck) carries no such dependency and can go at any time.
    different engine build**. Adding it would be a permanent constant in the key.
    - **Why `engine` belongs but `engineVersion` doesn't:** `engineOverride` is a `useState` driven by the debug panel ([JsonSimulation.tsx:631-634](src/components/JsonSimulation.tsx#L631-L634)) — a user can flip Rapier↔Planck while the cache is live. Invariant #13's operative test is *physics-affecting **and mutable within the cache's lifetime***. Widening it to immutable build-time constants would dilute the rule until WASM build flags and `poly-decomp`'s version "belong" too.
    - **Where the concern is real — Recordings.** R1 persists to IndexedDB and R4 to Supabase with share-by-URL, so recordings cross exactly the boundary the cache cannot. Replay never re-simulates, so a run captured under one engine build and reloaded under another is silently a different experiment, and R3 compare-mode would happily ghost-overlay a pre- and post-upgrade run as one. The proposed `Recording` type carried `version: 1` (artifact format) but **no engine identity at all**. Spun out 2026-08-26: `metadata.engine` + `metadata.engineVersion` are now specified at **R1** in [RecordingsAndCameras.tsx](src/pages/docs/RecordingsAndCameras.tsx) — R1 specifically, because once recordings are on disk the build that made them is gone and provenance can never be back-filled. Mismatch *policy* is an open question there, not here.
-3. **Do we want a standing currency check?** Both engines drifted a full release
+3. **OPEN (2026-12-09) — per-frame contact-force jitter on Rapier 0.21.0, inclined
+   contact.** A 2 kg box held below breakaway on a 20° ramp (µ 0.6) reads a closure
+   residual on EVERY frame: mean 3.3% of mg, max 4.6% (about 0.65 N against 6.7 N of
+   friction). The 10 s averages are exact (f = 6.710 N, N = 18.437 N, a = 0), and the
+   body does not move. Flat contacts read 0.000%; Planck 1.4.2 reads 0.000% on the
+   same scene; 0.19.3 read 0.000%. It came in with the Rapier commit (`987b053`), not
+   with the applied-force delivery change after it (re-measured on both). Possible
+   symptom: flickering normal/friction arrows and readouts on a rider held on a ramp.
+   It also dates the 2026-08-06 "zero jitter" finding in the applied-forces note.
+   **Plan (Bill, 2026-12-09): characterize after the Planck upgrade, then evaluate
+   fixes.** Already known: a box SLIDING down the same ramp does not jitter (mean
+   0.014%, 0 of 302 frames over 0.5%), so it is the STATIC inclined contact. Still
+   to characterize: angle, µ, mass, iterations, timestep. Candidate fix, not tried: average contact forces over all of
+   a frame's substeps instead of reading only the last one. Instrument:
+   `scripts/engine_upgrade/closure_and_sleep_check.ts stuck-ramp` (prints mean and
+   frame count). Tracked so far in the applied-forces note → Findings 2026-12-09 and
+   `scripts/engine_upgrade/README.md`.
+4. **Do we want a standing currency check?** Both engines drifted a full release
    without anyone noticing, and the archived-repo trap actively conceals it. A
    quarterly `npm outdated` glance at just these two packages would have caught
    both. Not proposing tooling — proposing a habit, if Bill wants one.

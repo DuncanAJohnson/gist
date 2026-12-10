@@ -202,6 +202,28 @@ class PlanckPhysicsBody implements PhysicsBody {
     }
   }
 
+  // The constant applied force (setAppliedForce). Planck CLEARS forces after
+  // every world.step(), so the adapter re-applies this before each step
+  // (PlanckAdapter.step → applyStoredForce). Rapier keeps its own copy instead;
+  // that difference stays inside the adapters (invariant #4).
+  private appliedFx = 0;
+  private appliedFy = 0;
+
+  setAppliedForce(force: Vec2): void {
+    this.appliedFx = force.x;
+    this.appliedFy = force.y;
+  }
+
+  /** Called by PlanckAdapter.step() before world.step(). Adapter-internal. */
+  applyStoredForce(): void {
+    if (this.appliedFx === 0 && this.appliedFy === 0) return;
+    // At the centre of mass, so no torque — matches Rapier's addForce. Box2D
+    // integrates v += dt·F/m in the same velocity pass as gravity, so this is
+    // numerically the impulse F·dt the old path delivered: Planck trajectories
+    // should not move with this change, and on Planck they do not need to.
+    this.body.applyForceToCenter({ x: this.appliedFx, y: this.appliedFy }, true);
+  }
+
   applyImpulse(impulse: Vec2): void {
     // Applied at the center of mass, so it produces no torque — matches
     // Rapier's applyImpulse. (Off-center impulses are a separate, deferred
@@ -423,6 +445,7 @@ export class PlanckAdapter implements PhysicsAdapter {
   step(dtSeconds: number): void {
     this.contactForceBuf.clear();
     this.currentDt = dtSeconds;
+    for (const { wrapper } of this.bodyById.values()) wrapper.applyStoredForce();
     this.world.step(dtSeconds, this.velocityIterations, this.positionIterations);
   }
 

@@ -58,8 +58,8 @@ flowchart LR
     DRAG --> DRAGOK["body.setLinearDamping(<br/>(k/m)·|v|)<br/>← a body PROPERTY, so it<br/>survives all 8 substeps ✓"]
     FORCE --> FORCEN["userData.appliedForce = F<br/>#40;newtons, one compute site#41;"]
     FORCEN --> PRESTEP["onPreStep(adapter, dt)<br/>fires before EVERY step"]
-    PRESTEP --> FORCEOK["body.applyImpulse(<br/>F · dt_of_THAT_step)<br/>← same cadence as gravity ✓"]
-    FORCE -.->|"Why not applyForce?<br/>cleared after each step#40;#41;"| FORCEBAD["applyForce in onUpdate<br/>only reaches substep 1<br/>#40;under-delivers in precompute#41; ✗"]
+    PRESTEP --> FORCEOK["body.setAppliedForce(F)<br/>engine integrates it inside<br/>its substeps, like gravity ✓<br/>#40;since 2026-12-09#41;"]
+    PRESTEP -.->|"Why not an impulse?<br/>measured 2026-12-09"| IMPBAD["J = F · dt each step: leaks<br/>through static friction on<br/>Rapier core 0.36 #40;0.59 mm/s<br/>creep at half breakaway#41; ✗"]
     PRESTEP -.->|"Why not once per frame?<br/>measured 2026-08-09"| FRAMEBAD["J = F · FIXED_DT into a<br/>1/480 s step: breakaway<br/>collapsed 19.6 N → 6 N ✗"]
   end
 
@@ -68,7 +68,7 @@ flowchart LR
   classDef neutral fill:#fef3c7,stroke:#d97706,color:#92400e;
 
   class DRAGOK,FORCEOK good;
-  class FORCEBAD,FRAMEBAD bad;
+  class IMPBAD,FRAMEBAD bad;
   class OU,PRESTEP neutral;
 `;
 
@@ -90,14 +90,15 @@ function RuntimeLoop() {
 
       <h2>The substep clearing gotcha</h2>
       <p>
-        Both engines clear accumulated forces after <code>world.step()</code>. Precompute runs ~8
+        Planck clears accumulated forces after every <code>world.step()</code>. Precompute runs ~8
         substeps per logical frame, but <code>onUpdate</code> fires only once per logical frame
-        (at the substep boundary). So a <code>applyForce</code> call in <code>onUpdate</code>{' '}
-        reaches only the first substep — the remaining 7 see no force. This shaped the design of
-        both physics refactors:
+        (at the substep boundary). So a raw <code>applyForce</code> call in <code>onUpdate</code>{' '}
+        would reach only the first substep, and the remaining 7 would see no force. (Rapier keeps a
+        user force until it is reset; this page used to say both engines clear, which was true of
+        Planck only.) This shaped the design of both physics refactors:
       </p>
 
-      <MermaidDiagram chart={forceChart} caption="Why drag is set as damping and applied force is delivered as a per-step impulse." />
+      <MermaidDiagram chart={forceChart} caption="Why drag is set as damping and applied force is set as a force before every step." />
 
       <ul>
         <li>
@@ -106,14 +107,24 @@ function RuntimeLoop() {
           formula: <code>damping = (k/m)·|v|</code>.
         </li>
         <li>
-          <strong>Applied force (PhET Forces and Motion)</strong> — delivered as an{' '}
-          <strong>impulse</strong>, once per <em>engine step</em>, from the{' '}
-          <code>onPreStep(adapter, dt)</code> hook. The conversion rule is unit consistency with
-          the step the impulse precedes: <code>J = F · dt_of_the_NEXT_STEP</code>. That is the same
-          cadence the engine itself uses for gravity.
+          <strong>Applied force (PhET Forces and Motion)</strong> — handed to the engine{' '}
+          <strong>as a force</strong>, <code>body.setAppliedForce(F)</code>, from the{' '}
+          <code>onPreStep(adapter, dt)</code> hook before every engine step. The engine then
+          integrates it inside its own substeps, exactly as it integrates gravity. Each adapter keeps
+          the force in its own way: Rapier's user force persists until reset, and the Planck adapter
+          re-applies it before each <code>world.step()</code> because Planck clears it.
         </li>
         <li>
-          <strong>Do not convert over the logical frame dt.</strong> Handing{' '}
+          <strong>Why not an impulse any more</strong> (changed 2026-12-09). From 2026-08-09 the force
+          went in as an impulse, <code>J = F · dt_of_the_NEXT_STEP</code>. After the Rapier 0.21.0
+          upgrade (core 0.36) that impulse leaked through static friction: a box pushed at half its
+          breakaway force crept 0.59 mm/s instead of holding. The force path holds to 0.00 mm and
+          breaks away at the exact kinetic acceleration. On Planck the two paths are numerically
+          identical. Evidence: <code>scripts/engine_upgrade/applied_force_creep.ts</code>.
+        </li>
+        <li>
+          <strong>Do not convert over the logical frame dt</strong> (the 2026-08-09 lesson, still
+          true of any impulse). Handing{' '}
           <code>F · FIXED_DT_SECONDS</code> (1/60 s) to a 1/480 s step dumps eight steps' worth of
           tangential impulse into one step's friction budget. Measured 2026-08-09: breakaway
           collapsed to <strong>6 N against a true 19.6 N</strong>, and a crate below threshold crept

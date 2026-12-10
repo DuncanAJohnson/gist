@@ -96,7 +96,34 @@ export interface PhysicsBody {
   setLinearDamping(damping: number): void;
 
   /**
+   * Set the constant applied force (NEWTONS, world frame) acting at this
+   * body's center of mass. It acts on every following step until it is set
+   * again, and `{x: 0, y: 0}` removes it. This is how `appliedForce` reaches
+   * the solver since 2026-12-09.
+   *
+   * The engine integrates it INSIDE its own substeps, exactly as it integrates
+   * gravity. That is the point: on Rapier core 0.36 (rapier2d-compat 0.21.0) the
+   * old per-step impulse leaked through static friction — a box pushed at half
+   * its breakaway force crept 0.59 mm/s where it should hold — while an
+   * engine-integrated force holds to 0.00 mm and breaks away at the exact
+   * kinetic acceleration (scripts/engine_upgrade/README.md). Gravity-driven
+   * tangential load never crept, which is what pointed at the delivery.
+   *
+   * How each engine keeps it is adapter business (invariant #4): Rapier's user
+   * force persists until reset; Planck clears forces after every world.step(),
+   * so its adapter re-applies the stored force before each step. Callers may
+   * set it every step (handlePreStep does); setting an unchanged value is cheap.
+   */
+  setAppliedForce(force: Vec2): void;
+
+  /**
    * Apply a linear impulse (N·s) at the body's center of mass, waking it.
+   *
+   * ⚠️ HISTORY (2026-12-09): `appliedForce` no longer uses this — see
+   * `setAppliedForce`. The text below is the 2026-08-09 rationale, kept for the
+   * conversion rule, which still holds for any genuinely impulsive use. Its
+   * claim that "both engines CLEAR accumulated forces after every substep" was
+   * true of Planck only: Rapier's user forces persist until reset.
    *
    * The applied-force path is force-in / impulse-under (ratified 2026-08-09):
    * callers above the adapter speak NEWTONS and convert once, at a single

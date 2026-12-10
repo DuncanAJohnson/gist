@@ -279,6 +279,26 @@ class RapierPhysicsBody implements PhysicsBody {
     }
   }
 
+  // Last value handed to setAppliedForce, so an unchanged force (the common
+  // case: handlePreStep sets it before every step) costs nothing.
+  private appliedFx = 0;
+  private appliedFy = 0;
+
+  setAppliedForce(force: Vec2): void {
+    if (force.x === this.appliedFx && force.y === this.appliedFy) return;
+    this.appliedFx = force.x;
+    this.appliedFy = force.y;
+    // A Rapier user force PERSISTS across steps until reset, and the solver
+    // integrates it inside every internal substep, the way it integrates
+    // gravity. That is what holds static friction on core 0.36, where the old
+    // per-step impulse leaked (types.ts → setAppliedForce). Reset first: addForce
+    // ACCUMULATES. wakeUp: true for the same reason as applyImpulse below.
+    this.rigid.resetForces(true);
+    if (force.x !== 0 || force.y !== 0) {
+      this.rigid.addForce({ x: force.x, y: force.y }, true);
+    }
+  }
+
   applyImpulse(impulse: Vec2): void {
     // wakeUp: true — a sub-breakaway push on a resting body must still register
     // even though sleep is disabled globally (belt and braces; also correct if
