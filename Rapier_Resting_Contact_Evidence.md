@@ -1,10 +1,11 @@
 # Rapier resting-contact instability — evidence dossier
 
 **Status: NOT FILED UPSTREAM. Internal evidence only. Decision pending (Bill).**
+**Update 2026-12-09:** GIST now ships Rapier 0.21.0 (`987b053`), the version this dossier measured as the fix. The shipped census went from 54.5% to 5.3% lost velocity. Since the upgrade is the remedy, an upstream report would now be only about the residual.
 Written 2026-12-05. This is the measurement record behind
-`parking_lot.md` → "A resting body bleeds speed to a dead stop on Rapier at the
-shipped substep defaults" and the findings in
-`Notes_on_Engine_Upgrades_Refactor.md`. It is deliberately written in
+`Notes_on_Engine_Upgrades_Refactor.md` → "Resting-contact residual" (the former
+parking-lot entry "A resting body bleeds speed to a dead stop on Rapier at the shipped
+substep defaults", moved 2026-12-10) and that note's findings. It is deliberately written in
 bug-report form so it *could* become an upstream issue, but **it is not one, and
 the filename is not a decision** — see "Why this was not filed" at the end.
 
@@ -22,7 +23,7 @@ defaults, that it affects most of the sprite library rather than one sprite, tha
 Planck is unaffected, and that upgrading Rapier fixes ~94% of it.
 
 Two of this session's own hypotheses were falsified along the way and are recorded
-in the parking-lot entry rather than here: that collider decomposition was the
+in that entry (now in the engine note) rather than here: that collider decomposition was the
 cause, and that the failure was a clean regression between core versions.
 
 ---
@@ -198,5 +199,5 @@ worth keeping, because they are the test for whether it is ever ready:
 
 Per the upstream-triage stance (search for external chatter first; fix on our end
 only if the diff is independently better), the search was done and found nothing
-matching. The mitigations ranked in `parking_lot.md` stand on their own and do not
+matching. The mitigations ranked in that entry stand on their own and do not
 depend on filing this or on upgrading.

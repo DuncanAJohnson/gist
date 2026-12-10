@@ -137,7 +137,7 @@ flowchart LR
     VAP2["Phase 2: velocity + accel<br/>+ showVectors schema<br/><b>SHIPPED</b>"]
     VACOMP["Component decomposition<br/>components:true → dashed vₓ/v_y legs<br/>rotated basis door open (parked)<br/><b>SHIPPED 2026-07-22</b>"]
     FBD2["FBD step 2: gravity + drag arrows<br/>+ Show-force-vectors toggle (?forces=1)<br/>+ freefall-with-drag exhibit<br/><b>SHIPPED 2026-07-24</b>"]
-    FBD3["FBD step 3: engine contact-force seam<br/>getContactForces (Rapier manifolds / Planck post-solve)<br/>+ force-normal kind, overlay arrows<br/><b>SHIPPED 2026-08-06</b> · harness exact, zero jitter<br/>(next: step-4 representation drive)"]
+    FBD3["FBD step 3: engine contact-force seam<br/>getContactForces (Rapier manifolds / Planck post-solve)<br/>+ force-normal kind, overlay arrows<br/><b>SHIPPED 2026-08-06</b> · harness exact, zero jitter<br/>(Rapier 0.21: static ramp contact jitters, OPEN 2026-12-09)<br/>(next: step-4 representation drive)"]
     FBD4["FBD step 4: representation — sub-floor stub<br/>+ FORCE LOUPE prototype (?loupe=1, paused-only)<br/>disclosed per-body rescale · particle dot + scale bar<br/><b>PROTOTYPE SHIPPED 2026-08-08</b> · drive-confirmed<br/>(primary-representation call still OPEN)"]
     VAP3["Phase 3: applied kind<br/>(gravity + drag via FBD step 2;<br/>friction + normal via FBD step 3;<br/>applied awaits its pipeline)"]
     VAP4["Phase 4: legend + presets"]
@@ -562,7 +562,7 @@ function RefactorRoadmap() {
         <li><code>Notes_on_Vector_Representation_Refactor.md</code></li>
         <li><code>Notes_on_Concave_Colliders_Refactor.md</code></li>
         <li><code>Notes_on_Ramps_and_Tracks_Refactor.md</code> — the env-shapes doc the 2026-07-10 generator charter promised</li>
-        <li><code>Notes_on_Engine_Upgrades_Refactor.md</code> — engine version currency: Planck 1.5.0 COM fix, Rapier 0.20.0 re-validation (maintenance track, opened 2026-08-26)</li>
+        <li><code>Notes_on_Engine_Upgrades_Refactor.md</code> — engine version currency (maintenance track, opened 2026-08-26). Rapier 0.21.0 and Planck 1.5.1 <strong>both landed 2026-12-09</strong> (<code>corr</code> deleted, substep defaults kept; Planck's COM bug fixed, which explained most of &quot;marginal tips differ&quot;). 2026-12-10: Rapier compound mass split by area; experimental third engine <code>rapier_wbt</code> (Rapier + Planck's 1 m/s bounce threshold, <code>?engine=rapier_wbt</code>, not in schema or prompt) awaiting a VM drive and Bill's call</li>
         <li>
           <code>Notes_on_Facing_Refactor.md</code> — sprite facing (Feature A): one
           derived <code>mirrored</code> boolean flips sprite <em>and</em> collider

@@ -1,8 +1,8 @@
 # Rapier resting-contact instability — reproduction scripts
 
 Evidence and interpretation: [`Rapier_Resting_Contact_Evidence.md`](../../Rapier_Resting_Contact_Evidence.md)
-(repo root). Ranked fix paths: `parking_lot.md` → "A resting body bleeds speed to
-a dead stop on Rapier at the shipped substep defaults" (2026-12-05).
+(repo root). Ranked fix paths: `Notes_on_Engine_Upgrades_Refactor.md` → "Resting-contact
+residual" (moved from `parking_lot.md` 2026-12-10).
 
 **The bug in one line:** a body resting and sliding on a flat floor loses all its
 horizontal velocity on Rapier at GIST's shipped defaults, reading on screen as a
@@ -65,7 +65,7 @@ clean sweep on one scene says nothing about the next.
 
 Drives one real manifest collider through the #1557 scene using the project's own
 `scaleManifestColliderToShape`, mirroring `RapierAdapter`'s body creation (Max
-combine rules, even per-part `setMass`, sleep disabled) so the **only** variable is
+combine rules, one shared density for `mass` since 2026-12-10, sleep disabled) so the **only** variable is
 which engine module is loaded.
 
 ```bash
@@ -79,12 +79,14 @@ RAPIER_PATH=/abs/path/to/rapier.mjs npx tsx census_ab.ts truck 480
 | `ITERS` | 8 | `numSolverIterations` |
 | `SEAT` | `box` | `box` = bounding-box seat (what the app does); `collider` = flush |
 | `MU` / `MASS` / `V0` | 0.05 / 1200 / 6 | scene parameters |
+| `SPLIT` | `area` | `area` = one density, `mass / total area` (shipped since 2026-12-10); `count` = the old even split by part count |
+| `BOUNCE_THRESHOLD` | off | m/s; emulates Planck/Box2D: below this approach speed a collider gets restitution 0 (2026-12-10) |
 
 Sweep the whole library one process at a time:
 
 ```bash
 cd scripts/rapier_resting_contact
-R="$(cd ../.. && pwd)/node_modules/@dimforge/rapier2d-compat/rapier.mjs"   # shipped 0.19.3
+R="$(cd ../.. && pwd)/node_modules/@dimforge/rapier2d-compat/dist/rapier.mjs"   # shipped 0.21.0 (0.19.3 kept it at the package root)
 node -e "const m=require('../../public/renderables/manifest.json');
   console.log((m.items??m).filter(i=>i.physical_properties?.collider?.vertices).map(i=>i.name).join(' '))" \
   | tr ' ' '\n' | while read s; do RAPIER_PATH="$R" npx tsx census_ab.ts "$s" 480; done

@@ -1,5 +1,6 @@
 // Geometry census of the whole renderable manifest — the instrument behind three
-// numbers cited in Rapier_Resting_Contact_Evidence.md and parking_lot.md.
+// numbers cited in Rapier_Resting_Contact_Evidence.md and Notes_on_Engine_Upgrades_Refactor.md
+// ("Resting-contact residual", moved from parking_lot.md 2026-12-10).
 // Engine-agnostic: it touches no physics engine, only the project's own
 // scaleManifestColliderToShape + decomposition.
 //

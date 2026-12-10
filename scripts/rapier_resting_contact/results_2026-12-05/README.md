@@ -1,7 +1,7 @@
 # Raw sweep data — 2026-12-05
 
 Primary data behind every percentage in `../../../Rapier_Resting_Contact_Evidence.md`
-and the `parking_lot.md` entry. One line per sprite, produced by `census_ab.ts`
+and the "Resting-contact residual" section of `Notes_on_Engine_Upgrades_Refactor.md` (formerly a `parking_lot.md` entry). One line per sprite, produced by `census_ab.ts`
 (one process per sprite). Scene: 5 x 2.4 m box, 1200 kg, mu 0.05, e 0.8,
 v0 6 m/s, flat floor, 10 s. Analytic answer 38.475 m; a run is wrong if it ends
 more than 1 m from that — SHORT means velocity was lost (the bug), LONG means

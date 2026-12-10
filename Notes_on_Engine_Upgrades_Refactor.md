@@ -41,6 +41,8 @@ which reads as "we're up to date." Corrected in the tracker.
 
 ## Current state (measured 2026-08-26)
 
+**Dated.** Rapier is at 0.21.0 since 2026-12-09 (`987b053`); Planck is at 1.5.1 since the same day (uncommitted at time of writing). See the two Findings 2026-12-09 sections.
+
 | package | installed | latest | published | our range | picked up by `npm update`? |
 |---|---|---|---|---|---|
 | `planck` | 1.4.2 | **1.5.0** | 2026-04-07 | `^1.4.2` | **YES** — only the lockfile pins us |
@@ -175,6 +177,15 @@ average. Measured across the 173 polygon colliders in
 > lower, though a body's composite COM is the mass-weighted sum of individually
 > displaced part centres. **The direction and the existence are certain; the
 > magnitude needs a per-part re-measure.** Do that before quoting a number.
+>
+> **RE-MEASURED 2026-12-09 on decomposed parts** (`scripts/engine_upgrade/planck_com_check.ts`,
+> 189 colliders × 2 facings, through the shipped adapter): **median 2.1%, p90 7.2%,
+> worst 19.1% of extent** (`glass_of_water`); 285 of 378 rows over 1%. Smaller than
+> the raw-outline figure, as predicted, but real. Gone on 1.5.1 (worst 0.04%). See
+> Findings 2026-12-09 (Planck 1.5.1).
+>
+> **Version correction:** the fix shipped in **1.4.3** ("Bug fix addVec2"), not 1.5.0.
+> 1.4.3 was never on our radar because we jumped from 1.4.2.
 
 **We do not shield ourselves from it.** Both `setMassData` call sites —
 [PlanckAdapter.ts:160-164](src/physics/planck/PlanckAdapter.ts#L160-L164) and
@@ -190,6 +201,9 @@ tipping-threshold error. This is the first mechanical hypothesis we have had for
 that divergence — **but it is a hypothesis**, untested, and it does not explain
 "more energetic." Phase 1 is the experiment that would confirm or kill it. Do not
 promote it to an explanation in the invariant until it is measured.
+**MEASURED 2026-12-09: largely confirmed for tipping.** About 60% of the
+Planck-vs-Rapier resting-angle disagreements disappear with the fix. It still says
+nothing direct about "more energetic". See Findings 2026-12-09 (Planck 1.5.1).
 
 ### §C — Ecosystem read: the tide is not lifting Planck
 
@@ -214,8 +228,8 @@ A separate investigation (sim #1557, a body that appeared to collide with
 nothing) produced **two independent inputs to the decision this note already
 owns**. Neither changes the phased plan or its Recordings-R1 gate; both raise
 what the upgrade is worth. Recorded here as pointers — the full diagnosis lives
-in `parking_lot.md` → "A resting body bleeds speed to a dead stop on Rapier at the shipped substep defaults"
-(2026-12-05), and the engine divergence in the Topics tracker.
+in "Resting-contact residual" at the end of this note (moved from `parking_lot.md`
+2026-12-10), and the engine divergence in the Topics tracker.
 
 1. **A second, independent cross-engine divergence in mass handling.** Rapier
    splits a compound's `mass` override by part **count**, Planck by **area**
@@ -252,7 +266,7 @@ just as often) but **Rapier's contact solver at the shipped substep defaults**,
 and we are on `rapier2d-compat` **0.19.3** while npm sits at 0.21.0 wrapping a much
 later core. That makes the Rapier bump the **only** candidate fix that addresses
 the dominant cause rather than steering around it, and it is now ranked first among
-the fix paths in `parking_lot.md`. This does *not* reorder the phases — Phase 1
+the fix paths in "Resting-contact residual" below. This does *not* reorder the phases — Phase 1
 (Planck) is still cheap and near-term, and the Recordings-R1 gate still stands —
 but it removes "is the Rapier bump worth the risk?" as an open question.
 ⚠️ **Per the upstream-triage stance, the first move is to SEARCH FOR EXTERNAL
@@ -297,6 +311,308 @@ shipped, library-wide defect. **Three things that do not change:**
 Evidence + reproduction scripts: `Rapier_Resting_Contact_Evidence.md`,
 `scripts/rapier_resting_contact/`.
 
+## Findings — 2026-12-09 (Rapier 0.21.0 landed; Planck next)
+
+**Status: Rapier DONE (Phases 0, 2 and 3, as one commit). Planck (Phase 1) next.**
+Plan for the session: `../Handoff_Prompt_for_gist_2026-12-09_engine_upgrades.md`.
+Every number below comes from instruments that call the shipped adapters:
+`scripts/engine_upgrade/README.md` (results tables) and
+`scripts/rapier_resting_contact/results_2026-12-09/`.
+
+**Decisions (Bill, 2026-12-09).**
+- **Targets moved past the plan:** `@dimforge/rapier2d-compat` **0.21.0** (core
+  0.36.0) and `planck` **1.5.1**, not the 0.20.0 / 1.5.0 this note was written
+  against. Both were published more than 48 h earlier, with no install hooks and no
+  dependencies.
+- **The Recordings-R1 gate is WAIVED for the MVP.** It supersedes the sequencing
+  section below. R1 is not built, so no recordings exist to go unlabelled; the
+  census and the instruments are the before/after evidence instead. The argument
+  for R1 as an engine-assessment instrument still stands for the next bump.
+- **Phases 0 and 3 folded into Phase 2.** Core 0.36 is past 0.35.2, so there was
+  nothing to annotate: `corr` was deleted in the bump commit itself.
+
+**Commits.**
+1. **`987b053`: Rapier 0.19.3 → 0.21.0, `corr` deleted.** Contact force N/(m·g) =
+   1.0000 at iterations 1–16 at 60 and 480 Hz. Left in, the old factor read exactly
+   i/(i+1) (0.889 at the shipped 8). Resting-contact census on the shipped code
+   (480 × 8, bounding-box seat): **54.5% → 5.3% lost velocity**, 3.2% dead stops.
+   But only 31.2% are clean. The dominant class on core 0.36 is LONG (63.5%): the
+   body rocks and hops and ends about 4% past a pure slide. Collider-flush seating
+   now makes it worse (lost 11.6%), the reverse of 0.19.3.
+   Sleep still disabled after core 0.35's sleep rewrite (never asleep, either engine).
+   The `console.warn` suppressor is gone. CCD against fixed colliders is now on by
+   default: a 5 cm ball never tunnels through a 2 cm fixed wall at 20–100 m/s, where
+   0.19.3 did at every rate.
+2. **`84208e8`: `appliedForce` delivered as an engine-integrated force.** The bump
+   exposed a regression: the per-step impulse delivery leaked through static
+   friction on 0.21 (creep 0.59 mm/s at half breakaway). It now goes through the new
+   `PhysicsBody.setAppliedForce`: Rapier `addForce`, which persists, and Planck
+   re-applied before each `world.step()`. Rapier holds exactly; Planck is
+   byte-identical to before. Rationale and the superseded "adapter speaks impulse"
+   decision: `Notes_on_Applied_Forces_Refactor.md` → Findings 2026-12-09.
+3. **`cb7db55`: substep defaults re-checked on 0.21 and KEPT at 480 Hz × 8.** Grid:
+   60/120/240/480 Hz × 2/4/8 iterations.
+   - Both knobs are still non-monotonic.
+   - The cells that beat 480 × 8 on the census do it by reshuffling: 480 × 2 fixes 8
+     of the 10 failures and newly loses 5.
+   - 60 × 8 has the best census (2.1%), but it gains energy on an e = 1 bounce
+     (103%) and tunnels into a moving body 3/5 at 20 m/s.
+   - 480 × 8 keeps the best bounce (98.2%) and the least tunnelling into dynamic
+     bodies, at 1.01 ms per frame for 30 sprites.
+   - This retires the 2026-12-05 "solverIterations 8 → 2" candidate. It was measured
+     on core 0.30, and on 0.21 it only reshuffles.
+
+**What did NOT change.**
+- **O9 / D5:** same in production builds (O9 1/18; D5 blank).
+- **O9 under dev / StrictMode:** worse, 16/18 against 8/30 on 0.19.3. Both stay
+  debug-panel only and open.
+
+**What is still open.**
+- The residual of the resting-contact problem: 10 of 189 sprites still lose
+  velocity, 63.5% end long (rocking), and the failing cells moved rather than
+  vanished. Whether the long class is visible to a teacher is unmeasured.
+- The static-incline contact-force jitter (open question 3).
+- The VM drive of fast falls, projectiles and ramps before deploy.
+
+## Findings — 2026-12-09 (Planck 1.5.1 landed; §B confirmed)
+
+**Status: Phase 1 DONE, uncommitted at time of writing.** `planck` 1.4.2 → **1.5.1**.
+All of Bill's npm rules were applied: name spelled back, published 2026-10-12 (two months
+before), no install hooks, no dependencies, `--ignore-scripts` install, package inspected
+(no binaries, no `.claude/`, no IPs; `.claude/settings.json` untouched). Lockfile diff:
+the planck entry only. Its integrity matches the registry value; peer `stage-js` 1.0.1
+did not move. **1.5.1 declares `engines.node >= 24`** (was `>= 14`). That is advisory:
+the browser bundle is unaffected, but a build on an older Node prints EBADENGINE.
+
+**What 1.5.1 contains beyond the COM fix:** time-of-impact robustness (non-finite sweeps
+fail fast instead of throwing) and a contact-id fix for edge/chain-vs-polygon manifolds.
+GIST uses neither edge nor chain shapes, so the latter cannot touch us.
+
+**Instruments (new):** `scripts/engine_upgrade/planck_com_check.ts` and
+`tipping_census.ts`. Results files `results_2026-12-09_planck_com_*.txt`,
+`_tipping_*.tsv`, `_tipping_compare.txt`, `_closure_planck*.txt`.
+
+**1. COM on decomposed parts (Phase 1 step 2).** Every polygon collider at native aspect,
+larger side 1 m, both facings, via the shipped `scaleManifestColliderToShape` and
+`createBody`. Error is the distance from the engine's local centre to the exact
+area-weighted centroid of the same parts, as a fraction of extent.
+
+| | median | p90 | worst | rows > 1% | inertia, worst |
+|---|---|---|---|---|---|
+| Planck 1.4.2 | 2.10% | 7.21% | 19.13% | 285/378 | 47% |
+| Planck 1.5.1 | 0.00% | 0.00% | 0.04% | 0/378 | 0.2% |
+| Rapier 0.21 (control, density) | 0.00% | 0.01% | 0.23% | 0/378 | 1.6% |
+| **Rapier 0.21, `mass` set** | **9.63%** | **23.93%** | **37.58%** | **308/378** | **163%** |
+
+The last row is not Planck's bug. With a `mass` override Rapier splits the mass evenly
+across parts (the 2026-12-05 count-vs-area divergence, Topics → "Compound mass
+split"). This is its first library-wide measurement. Single-part bodies are exact
+(66 rows, worst 0.23%), so the error is entirely the split. 27 of 46 fixture objects
+set `mass`. **After this bump Planck is exact and the DEFAULT engine is the one with
+the wrong centre of mass.**
+
+**2. Tipping census (Phase 1 step 3, done headless, not as a sim drive).** Every polygon
+collider released at rest at −50…+50° (7 angles), lowest point 5 mm above a flat
+floor, µ 0.8, e 0, both facings, shipped 480 Hz × 8 stepping, 6 s. A cell
+disagrees when the two engines' final angles differ by more than 10°. Only cells
+where both bodies settled are compared (rolling and rocking bodies have arbitrary
+final angles).
+
+| | density (both engines area-weighted; the clean test) | `mass` set (what ships) |
+|---|---|---|
+| Planck 1.4.2 vs Rapier 0.21 | 241 / 2389 cells, 79 sprites | 566 / 2320, 117 sprites |
+| Planck 1.5.1 vs Rapier 0.21 | **92 / 2505, 42 sprites** | 511 / 2418, 107 sprites |
+| Planck bodies still moving at 6 s | 208 → **100** of 2646 | 209 → 103 |
+
+- **§B confirmed for tipping:** about 60% of the disagreements vanish. The 92 that remain are
+  genuine engine dynamics.
+- **Planck bodies settle twice as often.** That is suggestive for "more energetic", but it is
+  not an energy measurement, so that divergence stays open as stated.
+- **In shipped sims the gain is small** (566 → 511), because Rapier's count split now
+  dominates the disagreement.
+
+**3. Nothing else moved.** Planck closure and sleep: 0.000% residual on all four scenes, never
+asleep, identical to 1.4.2. Applied-force creep: Planck rows byte-identical.
+Collider hash `0d81875d80b49297` unchanged; `verify.ts` 77/77; `vite build` passes;
+the only type errors are the known 74 in `da.ts`.
+
+**Still owed:** the O9/D5 browser re-check, and the VM drive of fast falls, projectiles
+and ramps before deploy (shared with the Rapier bump).
+
+**4. Rapier compound mass split re-measured on 0.21 (Bill asked, 2026-12-09). LANDED
+2026-12-10; see Findings 2026-12-10.** On core 0.30, area-weighting made #1557 tumble (Topics,
+fix path 7 in "Resting-contact residual": "sequence it last"). It was re-measured here with a candidate
+in `RapierAdapter.ts` (~10 lines; split by part area, as Planck does). The candidate was
+measured and then reverted. `census_ab.ts` gained `SPLIT=count|area` to mirror it.
+
+| | count split (shipped) | area split (candidate) |
+|---|---|---|
+| Resting-contact census, 480 × 8, bbox seat: clean / lost / dead / long | 31.2 / 5.3 / 3.2 / 63.5% | 32.3 / 6.3 / 2.1 / 61.4% |
+| `truck` (the #1557 sprite) | 39.20 m, clean | 39.20 m, clean |
+| COM error with `mass` set: median / worst | 9.63% / 37.58% | 0.00% / 0.23% |
+| Planck 1.5.1 vs Rapier tipping, `mass` mode | 511 / 2418 (107 sprites) | **92 / 2502 (43 sprites)** |
+| Rapier bodies still moving at 6 s, `mass` mode | 163 / 2646 | 112 / 2646 |
+
+- **The census change is reshuffling, not damage.** 143 multi-part sprites change trajectory.
+  The 10 newly lost are **3 distinct colliders** (the shared balloon outline × 8 colour
+  variants, `chicken`, `led_bulb`). The 8 fixed are 8 distinct colliders (`alarm_clock`,
+  `cactus`, `crater_asteroid`, `drum`, `globe_bulb`, `gps_satellite`,
+  `incandescent_bulb`, `red_blood_cell`).
+- **With the split fixed, both engines agree as often with `mass` set as without it** (92
+  cells either way). Once both centres of mass are right, the remaining cross-engine
+  tipping divergence is the same 92 cells.
+- **Instrument caveat:** density and mass bodies share one world. The candidate moved 5
+  density-mode Rapier cells, all of them still moving at 6 s (4 by under 0.2°), through
+  contact ordering against the shared floor. No settled cell moved.
+- **Why the old result does not carry over:** on 0.19.3 the low, wrong centre of mass was
+  propping up a contact configuration that core 0.30 could not hold. Core 0.36 holds it
+  (the 54.5% → 5.3% fix), so the prop is no longer needed.
+
+Raw: `scripts/rapier_resting_contact/results_2026-12-09/area_021_bbox.txt`,
+`scripts/engine_upgrade/results_2026-12-10_tipping_rapier0.21.0_shipped.tsv` (the landed code;
+the candidate's file was replaced).
+
+## Findings — 2026-12-10 (area split landed; Rapier has no bounce threshold)
+
+**1. Area split LANDED (Bill, 2026-12-10), uncommitted at time of writing.** `RapierAdapter`
+now gives a compound's parts ONE density, `setDensity(mass / total area)`, the way
+`PlanckAdapter` does and the way both engines' docs define a multi-collider body.
+`shapeArea` moved out of `PlanckAdapter.ts` into a new dependency-free
+`src/physics/shapeArea.ts` shared by both adapters. It is not in `shapeHelpers.ts`,
+because that file imports the manifest loader, which fetches at import time.
+
+- **Verified:** Rapier COM with `mass` set reads median 0.00%, worst 0.23%, like the control.
+  Contact force is 1.0000 at every cell. Rapier closure is unchanged, including the known
+  ramp jitter. Planck closure and all creep rows are byte-identical. The mass setter
+  reads 5 → 2 → 8. `verify.ts` passes 77/77; lint and type-check are clean.
+- **Tipping vs Planck 1.5.1 in `mass` mode:** 91 / 2501 cells
+  (`results_2026-12-10_tipping_rapier0.21.0_shipped.tsv`).
+- `census_ab.ts` now defaults to the shipped split (`SPLIT=area`, using the same
+  `setDensity`); `SPLIT=count` reproduces the old behaviour.
+
+**Practitioner check (Bill asked, 2026-12-10).** Both engines' docs build a body's mass
+from per-collider density (Rapier; Box2D/Planck fixtures), or override it at body level
+(Rapier: collider density 0 plus explicit mass properties; Box2D: `SetMassData`). No
+source recommends an equal mass per collider. Box2D bills itself as a rigid-body library
+"for games": plausibility, not analytic accuracy. Our analytic checks belong on the
+canonical teaching scenes, which pass exactly on both engines. Cross-engine agreement on
+irregular sprites is a regression instrument, not a target.
+
+**2. Rapier has no restitution velocity threshold; Planck does.** Box2D, and so Planck,
+applies restitution only when the contact's approach speed exceeds
+`Settings.velocityThreshold` = 1 m/s (`planck.mjs`: `if (vRel < -velocityThreshold)`).
+Unity (2 m/s default) and Jolt have the same rule. Rapier 0.21's JS API has no such
+parameter, and its physics hooks can only filter contact pairs, not modify one contact's
+restitution. Our bounding-box seat drops a sprite a median 11 mm, so it lands at about
+0.46 m/s. **Planck lands it dead; Rapier bounces it at the default e = 0.8.** Rapier
+treats each new contact as bouncy (solver commit, 2021), so every rock and hop can
+re-bounce.
+
+**Census with the rule emulated** (`census_ab.ts BOUNCE_THRESHOLD=1`: before each step a
+collider whose fastest-descending vertex is slower than 1 m/s gets restitution 0;
+sanity-checked on a 2 m e = 0.8 drop, which bounces normally down to a 5 cm apex and then
+lands dead). 480 Hz × 8, shipped area split, 189 sprites:
+
+| seat | bounce threshold | clean | lost | dead | long |
+|---|---|---|---|---|---|
+| bounding box (what ships) | none (what ships) | 33.3% | 5.3% | 0.5% | 61.4% |
+| bounding box | 1 m/s | **76.7%** | 3.7% | 2.6% | 19.6% |
+| flush to collider | none | 68.8% | 2.1% | 1.1% | 29.1% |
+| flush to collider | 1 m/s | **90.5%** | 1.6% | 0.5% | 7.9% |
+
+- **The threshold is the largest single lever measured on 0.21.** Bounding-box seat: 73 long
+  and 9 of the 10 lost sprites go clean. 7 sprites newly lose speed or stop, mostly thin,
+  wide shapes (`astronaut`, `dandelion_seed`, `gps_satellite`, `kite`, `open_umbrella`,
+  `spike_forklift`, `weather_balloon`).
+- **The 37 still running long are real impacts.** Their median seat drop is 166 mm (lands
+  at 1.8 m/s, above the threshold), so they bounce as they should. That residue is the
+  bounding-box seat (invariant #1), not Rapier.
+- **CORRECTION to Findings 2026-12-09:** "flush seating inverts on 0.21 (lost 11.6%)" was
+  measured with the old count split. With the area split, flush seating HELPS (lost 2.1%,
+  against 5.3% for the bounding-box seat), so fix path 3 ("Resting-contact residual") is alive again.
+- **Plausible mechanism for invariant #4's "Planck clean on 8/8" and for the 0.21 LONG
+  class.** Not proven: Planck also differs in solver and contact model.
+- `truck` (#1557): 38.99 m shipped, 38.51 m with the threshold, 38.54 m with flush plus
+  threshold (analytic 38.47 m). (Corrected 2026-12-10: the first write-up swapped the
+  first two.)
+
+**Not landed as the default: a threshold in `RapierAdapter`.** It changes the trajectory of
+every sim with restitution > 0, so making it the default is Bill's call. It is BUILT as an
+opt-in engine kind instead (item 3), so the VM can drive it without a revert either way.
+
+Raw: `scripts/rapier_resting_contact/results_2026-12-09/shipped_021_density_{bbox,flush}.txt`,
+`thresh1_021_{bbox,flush}.txt`.
+
+**3. `rapier_wbt` BUILT (Bill, 2026-12-10), uncommitted at time of writing.** A third engine
+kind, "Rapier with bounce threshold": the same `RapierAdapter` with
+`AdapterOptions.bounceThreshold` = 1 m/s (`RAPIER_WBT_BOUNCE_THRESHOLD` in
+`src/physics/index.ts`). Plain `rapier` passes no threshold and runs the old code path.
+**Deliberately not landed** (invariant #2): not in the Zod schema, not in the prompt, not in
+`modal_functions/simulation_schema.json`. It is reachable by:
+- `?engine=rapier_wbt` (also `rapier`, `planck`) on any sim URL: a session override, never
+  saved to the config. An unknown value is ignored.
+- the engine switcher in the debug panel, which lists it only with `?simdebug=1` or a valid
+  `?engine=` (`EXPERIMENTAL_ENGINES`, `SHOW_EXPERIMENTAL_ENGINES` in `src/config/engines.ts`).
+- **a hand-written `environment.physicsEngine: "rapier_wbt"`.** The schema enum is still
+  `['rapier', 'planck']`, so the LLM is never offered it and `validate.ts` rejects it. But
+  nothing parses at runtime (invariant #1), and `resolveEngine` honours any ENABLED engine,
+  so a pasted or Tweak-JSON config runs it. Harmless while the engine is experimental; a
+  sim saved that way would quietly depend on it. If the experiment is dropped, removing
+  `rapier_wbt` from `ENABLED_ENGINES` makes such a config fall back to the default.
+The frame-cache key already carries `activeEngine` (invariant #13). Rapier-only debug
+controls use `isRapierFamily()`.
+
+How it works (`applyBounceThreshold`, run before every `step`): for each dynamic body with
+e > 0, each of its colliders finds the fastest approach speed among its neighbours. For a
+TOUCHING pair that is the closing speed at the manifold's solver points. For a pair within
+6 cm but not touching, it is `contactCollider`'s closest points. Restitution on that
+collider becomes 0 when a neighbour is within reach and the fastest approach is below 1 m/s
+(including a body at rest), else the authored value. `body.restitution` still reads the
+authored value.
+
+Two Rapier facts that forced this design (measured, not documented upstream):
+- **A manifold's combined restitution is fixed when the contact forms** (inside the 20 mm
+  prediction distance), so setting it on an existing contact does nothing on a steady contact.
+  The decision has to be made BEFORE the contact exists, hence the lookahead.
+- **It is recombined when the contact's points regenerate** (e 0.00 → 0.80 within 5
+  frames of a rocking body), so touching contacts must keep being judged too. Leaving them
+  out undid the threshold silently: the census came out unchanged.
+
+Verified (480 Hz × 8):
+- `bounce_threshold_check.ts`: a 0.8 m e = 0.8 drop stops after 8 bounces, as on Planck
+  (plain Rapier chatters for 15). An e = 1 ball keeps its 2 m apex (1.965 m, same as plain
+  Rapier). A 3 m/s wall hit rebounds at 2.400 m/s. `body.restitution` reads 0.8.
+- Resting census through the adapter (`resting_census_adapter.ts`, 189 sprites):
+
+| engine | seat | clean | lost | dead | long |
+|---|---|---|---|---|---|
+| `rapier` (ships) | bounding box (ships) | 33.3% | 5.3% | 0.5% | 61.4% |
+| `rapier_wbt` | bounding box | **82.5%** | 3.7% | 3.2% | 13.8% |
+| `rapier` | flush to collider | 68.8% | 2.1% | 1.1% | 29.1% |
+| `rapier_wbt` | flush to collider | **95.8%** | 1.6% | 1.1% | 2.6% |
+
+  Better than the vertical-only emulation of item 2 (76.7% / 90.5%), because it judges every
+  contact and every direction. Plain `rapier` through the adapter reproduces `census_ab.ts`
+  exactly. `truck` (#1557) 38.51 m, airplane 38.48, alarm_clock 38.50 (analytic 38.47).
+- Unchanged on plain `rapier`: every engine_upgrade instrument, `verify.ts` 77/77. On
+  `rapier_wbt`, e = 1 bounce retention 98.2% and tunnelling match plain `rapier`.
+- **Cost: 3.06 ms per frame against 0.90 for `rapier` and 2.71 for `planck`** (worst case:
+  30 sprites piled in a box). First build was 7.22; a per-step cache of body state and
+  per-collider bounds brought it down with byte-identical census output. What remains is
+  Rapier's own JS↔wasm wrapping in `contactPair` / `contactCollider`. GIST precomputes, so
+  this is precompute time, not frame rate.
+
+**Limits.**
+- **Worse than plain Rapier in one case:** a collider approaching one neighbour slowly while
+  another arrives, unseen, in the same step loses that bounce. "Unseen" means faster than
+  ~19 m/s at 480 Hz (it crosses the lookahead in one step); at a 60 Hz debug timestep, ~2.4 m/s.
+- **Coarser than Box2D:** Rapier sets restitution per collider, Box2D judges per contact. A
+  collider touching a slow and a fast neighbour at once takes the fast one's verdict, so both
+  bounce (as on plain Rapier).
+
+**Still owed before a decision:** the VM drive (prompt at
+`../VM_Test_Prompt_engines_2026-12-10.md`), then Bill's call on the default.
+
 ## Recommended approach — split the two, opposite risk profiles
 
 Do **not** bundle these into one "update the engines" commit. They are different
@@ -313,6 +629,7 @@ kinds of change and want different amounts of scepticism.
 ## Phased rollout
 
 ### Phase 0 — annotate the correction factor (do this first, independent of both)
+**SUPERSEDED 2026-12-09:** folded into Phase 2. The bump went past core 0.35.2, so `corr` was deleted rather than annotated (`987b053`).
 No behaviour change. Add a comment at
 [RapierAdapter.ts:316-317](src/physics/rapier/RapierAdapter.ts#L316-L317)
 recording that core 0.35.2 fixes the extra-substep impulse upstream, that the
@@ -322,6 +639,8 @@ failure mode invariant #14 cannot detect. Worth landing even if both upgrades
 are deferred forever.
 
 ### Phase 1 — Planck 1.4.2 → 1.5.0
+**DONE 2026-12-09, to 1.5.1.** Steps 1–3 measured (step 3 as a headless census, not a
+drive); step 4 recorded in Topics. Results: Findings 2026-12-09 (Planck 1.5.1).
 1. Bump, regenerate lockfile, **show Bill the lockfile diff** before commit
    (global npm-safety rule 5).
 2. Re-measure the COM error on **decomposed parts**, not raw outlines, to replace
@@ -333,6 +652,7 @@ are deferred forever.
    silently dropped.
 
 ### Phase 2 — Rapier 0.19.3 → 0.20.0 (its own session)
+**DONE 2026-12-09, to 0.21.0, in `987b053`.** Steps 1–3, 5 and 6 measured and passed; step 7 (O9) re-run, no change in production. Step 4's VM drive is still owed before deploy. Results: Findings 2026-12-09.
 1. Bump the range explicitly (`^0.19.3` will not do it).
 2. **Re-derive `corr` on the step-3 harness** at several iteration counts. If the
    measured ratio is no longer `i/(i+1)`, that is the finding, and it lands here.
@@ -367,6 +687,7 @@ are deferred forever.
    FIRST console error.
 
 ### Phase 3 — conditional, on the next Rapier release wrapping core ≥ 0.35.2
+**DONE 2026-12-09, folded into Phase 2 (`987b053`).** Contact forces read m·g at every iteration count with no factor.
 **Delete `corr` entirely** and re-verify contact forces read `m·a` directly.
 Blocked until such a release exists; as of 2026-08-26 npm `latest` is 0.20.0 and
 the `canary` tag is same-day, so there is nothing newer to wait on yet.
@@ -374,6 +695,8 @@ the `canary` tag is same-day, so there is nothing newer to wait on yet.
 ---
 
 ## Sequencing dependency — Recordings R1 before Phase 2 (agreed 2026-08-26)
+
+**WAIVED for the MVP (Bill, 2026-12-09).** R1 was not built, so there were no recordings to mislabel. The census and the instruments served as the before/after evidence. The reasoning below still holds for the next engine bump.
 
 These two tracks were independent until the provenance question linked them. The
 agreed order is **Recordings R1 → Rapier Phase 2**, for two reasons that point the
@@ -465,3 +788,271 @@ Phase 1 (Planck) carries no such dependency and can go at any time.
   trajectories*, which is exactly what Phase 1 step 3 and Phase 2 steps 3–5 exist
   to establish. If a benchmark sim visibly moves, these audiences re-enter and it
   becomes a B-ID note.
+
+---
+
+## Resting-contact residual (moved here from `parking_lot.md`, 2026-12-10)
+
+Moved on Bill's instruction. The entry had a refactor home since the Rapier upgrade became
+its leading fix (2026-12-05), and its status block said so. It is kept whole because its
+falsified hypotheses are the instructive part: the decomposition diagnosis, the clean
+core-version regression, and the harness traps. Headings are one level down; the text is
+otherwise as it stood in the parking lot on 2026-12-10. "Fix path N" elsewhere in this note
+and in other docs refers to the ranked list inside it. Current state of the residual:
+Findings 2026-12-10 above (area split landed; `rapier_wbt` built, not the default).
+
+### A resting body bleeds speed to a dead stop on Rapier at the shipped substep defaults — "bumps into something invisible" (2026-12-05)
+
+> **STATUS 2026-12-09: the leading fix SHIPPED, and the residual has a refactor home.**
+> - Rapier 0.21.0 landed in `987b053`. On the shipped code (480 × 8, bounding-box seat) the census reads **54.5% → 5.3%** lost velocity.
+> - Fix path 2 below (`solverIterations` 8 → 2) was re-measured on 0.21. It only reshuffles which sprites fail, so the defaults stay at 480 × 8 (`cb7db55`).
+> - The residual is 10 of 189 sprites still lost. A new dominant class has also appeared: 63.5% end LONG, rocking and hopping to about 4% past a pure slide. Clean is 31.2%. Both are tracked in `Notes_on_Engine_Upgrades_Refactor.md` → Findings 2026-12-09 and in Topics → "Resting contact is NOT parity-checked".
+> - **Collider-flush seating (SG4) INVERTS on 0.21:** lost goes 5.3% → 11.6% (it helped on 0.19.3, 54.5% → 38.1%). Do not pursue fix path 3 without re-measuring. Source: `scripts/rapier_resting_contact/results_2026-12-09/README.md`.
+> - **2026-12-10:** the mass split (fix path 7) LANDED. Flush seating HELPS again once that split is fixed (lost 2.1%), which reverses the bullet above. A missing bounce threshold in Rapier is the biggest lever yet (fix path 4), now BUILT as the experimental engine `rapier_wbt` (82.5% clean on the shipped seat, 95.8% flush; default unchanged); see Findings 2026-12-10, items 2 and 3, in the engine note.
+> - **Moved out of the parking lot into this note, 2026-12-10 (Bill).**
+> - Line refs in this entry (`RapierAdapter.ts:309/316`, `JsonSimulation.tsx:732`) are as of 2026-12-05. `corr` no longer exists.
+
+**Symptom.** In sim **#1557** (and #1556 — the same scene; the pair differs only
+by a `facing` field that is a no-op on the deployed build), a truck sliding right
+at 6 m/s across a flat floor **decelerates far too fast and stops dead at
+x ≈ 23.3 m**, about 22 m short of the only other object in the scene. On screen it
+reads exactly as hitting an invisible wall. Confirmed by Bill on the **deployed**
+build, so it is **pre-existing and unrelated** to the sprite-facing spike that
+surfaced it. Reproduced independently twice: a Playwright drive
+(`Input_docs_for_local_testing_eval_brainstorming_etc/Dec_5_2026/from_VM_testing_of_sim_1557/`)
+and a headless harness through the real adapter.
+
+**There is no obstacle.** `?colliders=1` shows **no outline anywhere without a
+sprite**, exactly one collider per truck, outlines aligned with the artwork,
+`bodies=2`, and a clean console. The body is not hitting anything — it is
+**rocking on its own contact**: y oscillating 1.20→1.27 m, ω swinging ±0.5 rad/s,
+and **discrete jolts each costing 0.5–0.7 m/s**. *Between* jolts the deceleration
+is exactly µg (0.49 m/s², authored µ = 0.05); across the whole run the fitted
+value is **0.088** — so the loss is impulsive, not frictional.
+
+---
+
+#### ⚠️ First diagnosis FALSIFIED the same day — read this before the cause
+
+This entry first said: *"the truck's 38-vertex outline decomposes into 7 convex
+parts, three of them wheel lobes, so the body balances on three narrow curved
+contacts instead of one flat footprint"*, and concluded *"a single convex shape is
+the only unconditionally stable configuration measured."* **Both claims are wrong.**
+A census of all 173 manifest colliders killed them:
+
+| collider topology | n | degraded at 480 Hz |
+|---|---|---|
+| single-part (convex) | 32 | **59%** |
+| multi-part, one footprint | 117 | **62%** |
+| multi-part, lobed footprint | 24 | **67%** |
+
+Flat across the board — **part count predicts nothing**, and 19 of 32 *single
+convex* colliders degrade (`feather` is one convex polygon and stops dead). The
+truck is merely **3rd worst**, behind `airplane` (3.7 m) and `red_heat_lamp` (5.2 m).
+
+Kept because the wrong inference is the instructive part: a 7-part collider was
+the first thing examined, decomposition is invariant #7's subject, and the story
+cohered — ~7 cm of lift on three lobes explains the data perfectly well. The trap
+is **"the shape I am studying is the shape at fault."** Decomposition remains a
+correctness concern (the 12-vertex cap, the per-DECOMPOSED-PART metric); it is not
+a stability concern.
+
+---
+
+**Cause: Rapier's contact solver at GIST's shipped substep defaults.** Two knobs,
+and `RapierAdapter.ts:309` holds the fact that makes them one problem — **Rapier's
+TGS-soft solver treats `numSolverIterations` as additional SUBSTEPS, not
+convergence iterations.** So the two nest:
+
+```
+one recorded frame            = 1/60 s   = 16.67 ms
+  └─ app substep      × 8     (480 Hz)   =  2.08 ms   BaseSimulation.tsx:355
+       └─ TGS substep × 8     (iters 8)  =  0.26 ms   JsonSimulation.tsx:732
+                                            └─ 64 position re-integrations / frame
+```
+
+At 260 µs the solver re-integrates position between contact resolutions, so a body
+resting on anything but a flat face pivots a fraction of a degree, lifts a contact
+point, and lands it against the `restitution` **0.8** default
+([ObjectRenderer.tsx:44](src/components/simulation_components/objects/ObjectRenderer.tsx#L44))
+under the **Max** combine rule ([RapierAdapter.ts:93](src/physics/rapier/RapierAdapter.ts#L93)),
+which means no floor can ever damp it.
+
+**Both knobs are NON-MONOTONIC, so neither is a quality dial.** x at t = 10 s
+(clean = 38.5 m), 480 Hz, sweeping solver substeps:
+
+| iters | 1 | 2 | 3 | 4 *(Rapier default)* | 6 | **8 *(ours)*** | 12 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|---|
+| x @ 10 s | 38.5 | 38.5 | 34.1 | 35.2 | 21.4 | **5.6** | 19.3 | 24.7 | 21.9 |
+
+1–2 clean, 3+ broken, **worst at our shipped 8**. And equal substep *products*
+disagree wildly — holding product = 64: 60×64 → 38.49, 120×32 → 38.46,
+240×16 → 38.19, **480×8 → 5.64**, 960×4 → 14.25. Same work, order-of-magnitude
+different answers. **This is a chaotic sensitivity, not an accuracy trade.**
+
+**Planck is unaffected** — clean on 8/8 including Rapier's worst offenders
+(`airplane`, `park_bench_side`, `elephant`, `feather`). Identical geometry, mass,
+µ and e; different trajectories; **nothing wrong in either adapter.** That makes
+this a different CLASS of cross-engine quirk from the API differences the docs
+page lists (the mass setter, Planck's friction cache): it is a **dynamics**
+divergence, and invariant #4 is precisely what leaves no lever above the boundary.
+
+**Contributing trigger — ours, not Rapier's.** Invariant #1's **bounding-box seat**
+drops every seated sprite onto the floor before it can rest: median **11 mm**, max
+**557 mm** across the library (the collider's lowest point sits above the sprite
+box's bottom edge). It free-falls that gap and bounces at e = 0.8. Seating flush to
+the **collider** instead is a large, measured improvement but **not a cure**.
+
+#### Scale — census of all 173 manifest colliders
+
+One scene: 5 × 2.4 m sprite box, 1200 kg, µ 0.05, e 0.8, v₀ 6 m/s, flat floor,
+10 s, bounding-box seat unless noted. "Clean" = within 1 m of the 38.5 m
+no-loss baseline. **The percentages are scene-specific exposure, not a universal
+failure rate.**
+
+| configuration | clean | |
+|---|---|---|
+| **480 Hz, iters 8 — SHIPPED** | **62/173 = 36%** | `##############` |
+| 480 Hz, iters 2 | 123/173 = 71% | `############################` |
+| 60 Hz, iters 8 | **167/173 = 97%** | `#######################################` |
+| 480 Hz, iters 8, collider-flush seat | 103/173 = 60% | `########################` |
+| **480 Hz, iters 2 + collider-flush seat** | **154/173 = 89%** | `####################################` |
+| **core 0.36 (0.21.0), 480 Hz, iters 8** | **165/173 = 95%** | `######################################` |
+
+**Neither engine mis-applies friction.** With the body seated FLUSH to its
+collider, a plain `box` returns **38.48 m on both versions**, matching the analytic
+µ·g answer at µ = 0.05, 0.1, 0.2 and 0.5. So the "travelled too far" readings are
+the seat drop buying friction-free flight (and, on 0.36, round shapes rolling
+rather than grinding) — not a friction error. 0.19.3 was masking that same
+overshoot by losing the distance to rocking.
+
+**The two cheap fixes compose superadditively** — 71% and 60% alone, **89%
+together**, and that combination *keeps 480 Hz*, so the CCD-substitute property
+survives untouched. That is the strongest candidate found that does not touch the
+timestep, and it is two small diffs. 60 Hz alone still edges it (97%), which is the
+measurement that makes the tunneling sweep worth doing rather than assuming.
+
+Severity at the shipped defaults, of the 167 that slide cleanly at 60 Hz:
+36% stay clean, 19% short by 1–5 m, 20% short by 5–15 m, **25% stop dead**.
+
+Geometry is a weak modifier only, but one with a usable signal — survival at
+480 Hz by how much of the collider's bottom is a contiguous flat run:
+
+| flat-bottom run | none | 1–25% | 25–50% | 50–90% | **>90%** |
+|---|---|---|---|---|---|
+| survives | 34% | 22% | 40% | 50% | **92%** |
+
+**Live workstream collision:** `sneaker` and `running_shoe` both stop dead. Those
+are the specimens in the friction-representation hold — that workstream would have
+walked straight into this.
+
+**Why parked.** The dominant term is a knob whose current value is load-bearing for
+a different reason, and no candidate is obviously right; this needs a decision and
+a library sweep, not a patch. *Topics → Development notes* records that the 480 Hz
+substep "doubles as a de-facto CCD substitute on both engines — a key reason
+tunneling has been a non-issue even with thin colliders." Lowering it to buy
+contact stability may **buy back tunneling**, and that trade is unmeasured.
+
+**Suggested fix paths**, re-ranked 2026-12-05 after the census:
+
+1. **The Rapier upgrade — MEASURED 2026-12-05, and it is the leading fix.**
+   We run `@dimforge/rapier2d-compat` **0.19.3** (core **0.30.0**); npm is at
+   **0.21.0** (core **0.36.0**, published 2026-09-25). A/B of the full 173-collider
+   census through ONE harness with only the engine module swapped:
+
+   | | lost velocity |
+   |---|---|
+   | core 0.30 (0.19.3, shipped) | **97/173 = 56%** |
+   | core 0.36 (0.21.0) | **8/173 = 5%** |
+
+   **91 of 97 affected colliders fixed** (truck 5.62 → 39.20 m). Core 0.35 is why:
+   it turns on a **2D `block-solver` by default** that solves adjacent contact
+   points as coupled 2×2 blocks explicitly "for better resting-stack stability",
+   plus a stiffer `static_contact_softness` for contacts against FIXED bodies (our
+   floor), retuned contact defaults, and restitution moved to an end-of-step pass.
+   Every API we depend on survived (`setRestitutionCombineRule(3)`,
+   `setCanSleep(false)`, `numSolverIterations`).
+   **But it is NOT a complete fix:** 8 colliders still stall (`alarm_clock`,
+   `astronaut`, `crater_asteroid`, `globe_bulb`, `gps_satellite`,
+   `incandescent_bulb`, `open_umbrella`, `red_blood_cell`), and the instability is
+   still non-monotonic on 0.36 — the unstable *cells have moved*, not gone. So pair
+   the upgrade with a mitigation; do not treat it as a cure.
+   ⚠️ **The upgrade MUST delete `corr` in the same commit.** Core **0.35.2**:
+   contact impulses "are now the total impulse applied during the step, instead of
+   one substep too many", dropping by `1/(num_solver_iterations + 1)` upstream —
+   exactly what [RapierAdapter.ts:316](src/physics/rapier/RapierAdapter.ts#L316)
+   compensates for. Left in, every contact force reads **11% low** and invariant
+   #14's FBD closure check fires falsely. This is the `corr` fuse, now dated.
+   Upstream search found **no matching report** (#1070 is 3D, ball-specific,
+   sub-millimetre, and its anchor machinery postdates 0.30). Evidence + scripts:
+   `Rapier_Resting_Contact_Evidence.md`, `scripts/rapier_resting_contact/`.
+   Risk and sequencing remain with `Notes_on_Engine_Upgrades_Refactor.md` (the
+   Recordings-R1 provenance gate still applies; 0.31 and 0.35 both carry breaking
+   changes, and sleeping was rewritten).
+2. **Lower `solverIterations` from 8 → 2** ([JsonSimulation.tsx:732](src/components/JsonSimulation.tsx#L732)),
+   **ideally paired with path 3.** The cheapest real candidate: 36% → **71%** clean
+   alone, **89% combined with collider-flush seating**, and it **keeps 480 Hz**, so
+   the CCD-substitute property is untouched. One-line diff. Costs contact-force
+   resolution for the FBD work — but `getContactForces` reads `iters` live for its
+   `iters/(iters+1)` correction ([RapierAdapter.ts:316](src/physics/rapier/RapierAdapter.ts#L316)),
+   so the readout stays consistent by construction. **Needs an FBD-accuracy check
+   before adopting**, and it is in the frame-cache key already (invariant #13).
+3. **Seat flush to the collider, not the bounding box** (invariant #1).
+   36% → **60%**; fixes 53 sprites, but leaves 70 broken and makes **12 worse**, so
+   it is a contributor, not a cure. Invariant #1 records why it isn't done: a
+   collider-flush seat needs the manifest at the expansion seam, which can run
+   before `BaseSimulation` finishes gating on `loadManifest()` (invariant #8's
+   race). Worth doing on its own merits — the current seat silently drops sprites
+   up to 557 mm — but the race has to be solved first.
+4. **Reconsider the `restitution` default of 0.8**
+   ([ObjectRenderer.tsx:44](src/components/simulation_components/objects/ObjectRenderer.tsx#L44)).
+   A bouncy-ball value applied to a 1200 kg truck. e = 0 removes the artifact
+   entirely in single-sim tests. **Independently better regardless of this bug**,
+   which is the test the upstream-triage stance asks for. Changes trajectories for
+   every existing sim.
+   **Targeted version found 2026-12-10: a bounce THRESHOLD, not a lower default.**
+   Planck already ignores restitution below 1 m/s (Box2D's `velocityThreshold`); Rapier
+   has no such rule. Emulated in the census: clean 33% → 77% (bounding-box seat), 90.5%
+   with flush seating, while real impacts still bounce as authored. **BUILT 2026-12-10
+   as experimental engine kind `rapier_wbt`** (`?engine=rapier_wbt`): 82.5% / 95.8% clean
+   through the adapter. Not the default; the VM drive, then Bill's call. Engine note →
+   Findings 2026-12-10, item 3.
+5. **Lower the precompute timestep default.** The single most effective lever
+   (**97%** clean at 60 Hz) and the smallest diff — but the widest blast radius,
+   and gated on the tunneling question above. The library sweep this has always
+   needed is now the gate on a real decision.
+6. **An upstream SVG-generator design rule for collider geometry** *(Bill,
+   2026-12-05)*. Now quantified: a **>90%-flat collider bottom survives 92%** against
+   a 36% base rate. Candidate rule — a ground-contacting sprite gets ONE flat
+   bottom edge spanning its footprint, with wheels/feet as decoration above it.
+   GIST models a truck as a single rigid body whose wheels cannot roll anyway.
+   ⚠️ Measured caveat: a naive y-collapse of the truck outline decomposes to
+   **15- and 25-vertex parts, both over Planck's 12-vertex cap** (invariant #7) —
+   genuine re-authoring with a part-count budget, not a transform. Belongs with the
+   generator repo; see *Cross-repo vocabulary drift* (2026-08-07) for the
+   coordination precedent. **Mitigation, not cure** — 34 clean sprites have no flat
+   bottom at all.
+7. **Fix the Rapier compound mass split** (Topics → Cross-engine inconsistencies,
+   2026-12-05). A real correctness bug, but **measured NOT to be this bug's cause
+   and not its cure**: area-weighting made #1557 *worse* (pitch −85°, stops at
+   x = 4.0), because the wrong low COM was accidentally stabilizing. **Sequence it
+   last.**
+   **LANDED 2026-12-10 (Bill)** after the re-measure below. **RE-MEASURED 2026-12-09 on Rapier 0.21 — the sequencing reason is gone:** area-weighting on 0.21 no longer hurts: resting-contact census lost 5.3% → 6.3%, dead 3.2% → 2.1% (fixes 8 distinct colliders, breaks 3); `truck` (#1557) slides clean either way; COM error with `mass` set 9.6% → 0.00%; Planck-vs-Rapier tipping disagreement in shipped (`mass`) sims 511 → 92 cells. Not landed; Bill's call. `Notes_on_Engine_Upgrades_Refactor.md` → Findings 2026-12-09 (Planck 1.5.1), item 4.
+
+**Diagnostic to confirm before fixing.** Drive `/simulation/1557` and watch `y`
+and `angularVelocity`, not `x`: the signature is `y` oscillating ~1.20→1.27 m with
+ω spikes while the body still appears to be sliding flat. `?colliders=1` confirms
+the absence of a phantom. Switching to Planck is the fastest discriminator —
+if Planck slides clean and Rapier stalls, it is this.
+
+⚠️ **Three measurement traps cost most of a session here — do not repeat them.**
+(a) **A harness that does not replicate 480 Hz *and* `solverIterations: 8` will not
+reproduce this.** Rapier's own default is 4, and at 4 the truck looks fine. This
+trap was hit **twice in one session, the second time after the warning had already
+been written down** — treat it as a checklist, not a caution.
+(b) **A harness must also replicate the SEAT.** Seating flush to the collider when
+the app seats by bounding box hides the trigger and produces a clean slide.
+(c) **Two Rapier worlds in one Node process share the module-scoped WASM instance
+and leak bodies across worlds**, producing a textbook phantom collision — a body
+reversing off nothing in open space, which is precisely the symptom under
+investigation. Run each scenario in its own process.

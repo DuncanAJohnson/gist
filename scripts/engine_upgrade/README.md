@@ -1,6 +1,7 @@
 # Engine-upgrade instruments (2026-12-09)
 
-Built for the Rapier 0.19.3 → 0.21.0 bump (`Notes_on_Engine_Upgrades_Refactor.md`).
+Built for the Rapier 0.19.3 → 0.21.0 bump and extended for Planck 1.4.2 → 1.5.1
+(`Notes_on_Engine_Upgrades_Refactor.md`).
 Every script goes through the SHIPPED adapters, not the raw engines, and runs
 one child process per scene (`../rapier_resting_contact/README.md`, trap 3).
 
@@ -10,6 +11,10 @@ one child process per scene (`../rapier_resting_contact/README.md`, trap 3).
 | `closure_and_sleep_check.ts` | invariant #14 closure (m·Δv/Δt vs gravity + N + f + applied) and sleep on 4 scenes; `ENGINE=planck` for Planck | residual ≈ 0, asleep 0/600 |
 | `applied_force_creep.ts` | static-friction creep and breakaway under an applied force, both engines, `force` vs `impulse` delivery | holds below breakaway; a = (frac − 1)·µg above |
 | `substep_grid_checks.ts` | per (Hz × iterations) cell: tunnelling (fixed and dynamic wall), e = 1 bounce retention, cost per frame | see step 3 below |
+| `planck_com_check.ts` | each engine's local centre of mass and inertia vs the exact values, every polygon collider × 2 facings, decomposed parts, with and without a `mass` override | ≈ 0 (Planck ≥ 1.4.3, Rapier without `mass`) |
+| `tipping_census.ts` | every polygon collider released at rest at 7 tilts; final resting angle on each engine; `--compare A.tsv B.tsv` diffs two runs | disagreement only where the engines genuinely differ |
+| `bounce_threshold_check.ts` | `rapier` / `rapier_wbt` / `planck`: a slow landing dies, an e = 1 bounce survives, a rolling ball still rebounds off a wall, `body.restitution` reads the authored value | see the bounce-threshold section below |
+| `resting_census_adapter.ts` | the 189-sprite resting-contact census of `../rapier_resting_contact/census_ab.ts`, driven through `createPhysicsAdapter` (swaps engine KINDS, not modules); same output format, scored by `score.py`; `SEAT=collider` for flush | plain `rapier` reproduces `census_ab.ts` exactly |
 | `mass_setter_check.ts` | `body.mass = X` reads back on a compound | 5 → 2 → 8 exactly |
 | `o9d5_drive.mjs` | O9 trap + D5 blank page in a browser (needs an out-of-repo Playwright) | — (both are open, debug-panel only) |
 | `applied_force_drive.mjs` | `appliedForce` in the real app: hold below breakaway, and no stale force after a slider returns to 0 | crate stays at 1.00 m; velocities match baseline |
@@ -153,3 +158,85 @@ bodies 3/5 at 20 m/s; 480 × 8 has the best bounce retention and the least
 dynamic tunnelling. Both knobs also drive Planck, so a change would need a Planck
 re-check. Recommendation: keep 480 × 8.
 
+## Planck 1.4.2 → 1.5.1 (2026-12-09)
+
+**Centre of mass on decomposed parts** (`results_2026-12-09_planck_com_142.txt`, `_151.txt`).
+189 colliders × 2 facings, native aspect, larger side 1 m, so the error is a fraction of extent:
+
+| | median | p90 | worst | > 1% |
+|---|---|---|---|---|
+| Planck 1.4.2 | 2.10% | 7.21% | 19.13% | 285/378 |
+| Planck 1.5.1 | 0.00% | 0.00% | 0.04% | 0/378 |
+| Rapier 0.21, density | 0.00% | 0.01% | 0.23% | 0/378 |
+| Rapier 0.21, `mass` set | 9.63% | 23.93% | 37.58% | 308/378 |
+
+The last row is Rapier's even split of a `mass` override across parts. It is not a
+Planck effect, and it is unchanged by this bump.
+
+**Tipping census** (`results_2026-12-09_tipping_compare.txt`; raw cells in the two `.tsv`
+files). 7 tilts × 2 facings × 189 sprites per mode. Disagree = final angles more than 10°
+apart, counted only where both bodies settled:
+
+| | density | `mass` set |
+|---|---|---|
+| Planck 1.4.2 vs Rapier 0.21 | 241 / 2389 (79 sprites) | 566 / 2320 (117) |
+| Planck 1.5.1 vs Rapier 0.21 | 92 / 2505 (42) | 511 / 2418 (107) |
+
+Unchanged on 1.5.1: Planck closure and sleep (`results_2026-12-09_closure_planck142.txt`
+vs `_151.txt`, identical), Planck applied-force creep (byte-identical), collider hash
+`0d81875d80b49297`, `verify.ts` 77/77.
+
+**Rapier compound mass split** (candidate re-measured 2026-12-09; LANDED 2026-12-10 as one
+shared `setDensity`). Rapier COM with `mass` set: median 9.63% → 0.00%, worst 37.58% →
+0.23%. Tipping, Planck 1.5.1 vs Rapier, `mass` mode: 511 → **92 / 2502** (43 sprites),
+the same as density mode; 91 on the landed code. Raw: `results_2026-12-10_tipping_rapier0.21.0_shipped.tsv`.
+Caveat: density and mass bodies share one world, and the candidate moved 5 density
+cells. All 5 were unsettled, through contact ordering against the shared floor.
+
+The tipping census runs about 85 s for both engines (8 child processes at a time).
+`--engines planck` re-runs one engine only. Compare its output against the earlier
+two-engine file.
+
+## Bounce threshold and `rapier_wbt` (2026-12-10)
+
+`rapier_wbt` is `RapierAdapter` with a 1 m/s restitution velocity threshold, as Planck
+has (Box2D `velocityThreshold`). It is an experimental engine kind, kept out of the schema
+and prompt; reach it with `?engine=rapier_wbt`. Design and the Rapier behaviour that shaped it:
+`Notes_on_Engine_Upgrades_Refactor.md` → Findings 2026-12-10, item 3.
+
+```bash
+npx tsx scripts/engine_upgrade/bounce_threshold_check.ts                          # ~20 s
+npx tsx scripts/engine_upgrade/resting_census_adapter.ts rapier_wbt out.txt       # ~4 min
+SEAT=collider npx tsx scripts/engine_upgrade/resting_census_adapter.ts rapier_wbt out.txt
+python3 scripts/rapier_resting_contact/score.py out.txt
+ENGINE=rapier_wbt npx tsx scripts/engine_upgrade/substep_grid_checks.ts cost 480 8
+```
+
+**`bounce_threshold_check.ts`** (480 Hz × 8):
+
+| scene | `rapier` | `rapier_wbt` | `planck` |
+|---|---|---|---|
+| drop-0.8: 2 m, e = 0.8 | 15 bounces, chatters to a 1 mm apex | 8 bounces, last 52 mm, then dead | 9 bounces, last 52 mm |
+| drop-1.0: e = 1, last apex (≈ 2.000) | 1.965 m | 1.965 m | 2.092 m |
+| wall-3: 3 m/s into a wall, e = 0.8 | −2.400 m/s | −2.400 m/s | −2.400 m/s |
+| readback: `body.restitution` resting | 0.8 | 0.8 | 0.8 |
+
+**Resting census through the adapter** (`results_2026-12-10_census_adapter_*.txt`, 189 sprites):
+
+| engine | seat | clean | lost | dead | long |
+|---|---|---|---|---|---|
+| `rapier` (ships) | bounding box (ships) | 33.3% | 5.3% | 0.5% | 61.4% |
+| `rapier_wbt` | bounding box | **82.5%** | 3.7% | 3.2% | 13.8% |
+| `rapier` | flush | 68.8% | 2.1% | 1.1% | 29.1% |
+| `rapier_wbt` | flush | **95.8%** | 1.6% | 1.1% | 2.6% |
+
+The `rapier` rows reproduce `../rapier_resting_contact/census_ab.ts` exactly.
+
+**Cost per recorded frame**, 30 sprites piled in a box, 480 Hz × 8: `rapier` 0.90 ms,
+`rapier_wbt` 3.06 ms, `planck` 2.71 ms. On `rapier_wbt` the e = 1 bounce retention (98.2%)
+and tunnelling rows of `substep_grid_checks.ts` match plain `rapier`.
+
+**Re-run on any Rapier bump.** The threshold depends on undocumented behaviour: when Rapier
+combines a contact's restitution (at contact creation and when its points regenerate, not on
+a steady contact). If a bump changes that, drop-0.8 on `rapier_wbt` goes back to chattering
+and the census falls toward the `rapier` rows.

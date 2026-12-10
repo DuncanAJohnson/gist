@@ -17,6 +17,23 @@ long = less friction work than a pure slide). See its docstring for why.
 | `ab_019_flush.txt` | 0.19.3 / core 0.30 (SHIPPED) | 480 | 8 | flush | 61.9% | 38.1% | 27.5% | 0% |
 | `ab_021_flush.txt` | 0.21.0 / core 0.36 (scratch) | 480 | 8 | flush | 56.6% | 11.6% | 6.3%  | 31.7% |
 | `inrepo_021_bbox.txt` | 0.21.0 IN REPO, `corr` deleted | 480 | 8 | bbox | 31.2% | **5.3%** | 3.2% | 63.5% |
+| `area_021_bbox.txt` | 0.21.0 IN REPO, area split as per-part `setMass` (candidate) | 480 | 8 | bbox | 32.3% | 6.3% | 2.1% | 61.4% |
+| `shipped_021_density_bbox.txt` | 0.21.0, area split as shared `setDensity` (SHIPPED 2026-12-10) | 480 | 8 | bbox | 33.3% | 5.3% | 0.5% | 61.4% |
+| `shipped_021_density_flush.txt` | same | 480 | 8 | flush | 68.8% | 2.1% | 1.1% | 29.1% |
+| `thresh1_021_bbox.txt` | same + `BOUNCE_THRESHOLD=1` | 480 | 8 | bbox | **76.7%** | 3.7% | 2.6% | 19.6% |
+| `thresh1_021_flush.txt` | same + `BOUNCE_THRESHOLD=1` | 480 | 8 | flush | **90.5%** | 1.6% | 0.5% | 7.9% |
+
+The two area-split files differ only in `setMass` per part vs one `setDensity`, the same
+split up to float rounding. 116 trajectories still differ: chaotic sensitivity again.
+`ab_021_flush.txt` used the old count split. Its "flush is worse" reading does not survive
+the area split (2.1% lost). The threshold rows: `Notes_on_Engine_Upgrades_Refactor.md` →
+Findings 2026-12-10.
+
+`area_021_bbox.txt` (added 2026-12-09) splits a `mass` override by part area instead of
+part count. It reshuffles which sprites fail: newly lost 3 distinct colliders, fixed 8.
+`truck` is unchanged. A `SPLIT=count` re-run after the harness edit is byte-identical to
+`inrepo_021_bbox.txt`. Context: `Notes_on_Engine_Upgrades_Refactor.md` → Findings
+2026-12-09 (Planck 1.5.1), item 4.
 
 `bbox` is what the app does (invariant #1's bounding-box seat). The 0.21.0 rows
 come from a scratch install outside the repo, so they PREDICT the in-repo result;
