@@ -11,7 +11,7 @@ import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
 import OffCanvasNotice from './simulation_components/OffCanvasNotice';
 import type { PhysicsEngineKind } from '../physics';
-import { resolveEngine } from '../config/engines';
+import { resolveEngine, ENGINE_URL_PRESET } from '../config/engines';
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
 import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
@@ -747,8 +747,9 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // Session-local engine override. Resets on reload — the config's
   // environment.physicsEngine is always the starting point. Both the override
   // and the config value are routed through resolveEngine so a disabled engine
-  // (per src/config/engines.ts) falls back to DEFAULT_ENGINE.
-  const [engineOverride, setEngineOverride] = useState<PhysicsEngineKind | null>(null);
+  // (per src/config/engines.ts) falls back to DEFAULT_ENGINE. `?engine=<kind>`
+  // presets the override (2026-12-10), so a VM drive can open each engine fresh.
+  const [engineOverride, setEngineOverride] = useState<PhysicsEngineKind | null>(ENGINE_URL_PRESET);
   const activeEngine: PhysicsEngineKind = resolveEngine(
     engineOverride ?? environment.physicsEngine,
   );

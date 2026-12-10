@@ -212,4 +212,12 @@ export interface AdapterOptions {
   solverIterations?: number;
   /** See PhysicsAdapter.setPositionIterations. Planck-only. */
   positionIterations?: number;
+  /**
+   * Rapier-only, EXPERIMENTAL (2026-12-10): approach speed in m/s below which a
+   * contact does not bounce, the rule Box2D/Planck apply at 1 m/s
+   * (`Settings.velocityThreshold`) and Rapier lacks. Unset = plain Rapier.
+   * Set by the `rapier_wbt` engine kind (src/physics/index.ts); see
+   * RapierAdapter.applyBounceThreshold.
+   */
+  bounceThreshold?: number;
 }

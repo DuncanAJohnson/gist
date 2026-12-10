@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { PhysicsEngineKind } from '../../physics';
 import EngineSwitcher from './EngineSwitcher';
+import { isRapierFamily } from '../../config/engines';
 import {
   subscribeDiagnostics,
   getDiagnosticsSnapshot,
@@ -223,7 +224,7 @@ function AdvancedDebugPanel({
               ))}
             </select>
           </div>
-          {engine === 'rapier' && (
+          {isRapierFamily(engine) && (
             <IterRow
               label="Solver iters"
               title="Rapier integrationParameters.numSolverIterations (default 4). Higher = more stable, more CPU."

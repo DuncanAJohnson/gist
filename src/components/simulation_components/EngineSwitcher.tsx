@@ -1,5 +1,5 @@
 import type { PhysicsEngineKind } from '../../physics';
-import { ENABLED_ENGINES } from '../../config/engines';
+import { ENABLED_ENGINES, EXPERIMENTAL_ENGINES, SHOW_EXPERIMENTAL_ENGINES } from '../../config/engines';
 
 interface EngineSwitcherProps {
   value: PhysicsEngineKind;
@@ -10,9 +10,12 @@ interface EngineSwitcherProps {
 const ENGINE_LABELS: Record<PhysicsEngineKind, string> = {
   rapier: 'Rapier',
   planck: 'Planck',
+  rapier_wbt: 'Rapier + bounce threshold (experimental)',
 };
 
-const ENGINES = ENABLED_ENGINES.map((value) => ({ value, label: ENGINE_LABELS[value] }));
+const ENGINES = ENABLED_ENGINES
+  .filter((value) => SHOW_EXPERIMENTAL_ENGINES || !EXPERIMENTAL_ENGINES.includes(value))
+  .map((value) => ({ value, label: ENGINE_LABELS[value] }));
 
 function EngineSwitcher({ value, onChange, disabled }: EngineSwitcherProps) {
   // Nothing to switch between if the site admin enabled only one engine.

@@ -12,6 +12,7 @@ import type {
   WorldSnapshot,
 } from '../types';
 import { Vec2Accessor } from '../vec2Accessor';
+import { shapeArea } from '../shapeArea';
 
 /**
  * RapierAdapter — wraps @dimforge/rapier2d-compat behind the SI + Y-up adapter
@@ -63,7 +64,47 @@ type Registered = {
   def: BodyDef;
   rigid: RAPIER_NS.RigidBody;
   wrapper: RapierPhysicsBody;
+  /**
+   * Per collider, in creation order (= collider index): its local bounding
+   * circle, for the bounce threshold's prefilter. Built at createBody.
+   */
+  parts: Part[];
 };
+
+/**
+ * A collider's local bound: a circle, plus half-extents for a rectangle, whose
+ * circle is far too loose when it is long and thin (a wall's is ~25 m across).
+ */
+type Part = { lx: number; ly: number; r: number; hw?: number; hh?: number };
+
+/**
+ * Leaf shapes in the order addCollidersForShape creates their colliders, each
+ * with a bounding circle in body coordinates (centre = vertex mean).
+ */
+function leafCircles(shape: ShapeDescriptor): Part[] {
+  switch (shape.type) {
+    case 'circle': return [{ lx: 0, ly: 0, r: shape.radius }];
+    case 'rectangle': {
+      const hw = shape.width / 2, hh = shape.height / 2;
+      return [{ lx: 0, ly: 0, r: Math.hypot(hw, hh), hw, hh }];
+    }
+    case 'polygon': {
+      const vs = shape.vertices;
+      const lx = vs.reduce((t, v) => t + v.x, 0) / vs.length;
+      const ly = vs.reduce((t, v) => t + v.y, 0) / vs.length;
+      return [{ lx, ly, r: Math.max(0, ...vs.map((v) => Math.hypot(v.x - lx, v.y - ly))) }];
+    }
+    case 'compound': return shape.parts.flatMap(leafCircles);
+  }
+}
+
+/**
+ * How far ahead the bounce threshold looks for a contact that has not formed yet
+ * (m). Rapier creates a contact 20 mm out (default prediction distance) and fixes
+ * its restitution at that moment, so the decision has to be made before then:
+ * 6 cm gives at least one 480 Hz step of warning for approaches up to ~19 m/s.
+ */
+const BOUNCE_LOOKAHEAD = 0.06;
 
 // ─── shape builders ───────────────────────────────────────────────────────
 
@@ -72,7 +113,7 @@ function addCollidersForShape(
   world: RAPIER_NS.World,
   body: RAPIER_NS.RigidBody,
   shape: ShapeDescriptor,
-  material: { restitution?: number; friction?: number; massOverride?: number },
+  material: { restitution?: number; friction?: number; massOverride?: number; density?: number },
   localOffset: Vec2 = { x: 0, y: 0 },
 ): void {
   const applyMaterial = (cd: RAPIER_NS.ColliderDesc) => {
@@ -86,6 +127,9 @@ function addCollidersForShape(
     if (localOffset.x !== 0 || localOffset.y !== 0) {
       cd.setTranslation(localOffset.x, localOffset.y);
     }
+    // A compound's parts arrive with a shared density instead of a mass (see
+    // the 'compound' case). A leaf's own massOverride, set below, wins.
+    if (material.density !== undefined) cd.setDensity(material.density);
     return cd;
   };
 
@@ -118,18 +162,28 @@ function addCollidersForShape(
       return;
     }
     case 'compound': {
-      // Distribute a mass override evenly across parts so total mass matches.
-      const perPartMass =
-        material.massOverride !== undefined
-          ? material.massOverride / shape.parts.length
-          : undefined;
+      // A mass override becomes ONE density for every part (mass / total
+      // area), as PlanckAdapter does and as both engines' docs define a
+      // multi-collider body. Each part's mass is then proportional to its area
+      // and the centre of mass is the area centroid. Until 2026-12-10 this split
+      // the mass EVENLY by part count, which put the centre of mass off by a
+      // median 9.6% of extent (worst 38%) across the library
+      // (scripts/engine_upgrade/planck_com_check.ts). Re-measured on core 0.36
+      // before landing: the resting-contact census only reshuffles, and #1557's
+      // 0.19.3 tumble does not recur (Notes_on_Engine_Upgrades_Refactor.md →
+      // Findings 2026-12-09, Planck 1.5.1, item 4).
+      const total = shapeArea(shape);
+      const density =
+        material.massOverride !== undefined && total > 0
+          ? material.massOverride / total
+          : material.density;
       for (const part of shape.parts) {
         addCollidersForShape(
           RAPIER,
           world,
           body,
           part,
-          { ...material, massOverride: perPartMass },
+          { ...material, massOverride: undefined, density },
           localOffset,
         );
       }
@@ -256,14 +310,38 @@ class RapierPhysicsBody implements PhysicsBody {
     );
   }
 
+  // The AUTHORED restitution, kept apart from what the colliders carry, because
+  // the bounce threshold (rapier_wbt) rewrites collider restitution every step.
+  // Without the split a slider or readout would read back the threshold's 0.
+  // Seeded lazily from the colliders, which createBody built with the authored
+  // value, so plain Rapier reads exactly what it always did.
+  private authoredRestitution: number | null = null;
+  private readonly appliedRestitution: number[] = [];
+
   get restitution(): number {
-    return this.rigid.numColliders() > 0 ? this.rigid.collider(0).restitution() : 0;
+    if (this.authoredRestitution === null) {
+      this.authoredRestitution =
+        this.rigid.numColliders() > 0 ? this.rigid.collider(0).restitution() : 0;
+    }
+    return this.authoredRestitution;
   }
   set restitution(value: number) {
+    this.authoredRestitution = value;
+    this.appliedRestitution.length = 0;
     const n = this.rigid.numColliders();
     for (let i = 0; i < n; i++) {
       this.rigid.collider(i).setRestitution(value);
     }
+  }
+
+  /**
+   * Write the restitution the bounce threshold chose for collider `i` (see
+   * RapierAdapter.applyBounceThreshold). Skips the wasm call when unchanged.
+   */
+  setAppliedRestitution(i: number, value: number): void {
+    if (this.appliedRestitution[i] === value) return;
+    this.rigid.collider(i).setRestitution(value);
+    this.appliedRestitution[i] = value;
   }
 
   get friction(): number {
@@ -328,8 +406,11 @@ class RapierPhysicsBody implements PhysicsBody {
     // box reads N/(m·g) = 1.0000 at i = 1, 2, 4, 8, 16 with no factor, and
     // exactly i/(i+1) with the old factor left in (11% low at the shipped 8).
     // If a future Rapier changes this again, that probe is the check — it reads
-    // through this method, so it tests what the FBD arrows draw (invariant #14
-    // closure would NOT catch it: normal and friction scale together).
+    // through this method, so it tests what the FBD arrows draw. Invariant #14
+    // closure would also flag it, but only indirectly: normal and friction
+    // scale together while gravity does not, so a resting body shows a residual
+    // of about (1 − factor)·mg and the alarm reads as a phantom force. (Corrected
+    // 2026-12-09; this comment first said closure would not catch it.)
 
     const n = this.rigid.numColliders();
     for (let i = 0; i < n; i++) {
@@ -375,8 +456,11 @@ export class RapierAdapter implements PhysicsAdapter {
   private readonly bodyById = new Map<string, Registered>();
   private readonly pendingGravity: Vec2;
   private pendingSolverIters: number | null = null;
+  /** rapier_wbt only (see AdapterOptions.bounceThreshold); undefined = plain Rapier. */
+  private readonly bounceThreshold: number | undefined;
 
   constructor(opts: AdapterOptions = {}) {
+    this.bounceThreshold = opts.bounceThreshold;
     this.pendingGravity = opts.gravity ?? { x: 0, y: -9.8 };
     if (opts.solverIterations !== undefined) {
       this.pendingSolverIters = opts.solverIterations;
@@ -465,7 +549,7 @@ export class RapierAdapter implements PhysicsAdapter {
     });
 
     const wrapper = new RapierPhysicsBody(def.id, def.shape, rigid, () => this.world);
-    this.bodyById.set(def.id, { def, rigid, wrapper });
+    this.bodyById.set(def.id, { def, rigid, wrapper, parts: leafCircles(def.shape) });
     return wrapper;
   }
 
@@ -526,8 +610,140 @@ export class RapierAdapter implements PhysicsAdapter {
     return created;
   }
 
+  /**
+   * Bounce threshold, EXPERIMENTAL (rapier_wbt, 2026-12-10). Box2D and Planck
+   * apply restitution only when a contact approaches faster than 1 m/s
+   * (Settings.velocityThreshold). Rapier has no such rule, and its JS hooks
+   * cannot change one contact's restitution.
+   *
+   * MEASURED (2026-12-10): Rapier combines a contact's restitution from the two
+   * colliders when the contact forms (20 mm out), and again whenever its contact
+   * points regenerate (often, on a rocking compound), but NOT on a steady
+   * contact. So the collider must carry the right value BEFORE a contact forms
+   * and keep carrying it while touching. Each step, for every collider of a
+   * dynamic body, take the closing speed to every collider within
+   * BOUNCE_LOOKAHEAD: at the manifold's solver points if touching, at the
+   * closest points (`contactCollider`) if not. Give it restitution 0 if none
+   * closes at `vt` or faster (still and opening neighbours count as slow, as in
+   * Box2D), else the authored value. With no neighbour within reach the authored
+   * value stays, so an impact the lookahead did not see still bounces.
+   *
+   * Worse than plain Rapier in one case: a collider approaching one neighbour
+   * slowly while an unseen one (faster than ~19 m/s at 480 Hz, so outside the
+   * lookahead) arrives in the same step loses that bounce. A coarser debug
+   * timestep shrinks the window (60 Hz: ~2.4 m/s). Cost is O(dynamic colliders ×
+   * nearby colliders) per step. Evidence: Notes_on_Engine_Upgrades_Refactor.md →
+   * Findings 2026-12-10.
+   */
+  private applyBounceThreshold(world: RAPIER_NS.World, vt: number): void {
+    // One read of each body's state per step: the per-point velocity math below
+    // runs in JS on these, not through repeated wasm calls.
+    const st = [...this.bodyById.values()].map((E) => {
+      const t = E.rigid.translation();
+      const a = E.rigid.rotation();
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const dyn = E.rigid.isDynamic();
+      const v = dyn ? E.rigid.linvel() : { x: 0, y: 0 };
+      const com = dyn ? E.rigid.worldCom() : { x: 0, y: 0 };
+      const n = Math.min(E.rigid.numColliders(), E.parts.length);
+      const cols = [];
+      for (let i = 0; i < n; i++) {
+        const p = E.parts[i];
+        cols.push({
+          c: E.rigid.collider(i),
+          x: t.x + p.lx * cos - p.ly * sin,
+          y: t.y + p.lx * sin + p.ly * cos,
+          r: p.r, hw: p.hw, hh: p.hh, cos, sin,
+        });
+      }
+      // Body bound: its one box if it is a lone rectangle (walls, floor), else
+      // a circle about the origin enclosing every part's circle.
+      const solo = n === 1 && E.parts[0].hw !== undefined ? E.parts[0] : null;
+      const R = E.parts.reduce((m, p) => Math.max(m, Math.hypot(p.lx, p.ly) + p.r), 0);
+      return {
+        E, dyn, vx: v.x, vy: v.y, w: dyn ? E.rigid.angvel() : 0, cx: com.x, cy: com.y, cols,
+        x: t.x, y: t.y, R, hw: solo?.hw, hh: solo?.hh, cos, sin,
+      };
+    });
+    type S = (typeof st)[number];
+    // Could a circle (x, y, r) come within the lookahead of `b`, a box when it
+    // has half-extents, else a circle of radius `rb`?
+    const near = (
+      x: number, y: number, r: number,
+      b: { x: number; y: number; hw?: number; hh?: number; cos: number; sin: number },
+      rb: number,
+    ) => {
+      const dx = x - b.x, dy = y - b.y;
+      if (b.hw !== undefined) {
+        const ux = Math.max(0, Math.abs(dx * b.cos + dy * b.sin) - b.hw);
+        const uy = Math.max(0, Math.abs(-dx * b.sin + dy * b.cos) - b.hh!);
+        const reach = r + BOUNCE_LOOKAHEAD;
+        return ux * ux + uy * uy <= reach * reach;
+      }
+      const reach = r + rb + BOUNCE_LOOKAHEAD;
+      return dx * dx + dy * dy <= reach * reach;
+    };
+    // Closing speed of A on B at world point (px, py) along n (out of A).
+    const closing = (A: S, B: S, px: number, py: number, nx: number, ny: number) =>
+      (A.vx - A.w * (py - A.cy) - (B.vx - B.w * (py - B.cy))) * nx +
+      (A.vy + A.w * (px - A.cx) - (B.vy + B.w * (px - B.cx))) * ny;
+
+    const fastest: number[] = [];
+    for (const A of st) {
+      if (!A.dyn) continue;
+      const e = A.E.wrapper.restitution;
+      if (e <= 0) continue; // nothing to suppress
+      fastest.length = 0;
+      for (let i = 0; i < A.cols.length; i++) fastest.push(-Infinity);
+      for (const B of st) {
+        if (B === A || !near(A.x, A.y, A.R, B, B.R)) continue;
+        for (let i = 0; i < A.cols.length; i++) {
+          const ca = A.cols[i];
+          if (!near(ca.x, ca.y, ca.r, B, B.R)) continue;
+          for (const cb of B.cols) {
+            if (!near(ca.x, ca.y, ca.r, cb, cb.r)) continue;
+            // Touching: closing speed at the manifold's solver points.
+            let touching = false;
+            world.contactPair(ca.c, cb.c, (man, flipped) => {
+              const k = man.numSolverContacts();
+              if (k === 0) return;
+              touching = true;
+              // The manifold normal points from its first collider to its
+              // second; `flipped` means the first is `cb`, so turn it around.
+              const nm = man.normal();
+              const nx = flipped ? -nm.x : nm.x;
+              const ny = flipped ? -nm.y : nm.y;
+              for (let q = 0; q < k; q++) {
+                const p = man.solverContactPoint(q);
+                if (!p) continue;
+                const ap = closing(A, B, p.x, p.y, nx, ny);
+                if (ap > fastest[i]) fastest[i] = ap;
+              }
+            });
+            if (touching) continue;
+            // Not touching yet: closing speed at the closest points
+            // (normal1 points out of `ca`, so positive = closing).
+            const sc = ca.c.contactCollider(cb.c, BOUNCE_LOOKAHEAD);
+            if (!sc) continue;
+            const ap = closing(A, B, sc.point1.x, sc.point1.y, sc.normal1.x, sc.normal1.y);
+            if (ap > fastest[i]) fastest[i] = ap;
+          }
+        }
+      }
+      // Box2D's rule: restitution only for a contact closing at `vt` or more.
+      // A neighbour within reach that is closing slower, still, or opening
+      // gets 0, which matters at t = 0, when a seated body is not yet moving.
+      // No neighbour within reach: authored value, so an unseen fast impact bounces.
+      for (let i = 0; i < A.cols.length; i++) {
+        const f = fastest[i];
+        A.E.wrapper.setAppliedRestitution(i, f > -Infinity && f < vt ? 0 : e);
+      }
+    }
+  }
+
   step(dtSeconds: number): void {
     if (!this.world) return;
+    if (this.bounceThreshold !== undefined) this.applyBounceThreshold(this.world, this.bounceThreshold);
     this.world.timestep = dtSeconds;
     this.world.step();
   }

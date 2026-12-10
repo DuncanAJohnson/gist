@@ -12,6 +12,7 @@ import type {
   WorldSnapshot,
 } from '../types';
 import { Vec2Accessor } from '../vec2Accessor';
+import { shapeArea } from '../shapeArea'; // maps `def.mass` → fixture density
 
 /**
  * PlanckAdapter — wraps Planck.js (pure-JS Box2D port) behind the SI + Y-up
@@ -25,27 +26,6 @@ type Registered = {
   body: planck.Body;
   wrapper: PlanckPhysicsBody;
 };
-
-// ─── shape area (used to map `def.mass` → fixture density) ────────────────
-
-function polygonArea(verts: Vec2[]): number {
-  let a = 0;
-  for (let i = 0; i < verts.length; i++) {
-    const p = verts[i];
-    const q = verts[(i + 1) % verts.length];
-    a += p.x * q.y - q.x * p.y;
-  }
-  return Math.abs(a) / 2;
-}
-
-function shapeArea(shape: ShapeDescriptor): number {
-  switch (shape.type) {
-    case 'circle':    return Math.PI * shape.radius * shape.radius;
-    case 'rectangle': return shape.width * shape.height;
-    case 'polygon':   return polygonArea(shape.vertices);
-    case 'compound':  return shape.parts.reduce((s, p) => s + shapeArea(p), 0);
-  }
-}
 
 // ─── fixture builders ─────────────────────────────────────────────────────
 
