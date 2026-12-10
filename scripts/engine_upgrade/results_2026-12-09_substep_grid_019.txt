@@ -1,0 +1,8 @@
+rapier tunnel  60 Hz it  8  20 m/s 3/5 through, 50 m/s 4/5 through, 100 m/s 4/5 through
+rapier tunnel 120 Hz it  8  20 m/s 3/5 through, 50 m/s 4/5 through, 100 m/s 4/5 through
+rapier tunnel 240 Hz it  8  20 m/s 1/5 through, 50 m/s 3/5 through, 100 m/s 4/5 through
+rapier tunnel 480 Hz it  8  20 m/s 0/5 through, 50 m/s 3/5 through, 100 m/s 3/5 through
+rapier bounce  60 Hz it  8  last apex 2.406 m of 2 (120.3%)
+rapier bounce 120 Hz it  8  last apex 1.754 m of 2 (87.7%)
+rapier bounce 240 Hz it  8  last apex 2.091 m of 2 (104.5%)
+rapier bounce 480 Hz it  8  last apex 0.004 m of 2 (0.2%)

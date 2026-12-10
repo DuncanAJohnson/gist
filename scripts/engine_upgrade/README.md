@@ -9,6 +9,7 @@ one child process per scene (`../rapier_resting_contact/README.md`, trap 3).
 | `contact_force_probe.ts` | resting 2 kg box, N/(m·g) read via `getContactForces()`, iters 1/2/4/8/16 at 60 and 480 Hz | 1.0000 everywhere |
 | `closure_and_sleep_check.ts` | invariant #14 closure (m·Δv/Δt vs gravity + N + f + applied) and sleep on 4 scenes; `ENGINE=planck` for Planck | residual ≈ 0, asleep 0/600 |
 | `applied_force_creep.ts` | static-friction creep and breakaway under an applied force, both engines, `force` vs `impulse` delivery | holds below breakaway; a = (frac − 1)·µg above |
+| `substep_grid_checks.ts` | per (Hz × iterations) cell: tunnelling (fixed and dynamic wall), e = 1 bounce retention, cost per frame | see step 3 below |
 | `mass_setter_check.ts` | `body.mass = X` reads back on a compound | 5 → 2 → 8 exactly |
 | `o9d5_drive.mjs` | O9 trap + D5 blank page in a browser (needs an out-of-repo Playwright) | — (both are open, debug-panel only) |
 | `applied_force_drive.mjs` | `appliedForce` in the real app: hold below breakaway, and no stale force after a slider returns to 0 | crate stays at 1.00 m; velocities match baseline |
@@ -94,3 +95,61 @@ persistent force does not outlive its slider.
 No change in production builds. Under dev (StrictMode) the trap becomes much more
 frequent on 0.21.0, consistent with the VM's unmeasured reading that a Rapier
 world is torn down while still in use. Not fixed here.
+
+## Step 3 — substep defaults on 0.21.0 (2026-12-09)
+
+Grid: `precomputeTimestepHz` 60/120/240/480 × `solverIterations` 2/4/8.
+Census = `../rapier_resting_contact/census_ab.ts` per cell (raw files in
+`../rapier_resting_contact/results_2026-12-09/substep_grid/`, scored with
+`score.py`); the rest from `substep_grid_checks.ts`
+(`results_2026-12-09_substep_grid_021.txt`, and `_019.txt` for the 0.19.3 rows).
+
+**Resting-contact census, % lost velocity (dead stops in brackets):**
+
+| Hz \ iters | 2 | 4 | 8 |
+|---|---|---|---|
+| 60 | 12.2 (3.2) | 8.5 (7.9) | **2.1 (1.1)** |
+| 120 | 4.2 (3.7) | 6.9 (6.9) | 13.2 (11.6) |
+| 240 | 13.2 (11.1) | 9.5 (8.5) | 5.8 (4.8) |
+| 480 | 3.7 (3.2) | 9.0 (7.9) | 5.3 (3.2) — SHIPPED |
+
+Non-monotonic in both knobs, as on 0.19. The cells that beat 480 × 8 do it by
+RESHUFFLING, not by fixing: 480 × 2 fixes 8 of the shipped 10 and newly loses 5
+others. "Long" climbs with Hz (≈20% at 60 → ≈63% at 480), consistent with finer
+steps keeping more of the e = 0.8 seat-drop bounce.
+
+**Bounce, e = 1 ball from 2 m, height left after 10 s (8 iterations):**
+
+| Hz | 60 | 120 | 240 | 480 |
+|---|---|---|---|---|
+| 0.21.0 | 103.1% (gains energy) | 97.6% | 96.7% | **98.2%** |
+| 0.19.3 | 120.3% | 87.7% | 104.5% | **0.2% (dies)** |
+
+At 480 Hz on 0.21.0: iterations 2 / 4 / 8 give 96.2 / 97.5 / 98.2%.
+
+**Tunnelling, 5 cm ball, 2 cm wall, 5 start offsets (through / 5):**
+- FIXED wall: 0.21.0 is 0/5 in every cell, 20–100 m/s. 0.19.3 (8 iterations)
+  tunnelled at every Hz, e.g. 3/5 at 50 m/s at 480 Hz. Core 0.35+ default CCD.
+- DYNAMIC heavy slab (not covered by default CCD), 0.21.0, iterations make no
+  difference: 60 Hz 3/3/5 at 20/50/100 m/s; 120 Hz 2/2–3/3–4; 240 Hz 0/1/3;
+  480 Hz 0/1/1.
+
+**Cost, 30 library sprites in a box, ms per recorded frame (this Mac):**
+
+| Hz \ iters | 2 | 4 | 8 |
+|---|---|---|---|
+| 60 | 0.15 | 0.18 | 0.21 |
+| 120 | 0.22 | 0.27 | 0.33 |
+| 240 | 0.35 | 0.41 | 0.56 |
+| 480 | 0.60 | 0.69 | **1.01** |
+
+Planck, same scene: 0.84 / 1.50 / 2.89 ms at 120 / 240 / 480 Hz × 8. A 10 s
+precompute at 480 × 8 is ~0.6 s of Rapier stepping here; budget several times
+that on a Chromebook.
+
+**Reading.** No cell beats 480 × 8 on the census by more than reshuffling noise;
+60 × 8 has the best census but gains energy on a bounce and tunnels into moving
+bodies 3/5 at 20 m/s; 480 × 8 has the best bounce retention and the least
+dynamic tunnelling. Both knobs also drive Planck, so a change would need a Planck
+re-check. Recommendation: keep 480 × 8.
+

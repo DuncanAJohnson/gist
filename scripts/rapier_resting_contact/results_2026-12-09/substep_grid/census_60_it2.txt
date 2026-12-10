@@ -1,0 +1,189 @@
+acoustic_guitar      rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 40.12  vx=  1.30  dY=0.397  |w|max=1.26
+airplane             rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 42.08  vx=  1.71  dY=1.403  |w|max=1.67
+alarm_clock          rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.69  vx=  1.11  dY=0.014  |w|max=0.23
+amber_balloon        rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+amber_bell           rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+amber_bicycle        rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+amber_boat           rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+amber_feather        rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+amber_parachute      rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+ambulance            rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.94  vx=  1.13  dY=0.022  |w|max=0.08
+ant                  rapier0.21.0   60Hz it=2 mu=0.05 parts=14  x@10s= 38.54  vx=  1.09  dY=0.003  |w|max=0.02
+apple                rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.02  vx=  1.15  dY=0.042  |w|max=0.72
+arrow                rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 39.65  vx=  1.24  dY=0.240  |w|max=0.76
+asteroid             rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.99  vx=  1.14  dY=0.028  |w|max=0.48
+astronaut            rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 21.88  vx= -0.00  dY=0.704  |w|max=2.49
+balloon              rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+baobab_tree          rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.62  vx=  1.10  dY=0.005  |w|max=0.01
+bar_stool            rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.54  vx=  1.09  dY=0.002  |w|max=0.02
+barrelwithhoops      rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 39.23  vx=  1.19  dY=0.042  |w|max=0.48
+bell                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+bicycle              rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+bird                 rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.54  vx=  1.09  dY=0.004  |w|max=0.02
+blender              rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.89  vx=  1.14  dY=0.030  |w|max=0.26
+blue_balloon         rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+blue_bell            rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+blue_bicycle         rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+blue_boat            rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+blue_feather         rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+blue_parachute       rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+boat                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+box                  rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.47  vx=  1.09  dY=0.000  |w|max=0.00
+bread_loaf           rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.88  vx=  1.13  dY=0.021  |w|max=0.48
+bright_asteroid      rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.85  vx=  1.14  dY=0.039  |w|max=0.39
+broom                rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.71  vx=  1.11  dY=0.078  |w|max=0.23
+bumble_bee           rapier0.21.0   60Hz it=2 mu=0.05 parts=12  x@10s= 39.03  vx=  1.15  dY=0.033  |w|max=0.41
+butterfly            rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.67  vx=  1.11  dY=0.008  |w|max=0.21
+cactus               rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.85  vx=  1.26  dY=0.114  |w|max=1.05
+cake_slice           rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.52  vx=  1.20  dY=0.605  |w|max=4.64
+candle               rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.58  vx=  1.10  dY=0.021  |w|max=0.08
+car                  rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.69  vx=  1.11  dY=0.012  |w|max=0.17
+cat                  rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.86  vx=  1.13  dY=0.020  |w|max=0.17
+cfl_bulb             rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.68  vx=  1.12  dY=0.016  |w|max=0.22
+cherry_blossom_tree  rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.80  vx=  1.12  dY=0.023  |w|max=0.09
+chicken              rapier0.21.0   60Hz it=2 mu=0.05 parts=13  x@10s= 40.15  vx=  1.27  dY=0.139  |w|max=0.78
+city                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.52  vx=  1.09  dY=0.003  |w|max=0.01
+coffee_maker         rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.69  vx=  1.11  dY=0.014  |w|max=0.13
+coffee_mug           rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.69  vx=  1.11  dY=0.009  |w|max=0.11
+comet_asteroid       rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 40.53  vx=  1.33  dY=0.134  |w|max=0.88
+communication_satellite rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.45  vx=  1.21  dY=0.059  |w|max=0.29
+crater_asteroid      rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.21  vx=  1.18  dY=0.036  |w|max=0.75
+cube_sat             rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 41.51  vx=  1.45  dY=0.232  |w|max=0.73
+cylinder             rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.64  vx=  1.10  dY=0.010  |w|max=0.22
+cymbal               rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.71  vx=  1.11  dY=0.011  |w|max=0.36
+cypress_tree         rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 42.28  vx=  1.54  dY=0.331  |w|max=1.53
+dandelion_seed       rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 40.16  vx=  1.28  dY=0.117  |w|max=1.10
+desk_fan             rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.82  vx=  1.12  dY=0.018  |w|max=0.21
+dining_chair_side    rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 39.07  vx=  1.16  dY=0.031  |w|max=0.17
+donut                rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.92  vx=  1.13  dY=0.029  |w|max=0.49
+drum                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.98  vx=  1.15  dY=0.031  |w|max=0.33
+duck                 rapier0.21.0   60Hz it=2 mu=0.05 parts=12  x@10s= 38.53  vx=  1.09  dY=0.003  |w|max=0.11
+dynamics_cart        rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.08  vx=  1.17  dY=0.048  |w|max=0.20
+edison_bulb          rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.53  vx=  1.11  dY=0.027  |w|max=0.40
+eggy                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.90  vx=  1.14  dY=0.034  |w|max=0.29
+elephant             rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 40.88  vx=  1.36  dY=0.164  |w|max=0.53
+ergonomic_desk_chair rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.54  vx=  1.09  dY=0.003  |w|max=0.01
+feather              rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+fire_truck           rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.59  vx=  1.11  dY=0.008  |w|max=0.14
+fish                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 41.86  vx=  1.46  dY=0.422  |w|max=1.49
+fishing_boat         rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.53  vx=  1.09  dY=0.005  |w|max=0.02
+folding_chair        rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.55  vx=  1.09  dY=0.002  |w|max=0.01
+football             rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.67  vx=  1.22  dY=0.067  |w|max=0.33
+frisbee              rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.98  vx=  1.14  dY=0.139  |w|max=0.77
+frog                 rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 40.71  vx=  1.34  dY=0.212  |w|max=0.59
+frozen_puck          rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.85  vx=  1.12  dY=0.026  |w|max=0.42
+fruit_tree           rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.92  vx=  1.13  dY=0.022  |w|max=0.09
+glass_of_water       rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.95  vx=  1.14  dY=0.106  |w|max=0.34
+globe_bulb           rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s=  7.98  vx= -0.00  dY=0.757  |w|max=4.52
+go_kart              rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.11  vx=  1.15  dY=0.079  |w|max=0.25
+gold_ingot           rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.49  vx=  1.09  dY=0.001  |w|max=0.01
+gps_satellite        rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 40.89  vx=  1.40  dY=0.185  |w|max=1.48
+gray_bell            rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+gray_bicycle         rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+gray_boat            rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+gray_parachute       rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+green_balloon        rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+green_bell           rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+green_bicycle        rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+green_boat           rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+green_feather        rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+green_parachute      rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+green_signal_bulb    rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 39.80  vx=  1.24  dY=0.041  |w|max=0.36
+halogen_bulb         rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 39.53  vx=  1.21  dY=0.063  |w|max=0.42
+hamburger            rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 42.33  vx=  1.55  dY=0.489  |w|max=1.52
+hammer               rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.47  vx=  1.09  dY=0.000  |w|max=0.00
+hanging_mass         rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.51  vx=  1.09  dY=0.003  |w|max=0.02
+helicopter           rapier0.21.0   60Hz it=2 mu=0.05 parts=15  x@10s= 42.95  vx=  1.65  dY=0.555  |w|max=1.21
+hippo                rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.60  vx=  1.10  dY=0.006  |w|max=0.08
+hockey_puck          rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.28  vx=  1.17  dY=0.052  |w|max=0.55
+ice_cream_cone       rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s=  8.14  vx= -0.00  dY=1.205  |w|max=2.87
+incandescent_bulb    rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 39.09  vx=  1.16  dY=0.034  |w|max=0.34
+iron_cube            rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.47  vx=  1.09  dY=0.000  |w|max=0.00
+kite                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 40.00  vx=  1.27  dY=0.586  |w|max=1.20
+led_bulb             rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.99  vx=  1.15  dY=0.020  |w|max=0.53
+loafer               rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.83  vx=  1.13  dY=0.026  |w|max=0.44
+metronome            rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.61  vx=  1.11  dY=0.012  |w|max=0.01
+milk_carton          rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.47  vx=  1.09  dY=0.000  |w|max=0.00
+monkey               rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 39.00  vx=  1.15  dY=0.022  |w|max=0.40
+oak_tree             rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.55  vx=  1.09  dY=0.003  |w|max=0.03
+office_chair         rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.72  vx=  1.13  dY=0.017  |w|max=0.24
+open_umbrella        rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 39.25  vx=  1.20  dY=0.289  |w|max=1.55
+orange_fruit         rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 39.51  vx=  1.21  dY=0.064  |w|max=0.68
+padlock              rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.74  vx=  1.11  dY=0.017  |w|max=0.14
+paper_airplane       rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.50  vx=  1.20  dY=0.370  |w|max=1.49
+parachute            rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+park_bench_side      rapier0.21.0   60Hz it=2 mu=0.05 parts=23  x@10s= 38.58  vx=  1.10  dY=0.008  |w|max=0.00
+person_walking       rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 40.00  vx=  1.29  dY=0.191  |w|max=0.85
+pine_tree            rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.64  vx=  1.11  dY=0.013  |w|max=0.06
+pink_balloon         rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+pink_bell            rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+pink_bicycle         rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+pink_boat            rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+pink_feather         rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+pink_parachute       rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+planet               rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 40.76  vx=  1.37  dY=0.142  |w|max=0.65
+pool_triangle_rack   rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.49  vx=  1.09  dY=0.008  |w|max=0.05
+porous_asteroid      rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.90  vx=  1.13  dY=0.029  |w|max=0.42
+pumpkin              rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 39.23  vx=  1.16  dY=0.055  |w|max=0.42
+purple_balloon       rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+purple_bell          rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+purple_bicycle       rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+purple_boat          rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+purple_feather       rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+purple_parachute     rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+rabbit               rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.64  vx=  1.10  dY=0.007  |w|max=0.20
+raft                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.71  vx=  1.11  dY=0.028  |w|max=0.11
+recliner_side        rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.64  vx=  1.10  dY=0.006  |w|max=0.03
+red_balloon          rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+red_bell             rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+red_bicycle          rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+red_blood_cell       rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.10  vx=  1.16  dY=0.026  |w|max=0.62
+red_boat             rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+red_feather          rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+red_heat_lamp        rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s=  9.25  vx= -0.00  dY=1.174  |w|max=4.40
+red_parachute        rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+relay_satellite      rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.62  vx=  1.10  dY=0.006  |w|max=0.03
+rocket               rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.68  vx=  1.12  dY=0.021  |w|max=0.19
+rocking_chair_side   rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.18  vx=  1.18  dY=0.030  |w|max=0.40
+rubber_duck          rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.04
+rubble_asteroid      rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 40.43  vx=  1.30  dY=0.268  |w|max=0.67
+runner               rapier0.21.0   60Hz it=2 mu=0.05 parts=12  x@10s= 38.59  vx=  1.10  dY=0.004  |w|max=0.06
+running_shoe         rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.73  vx=  1.11  dY=0.016  |w|max=0.27
+sailboat             rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s=  5.89  vx=  0.00  dY=0.892  |w|max=2.59
+satellite            rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.95  vx=  1.14  dY=0.020  |w|max=0.12
+skateboard           rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.92  vx=  1.13  dY=0.021  |w|max=0.22
+skier_side_view      rapier0.21.0   60Hz it=2 mu=0.05 parts=10  x@10s= 38.57  vx=  1.11  dY=0.012  |w|max=0.01
+sled                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.78  vx=  1.14  dY=0.035  |w|max=0.18
+slide_of_pepperoni_pizza rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.51  vx=  1.09  dY=0.003  |w|max=0.03
+slipper              rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 39.22  vx=  1.16  dY=0.028  |w|max=0.46
+smart_bulb           rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.96  vx=  1.14  dY=0.034  |w|max=0.22
+sneaker              rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.80  vx=  1.12  dY=0.023  |w|max=0.25
+soccer_goal_side_wireframe rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 38.47  vx=  1.09  dY=0.000  |w|max=0.00
+space_probe          rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 11.95  vx= -0.00  dY=1.056  |w|max=4.37
+spider               rapier0.21.0   60Hz it=2 mu=0.05 parts=12  x@10s= 38.54  vx=  1.09  dY=0.002  |w|max=0.12
+spike_dump_truck     rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.67  vx=  1.11  dY=0.009  |w|max=0.07
+spike_forklift       rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 39.82  vx=  1.27  dY=0.045  |w|max=0.30
+spike_prime_car      rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.63  vx=  1.10  dY=0.009  |w|max=0.01
+spike_robot_arm_car  rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.71  vx=  1.13  dY=0.026  |w|max=0.30
+spruce_tree          rapier0.21.0   60Hz it=2 mu=0.05 parts=19  x@10s= 42.73  vx=  1.61  dY=0.434  |w|max=2.08
+spy_satellite        rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.96  vx=  1.14  dY=0.018  |w|max=0.23
+stool_side           rapier0.21.0   60Hz it=2 mu=0.05 parts= 4  x@10s= 38.85  vx=  1.14  dY=0.021  |w|max=0.01
+swivel_chair_side    rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.64  vx=  1.12  dY=0.021  |w|max=0.26
+taco                 rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 38.88  vx=  1.14  dY=0.492  |w|max=0.99
+teal_balloon         rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 39.23  vx=  1.17  dY=0.058  |w|max=0.62
+teal_bell            rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 11.42  vx= -0.08  dY=1.116  |w|max=2.91
+teal_bicycle         rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.50  vx=  1.09  dY=0.001  |w|max=0.08
+teal_boat            rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 39.52  vx=  1.19  dY=0.191  |w|max=0.52
+teal_feather         rapier0.21.0   60Hz it=2 mu=0.05 parts= 1  x@10s= 33.43  vx=  0.57  dY=0.343  |w|max=1.34
+teal_parachute       rapier0.21.0   60Hz it=2 mu=0.05 parts= 3  x@10s= 39.06  vx=  1.15  dY=0.033  |w|max=0.40
+telescope_satellite  rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.67  vx=  1.11  dY=0.008  |w|max=0.10
+tractor              rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 39.54  vx=  1.25  dY=0.031  |w|max=0.31
+trophy               rapier0.21.0   60Hz it=2 mu=0.05 parts= 5  x@10s= 38.70  vx=  1.12  dY=0.017  |w|max=0.23
+truck                rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 38.54  vx=  1.09  dY=0.001  |w|max=0.01
+tugboat              rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.53  vx=  1.09  dY=0.009  |w|max=0.10
+turtle               rapier0.21.0   60Hz it=2 mu=0.05 parts= 9  x@10s= 38.85  vx=  1.13  dY=0.014  |w|max=0.16
+wagon                rapier0.21.0   60Hz it=2 mu=0.05 parts= 7  x@10s= 38.79  vx=  1.13  dY=0.020  |w|max=0.20
+watermelon_slice     rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.47  vx=  1.09  dY=0.001  |w|max=0.01
+weather_balloon      rapier0.21.0   60Hz it=2 mu=0.05 parts= 8  x@10s= 38.84  vx=  1.14  dY=0.034  |w|max=0.42
+weather_satellite    rapier0.21.0   60Hz it=2 mu=0.05 parts= 6  x@10s= 38.70  vx=  1.11  dY=0.007  |w|max=0.03
+wooden_bucket        rapier0.21.0   60Hz it=2 mu=0.05 parts= 2  x@10s= 38.54  vx=  1.09  dY=0.004  |w|max=0.03

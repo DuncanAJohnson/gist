@@ -1,0 +1,50 @@
+rapier tunnel  60 Hz it  2  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel  60 Hz it  4  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel  60 Hz it  8  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 120 Hz it  2  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 120 Hz it  4  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 120 Hz it  8  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 240 Hz it  2  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 240 Hz it  4  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 240 Hz it  8  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 480 Hz it  2  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 480 Hz it  4  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel 480 Hz it  8  20 m/s 0/5 through, 50 m/s 0/5 through, 100 m/s 0/5 through
+rapier tunnel-dyn  60 Hz it  2  20 m/s 3/5 through, 50 m/s 3/5 through, 100 m/s 5/5 through
+rapier tunnel-dyn  60 Hz it  8  20 m/s 3/5 through, 50 m/s 3/5 through, 100 m/s 5/5 through
+rapier tunnel-dyn 120 Hz it  2  20 m/s 2/5 through, 50 m/s 2/5 through, 100 m/s 4/5 through
+rapier tunnel-dyn 120 Hz it  8  20 m/s 2/5 through, 50 m/s 3/5 through, 100 m/s 3/5 through
+rapier tunnel-dyn 240 Hz it  2  20 m/s 0/5 through, 50 m/s 1/5 through, 100 m/s 3/5 through
+rapier tunnel-dyn 240 Hz it  8  20 m/s 0/5 through, 50 m/s 1/5 through, 100 m/s 3/5 through
+rapier tunnel-dyn 480 Hz it  2  20 m/s 0/5 through, 50 m/s 1/5 through, 100 m/s 1/5 through
+rapier tunnel-dyn 480 Hz it  8  20 m/s 0/5 through, 50 m/s 1/5 through, 100 m/s 1/5 through
+rapier cost        60 Hz it  2  0.15 ms/frame (30 sprites)
+rapier cost        60 Hz it  4  0.18 ms/frame (30 sprites)
+rapier cost        60 Hz it  8  0.21 ms/frame (30 sprites)
+rapier cost       120 Hz it  2  0.22 ms/frame (30 sprites)
+rapier cost       120 Hz it  4  0.27 ms/frame (30 sprites)
+rapier cost       120 Hz it  8  0.33 ms/frame (30 sprites)
+rapier cost       240 Hz it  2  0.35 ms/frame (30 sprites)
+rapier cost       240 Hz it  4  0.41 ms/frame (30 sprites)
+rapier cost       240 Hz it  8  0.56 ms/frame (30 sprites)
+rapier cost       480 Hz it  2  0.60 ms/frame (30 sprites)
+rapier cost       480 Hz it  4  0.69 ms/frame (30 sprites)
+rapier cost       480 Hz it  8  1.01 ms/frame (30 sprites)
+planck cost       120 Hz it  2  0.78 ms/frame (30 sprites)
+planck cost       120 Hz it  8  0.84 ms/frame (30 sprites)
+planck cost       240 Hz it  2  1.41 ms/frame (30 sprites)
+planck cost       240 Hz it  8  1.50 ms/frame (30 sprites)
+planck cost       480 Hz it  2  2.53 ms/frame (30 sprites)
+planck cost       480 Hz it  8  2.89 ms/frame (30 sprites)
+rapier bounce  60 Hz it  2  last apex 1.938 m of 2 (96.9%)
+rapier bounce  60 Hz it  4  last apex 1.950 m of 2 (97.5%)
+rapier bounce  60 Hz it  8  last apex 2.061 m of 2 (103.1%)
+rapier bounce 120 Hz it  2  last apex 1.824 m of 2 (91.2%)
+rapier bounce 120 Hz it  4  last apex 1.896 m of 2 (94.8%)
+rapier bounce 120 Hz it  8  last apex 1.951 m of 2 (97.6%)
+rapier bounce 240 Hz it  2  last apex 1.832 m of 2 (91.6%)
+rapier bounce 240 Hz it  4  last apex 1.835 m of 2 (91.7%)
+rapier bounce 240 Hz it  8  last apex 1.933 m of 2 (96.7%)
+rapier bounce 480 Hz it  2  last apex 1.924 m of 2 (96.2%)
+rapier bounce 480 Hz it  4  last apex 1.951 m of 2 (97.5%)
+rapier bounce 480 Hz it  8  last apex 1.965 m of 2 (98.2%)

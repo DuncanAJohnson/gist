@@ -753,6 +753,15 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     engineOverride ?? environment.physicsEngine,
   );
 
+  // Substep defaults: 480 Hz x 8 solver iterations. Re-checked on Rapier 0.21.0
+  // (2026-12-09) over 60/120/240/480 Hz x 2/4/8 iterations and KEPT. Both knobs
+  // are non-monotonic (Rapier's TGS-soft runs iterations as extra substeps), so
+  // no cell is a quality dial: the cells that beat 480 x 8 on the resting-contact
+  // census only reshuffle which sprites fail, and 60 x 8 gains energy on a bounce
+  // and tunnels into dynamic bodies. 480 x 8 keeps the best bounce (98.2%) and
+  // the least dynamic-body tunnelling, and never tunnels through fixed walls on
+  // 0.21. Both knobs also drive Planck, and both join the frame-cache key
+  // (invariant #13). Evidence: scripts/engine_upgrade/README.md -> Step 3.
   const [precomputeTimestepHz, setPrecomputeTimestepHz] = useState<number>(480);
   // DEBUG applied force (Goal-2 Phase 1, 2026-08-09) — debug-panel only, no
   // schema, no prompt. Discrete signed values (a dropdown, like solver iters)
