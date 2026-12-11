@@ -48,6 +48,13 @@ This is a smart decomposition. It cuts the LLM's per-call cognitive load and mak
 
 Per [`generate_simulation.py`](modal_functions/generate_simulation.py): OpenAI (gpt-5-mini default) and Skole GPT (skolegpt-v3). Provider auto-detected from model name when not explicit. No vendor lock-in — the prompt format is text + JSON-mode-or-equivalent.
 
+**SkoleGPT is Gemma 4 since 2026-12 (found 2026-12-11), and it THINKS.** FCL moved `skolegpt-v3` from Gemma 3 12B to `google/gemma-4-26B-A4B-it` behind a new URL and key. The request format, the model name and the SSE stream are unchanged. What changed:
+- The model reasons before answering. Reasoning arrives as `delta.reasoning`, not `delta.content`, and counts against `max_tokens`. On a real stage it used the whole budget, so every stage returned an empty string and failed as `extract_json: no parseable JSON ... ''`.
+- **Fix (`62c7475`, `pipeline/llm.py` `stream_gemma`):** `max_tokens` is sent as the stage's `output_budget` plus `SKOLEGPT_REASONING_HEADROOM` tokens (Modal env var, default 4000, a guess). An answer with no content now raises an error naming the finish reason and the amount of reasoning, and each call logs `skolegpt.stream: content_chars / reasoning_chars / finish_reason`. Tune the headroom from that log line.
+- `chat_template_kwargs: {"enable_thinking": false}` is ignored by the gateway (curl, 2026-12-11). `reasoning_effort: "none"` is untested. Open question for FCL: how to turn thinking off or cap it per request. Until then each sim's five or six calls all think first, so generation is slower than on Gemma 3.
+- A trivial request costs about 50 tokens of reasoning; real stages have not been measured yet.
+- **The prompt was tuned on Gemma 3.** See 3.9 for the first Gemma 4 specimen.
+
 ---
 
 ## 2. What works well (don't break this)
@@ -171,6 +178,15 @@ the LLM wrote it because the schema says it is required.
 **Bill's call (2026-12-04): note the rest, do not fix it.** No prompt edits from these
 specimens; the dev-testing workflow stays on BYO-LLM, where the spec is one
 hand-written file we can read in full. See §6.7 for the direction these feed.
+
+### 3.9 📋 First Gemma 4 specimen — sim #1567, one sample, no prompt change (2026-12-11)
+
+The first SkoleGPT run after the move to Gemma 4 (1.6). Bill remixed a block-on-incline sim with "change it to a skier". Two things, both the model's judgement:
+
+1. **The router escalated a sprite swap to a full regenerate.** Console: `Remix fell back to full generate: Changing the simulation subject from a block to a skier constitutes replacing the entire physics scenario.` A block → skier edit is one object's `svg` and size. 1.5's "include any slice you are at all unsure about" invites over-inclusion; whether Gemma 4 reads it more aggressively than Gemma 3 did is not known from one run. The cost is the one 3.8 describes, at its extreme: the teacher's scene is discarded.
+2. **The regenerated scene's scale and positions disagree.** An 8 × 6 m scene with the incline spanning x 12.2–25.4 m and the skier authored at x = 8. `seatRiders` clamped the skier to the ramp edge (`seat-off-span`) and `checkOffCanvas` reported both objects entirely off the right edge, so the seam checks worked and the user-visible off-canvas notice fired. Possibly an instance of "example numbers propagate" (the prompt's worked ramp is at `"x": 12`); not confirmed, the sim's JSON was not read.
+
+**Not acted on, by the standing rule** (no prompt edits for singletons, 4.9). What would make it a pattern: a small batch through SkoleGPT, five or six benchmark prompts and three or four remixes, before the FCL beta. If the router escalation repeats, fix that first, in the router's instructions rather than the main prompt.
 
 ---
 

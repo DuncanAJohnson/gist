@@ -1,6 +1,7 @@
 """LLM call primitives.
 
-Two backends are supported: SkoleGPT (Gemma 3 12B) and OpenAI Chat Completions.
+Two backends are supported: SkoleGPT (Gemma 4 since 2026-12; a thinking model,
+see `stream_gemma`) and OpenAI Chat Completions.
 The wire format on both sides is OpenAI-compatible (`messages` in, streamed
 `choices[0].delta.content` out), which is what makes a single dispatcher viable.
 

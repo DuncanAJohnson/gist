@@ -313,7 +313,7 @@ Same docstring. Vector representation refactor's polar form (`.angle`) inherits 
 - **This also corrected a latent bug:** ground and bench seating already read `obj.angle * angleScale` for the resting extent, so a radians-authored tilt was seated at the wrong height.
 - **`angularVelocity` is unchanged: always rad/s.** The descriptions now say so.
 - ⚠️ **Stored sims are reinterpreted.** A saved sim that set a non-zero `angle` in radians under the default `angleUnit` now reads as degrees (1.57 rad becomes 1.57°). Not counted: the count needs a read of the `simulations` table. Seated riders are unaffected (their tilt is derived), and `angleUnit: "rad"` sims are unaffected. One fixture changed: `bowlingBallAndFeather.json` 1.57 → 90.
-- **The backend must be redeployed with the frontend** (invariant #11): until Modal carries the new schema and prompt, the LLM is still told "radians" while the frontend reads degrees.
+- **The backend must be redeployed with the frontend** (invariant #11): until Modal carries the new schema and prompt, the LLM is still told "radians" while the frontend reads degrees. Bill deployed both on 2026-12-11.
 
 ---
 
