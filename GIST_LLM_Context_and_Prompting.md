@@ -74,7 +74,7 @@ Per [`generate_simulation.py`](modal_functions/generate_simulation.py): OpenAI (
   - `SKOLEGPT_REASONING_HEADROOM`, default 4000. Added to `max_tokens` **only when thinking is on**. 4000 is too small for the outputs stage (3.9); raise it before turning thinking on.
   - Every `JsonStage` asks for `json_object`. If the gateway answers HTTP 400 the call repeats once without it. That retry has never run, because the gateway has not refused. `extract_json` is still the parser. The two helpers in `pipeline/extras.py` do not use it (the doc router returns an array).
   - Temperature stays 0.7. One B5 run at 1.0 showed no difference with thinking off or on.
-- **This takes effect only after `modal deploy`** of the generate and remix apps (invariant #11: the deploy ships the working tree).
+- **This takes effect only after `modal deploy`** of the generate and remix apps (invariant #11: the deploy ships the working tree). **Deployed by Bill on 2026-12-11**, after the toggle fix (3.10). **Confirmed the same day from the Modal logs:** both apps were deployed at 18:09 EST from a clean `b427842` (generate v20, remix v19), and a real SkoleGPT call on each after that logs `model=google/gemma-4-26B-A4B-it thinking=False json_mode=True` with `reasoning_chars=0`. The last remix before the deploy took 41 s with 9,558 and 16,238 characters of reasoning; a small remix after it took 9 s end to end.
 - **The prompt was tuned on Gemma 3.** See 3.9 for the first Gemma 4 specimen and the first batch.
 
 ---
@@ -257,6 +257,8 @@ Dragging a slider while its toggle is off stores the slider value and leaves the
 - [`scripts/controls/toggle_check.ts`](scripts/controls/toggle_check.ts), 32 of 32: toggle alone, both array orders, slider dragged while off, `isStatic` unchanged, and a `velocity.x` toggle in a cm sim scaled once.
 - Fixture [`frictionToggle.json`](src/simulations/frictionToggle.json) at `/simulation/friction-toggle` (a skier on a 20° slope with µ 0 on the slope; the first local fixture with a toggle). Driven in a production build through Bill's sequence, with one Reset and two slope-slider rebuilds. Speed at 1 s matched g(sin θ − µ cos θ) to two decimals in every row but one: after a rebuild made with the toggle off, switching it on at µ 0.5 on 30° gave 0.72 m/s against 0.66 analytic, where two slider-only runs after a rebuild gave 0.67 and 0.68. Cause not found.
 - The B5 specimen from the batch (crate 50 kg, µ 0.4, push slider to 300 N): with the toggle on the crate holds at 150 N and reaches 2.11 m/s after 1 s at 300 N (2.08 analytic).
+
+**Live since 2026-12-11.** Committed as `b427842` and deployed by Bill the same day. Checked: the live bundle is `index-CPPP3K7j.js`, the same name a local build of `b427842` produces, and it contains the `/simulation/friction-toggle` route. Not yet driven on live; the VM drive of thinking-off sims is the place for it.
 
 **Open.**
 - **Schema and prompt wording: DECIDED, leave it (Bill, 2026-12-11).** [`simulation.ts`](src/schemas/simulation.ts) keeps "Toggle control for boolean properties" with `isStatic` as the only example, and the prompt says nothing more. For the MVP the LLM, and so the teacher, is told toggles are for booleans only. The runtime rule above is a safety net for when the model writes a numeric toggle anyway, not an advertised capability (three-places rule: deliberately not landed in schema or prompt). Revisit after the MVP.
