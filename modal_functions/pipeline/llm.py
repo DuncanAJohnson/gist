@@ -36,6 +36,17 @@ async def stream_gemma(
 
     Reads SKOLEGPT_API_URL and SKOLEGPT_API_KEY from the environment.
     Raises RuntimeError on misconfiguration or upstream HTTP errors.
+
+    Since FCL moved SkoleGPT to Gemma 4 (2026-12), the model THINKS before it
+    answers. Thinking arrives as `delta.reasoning`, not `delta.content`, and it
+    counts against `max_tokens`. The gateway ignores
+    `chat_template_kwargs.enable_thinking` (tested 2026-12-11). So:
+      - `max_tokens` is sent as the stage's budget PLUS a thinking allowance,
+        SKOLEGPT_REASONING_HEADROOM tokens (default 4000), so the budget still
+        means "room for the answer";
+      - a response with no content raises an error that says how much reasoning
+        arrived and why the stream ended, instead of yielding an empty string
+        for extract_json to trip over.
     """
     import aiohttp
 
@@ -54,7 +65,12 @@ async def stream_gemma(
         "top_p": 0.95,
     }
     if max_tokens is not None:
-        payload["max_tokens"] = max_tokens
+        headroom = int(os.environ.get("SKOLEGPT_REASONING_HEADROOM", "4000"))
+        payload["max_tokens"] = max_tokens + max(0, headroom)
+
+    content_chars = 0
+    reasoning_chars = 0
+    finish_reason = None
 
     headers = {
         "Content-Type": "application/json",
@@ -83,7 +99,7 @@ async def stream_gemma(
                         continue
                     data_str = line_str[6:]
                     if data_str == "[DONE]":
-                        return
+                        break
                     try:
                         data = json.loads(data_str)
                     except json.JSONDecodeError as e:
@@ -95,11 +111,35 @@ async def stream_gemma(
                     if not choices:
                         continue
                     choice = choices[0]
-                    content = (choice.get("delta") or {}).get("content")
+                    delta = choice.get("delta") or {}
+                    reasoning = delta.get("reasoning") or delta.get("reasoning_content")
+                    if reasoning:
+                        reasoning_chars += len(reasoning)
+                    content = delta.get("content")
                     if content:
+                        content_chars += len(content)
                         yield content
                     if choice.get("finish_reason"):
-                        return
+                        finish_reason = choice["finish_reason"]
+                        break
+                else:
+                    continue
+                break  # [DONE] or a finish_reason: stop reading the stream
+
+    logger.info(
+        "skolegpt.stream: content_chars=%d reasoning_chars=%d finish_reason=%s max_tokens=%s",
+        content_chars, reasoning_chars, finish_reason, payload.get("max_tokens"),
+    )
+    if content_chars == 0:
+        raise RuntimeError(
+            f"SkoleGPT returned no answer text (finish_reason={finish_reason}, "
+            f"{reasoning_chars} chars of reasoning, max_tokens={payload.get('max_tokens')}). "
+            + (
+                "The model spent its whole budget thinking; raise SKOLEGPT_REASONING_HEADROOM."
+                if reasoning_chars and finish_reason == "length"
+                else "Check the SkoleGPT endpoint."
+            )
+        )
 
 
 async def call_gemma(
