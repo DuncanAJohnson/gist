@@ -585,6 +585,8 @@ harvest a real instrument on live.
   on live in a targeted repro, plus **one occurrence on live** during the drive
   itself (the D2 Planck clip), so it is not dev-only. Not attributed. It is
   recorded against the Rapier upgrade in `Notes_on_Engine_Upgrades_Refactor.md`.
+  **2026-12-10:** not harmless after all (a later Rapier world blanks the page), and
+  closed for the dropdown by making the switcher reload the page; see that note.
 - The `--sweep` ran in 4 s on the VM. It runs in 3.1 s on Bill's Mac (measured
   2026-12-09), so the "~2 min" in the harness README was stale, not a short run.
 - **For the next drive prompt (B4):** the VM's `klib.runFor` exits early during a

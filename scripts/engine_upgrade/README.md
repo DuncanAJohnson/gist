@@ -16,7 +16,7 @@ one child process per scene (`../rapier_resting_contact/README.md`, trap 3).
 | `bounce_threshold_check.ts` | `rapier` / `rapier_wbt` / `planck`: a slow landing dies, an e = 1 bounce survives, a rolling ball still rebounds off a wall, `body.restitution` reads the authored value | see the bounce-threshold section below |
 | `resting_census_adapter.ts` | the 189-sprite resting-contact census of `../rapier_resting_contact/census_ab.ts`, driven through `createPhysicsAdapter` (swaps engine KINDS, not modules); same output format, scored by `score.py`; `SEAT=collider` for flush | plain `rapier` reproduces `census_ab.ts` exactly |
 | `mass_setter_check.ts` | `body.mass = X` reads back on a compound | 5 → 2 → 8 exactly |
-| `o9d5_drive.mjs` | O9 trap + D5 blank page in a browser (needs an out-of-repo Playwright) | — (both are open, debug-panel only) |
+| `o9d5_drive.mjs` | the engine switcher reloads the page cleanly (was: the O9 trap) + D5 blank page, in a browser (needs an out-of-repo Playwright) | every switch a clean full reload; D5 still blanks (open) |
 | `applied_force_drive.mjs` | `appliedForce` in the real app: hold below breakaway, and no stale force after a slider returns to 0 | crate stays at 1.00 m; velocities match baseline |
 
 ## Results, 2026-12-09
@@ -100,6 +100,26 @@ persistent force does not outlive its slider.
 No change in production builds. Under dev (StrictMode) the trap becomes much more
 frequent on 0.21.0, consistent with the VM's unmeasured reading that a Rapier
 world is torn down while still in use. Not fixed here.
+
+**2026-12-10: the switcher reloads the page, so this table is history for the dropdown.**
+The VM found that a trapped switch is not harmless: the next Rapier world in the same page
+fails (`recursive use of an object…`) and the page blanks, live 3/3 and `5ae21c8` 3/3, with
+traps on 4/6 and 3/6 switches on its harness. The dropdown now navigates to
+`?engine=<kind>` and `o9d5_drive.mjs` checks that instead. Production build of the change,
+`facing-ramps`, 6 switches per row, 0 writes:
+
+| URL | ▶ between switches | clean full reloads | `rapier_wbt` listed |
+|---|---|---|---|
+| `?nosave=1` | no | 6/6 | no |
+| `?nosave=1` | yes | 6/6 | no |
+| `?simdebug=1&nosave=1&colliders=1` | no | 6/6 | yes |
+| `?simdebug=1&nosave=1&colliders=1` | yes | 6/6 | yes |
+
+"Clean" = a new document, no page error, not blank, the select shows the engine asked for,
+and every other query parameter is still in the URL. Also checked: `?engine=rapier_wbt`
+lists it, and switching from there to Planck on a URL without `?simdebug` removes it; after
+an in-place Tweak JSON edit a confirm appears (cancel keeps the edit and the engine, accept
+reloads), and with no edit there is no confirm. D5: still blank, 3/3.
 
 ## Step 3 — substep defaults on 0.21.0 (2026-12-09)
 
@@ -221,6 +241,16 @@ ENGINE=rapier_wbt npx tsx scripts/engine_upgrade/substep_grid_checks.ts cost 480
 | wall-3: 3 m/s into a wall, e = 0.8 | −2.400 m/s | −2.400 m/s | −2.400 m/s |
 | readback: `body.restitution` resting | 0.8 | 0.8 | 0.8 |
 
+**⚠️ The `rapier_wbt` column of drop-0.8 holds only near g = 9.81, which this script uses
+(VM finding R1, 2026-12-10).** At g = 9.8, the value in every fixture except
+`facingRamps.json`, the same drop gives identical bounces on `rapier` and `rapier_wbt`
+(15 vs 15 on Bill's Mac through the shipped adapter, run by the orchestration session;
+15 vs 8 at 9.81). The VM's sweep: the threshold works at 9.81, 9.815 and
+9.82 and does nothing at 9.78, 9.79, 9.80, 9.805 and 9.83. So a pass here does not show
+that the threshold works in GIST's sims. **`rapier_wbt` is parked until after the MVP for
+this reason** (Bill, 2026-12-10), with the page blanking on in-session switches and the
+3.4× cost. If it is picked up again, give this script a g parameter and run it at 9.8 first.
+
 **Resting census through the adapter** (`results_2026-12-10_census_adapter_*.txt`, 189 sprites):
 
 | engine | seat | clean | lost | dead | long |
@@ -231,6 +261,15 @@ ENGINE=rapier_wbt npx tsx scripts/engine_upgrade/substep_grid_checks.ts cost 480
 | `rapier_wbt` | flush | **95.8%** | 1.6% | 1.1% | 2.6% |
 
 The `rapier` rows reproduce `../rapier_resting_contact/census_ab.ts` exactly.
+
+These rows are at g = 9.81. The VM re-ran the bounding-box census at g = 9.8 with a copy of
+the script (not in this repo): `rapier_wbt` clean 147 (77.8%), lost 15, dead 13, long 27;
+`rapier` clean 63 (33.3%), lost 5, dead 5, long 121. So the seated-sprite benefit mostly
+survives at 9.8, but lost and dead stops roughly double.
+
+**"Long" in the browser:** on #1557 plain Rapier 0.21 runs about 1.3% long on a slide (VM,
+2026-12-10), with no stall and no visible rocking. The `rapier` rows' 33% clean therefore
+overstates what a teacher sees.
 
 **Cost per recorded frame**, 30 sprites piled in a box, 480 Hz × 8: `rapier` 0.90 ms,
 `rapier_wbt` 3.06 ms, `planck` 2.71 ms. On `rapier_wbt` the e = 1 bounce retention (98.2%)

@@ -533,7 +533,7 @@ lands dead). 480 Hz × 8, shipped area split, 189 sprites:
 - **Plausible mechanism for invariant #4's "Planck clean on 8/8" and for the 0.21 LONG
   class.** Not proven: Planck also differs in solver and contact model.
 - `truck` (#1557): 38.99 m shipped, 38.51 m with the threshold, 38.54 m with flush plus
-  threshold (analytic 38.47 m). (Corrected 2026-12-10: the first write-up swapped the
+  threshold (analytic 38.47 m). These are positions x(10 s) from x₀ = 3 m, not distances. (Corrected 2026-12-10: the first write-up swapped the
   first two.)
 
 **Not landed as the default: a threshold in `RapierAdapter`.** It changes the trajectory of
@@ -553,6 +553,7 @@ kind, "Rapier with bounce threshold": the same `RapierAdapter` with
   saved to the config. An unknown value is ignored.
 - the engine switcher in the debug panel, which lists it only with `?simdebug=1` or a valid
   `?engine=` (`EXPERIMENTAL_ENGINES`, `SHOW_EXPERIMENTAL_ENGINES` in `src/config/engines.ts`).
+  (Narrowed later on 2026-12-10: `?engine=` counts only when it names an experimental engine.)
 - **a hand-written `environment.physicsEngine: "rapier_wbt"`.** The schema enum is still
   `['rapier', 'planck']`, so the LLM is never offered it and `validate.ts` rejects it. But
   nothing parses at runtime (invariant #1), and `resolveEngine` honours any ENABLED engine,
@@ -593,7 +594,8 @@ Verified (480 Hz × 8):
 
   Better than the vertical-only emulation of item 2 (76.7% / 90.5%), because it judges every
   contact and every direction. Plain `rapier` through the adapter reproduces `census_ab.ts`
-  exactly. `truck` (#1557) 38.51 m, airplane 38.48, alarm_clock 38.50 (analytic 38.47).
+  exactly. `truck` (#1557) 38.51 m, airplane 38.48, alarm_clock 38.50 (analytic 38.47; positions
+  from x₀ = 3 m).
 - Unchanged on plain `rapier`: every engine_upgrade instrument, `verify.ts` 77/77. On
   `rapier_wbt`, e = 1 bounce retention 98.2% and tunnelling match plain `rapier`.
 - **Cost: 3.06 ms per frame against 0.90 for `rapier` and 2.71 for `planck`** (worst case:
@@ -612,6 +614,99 @@ Verified (480 Hz × 8):
 
 **Still owed before a decision:** the VM drive (prompt at
 `../VM_Test_Prompt_engines_2026-12-10.md`), then Bill's call on the default.
+**Both done 2026-12-10: `rapier_wbt` is PARKED.** See the next section.
+
+## Findings — 2026-12-10 (VM drive back: deploy plain Rapier, park `rapier_wbt`, switcher reloads)
+
+The VM drove live (`600445c`) against a production build of `5ae21c8`: 16 fixtures × 4
+loads, #1557, the switcher, and every headless baseline (all reproduced). 0 writes. Its
+report was at `/tmp/2026-12-10-engines/findings.md`, which does not survive a reboot; the
+numbers this repo needs are copied here and into `scripts/engine_upgrade/README.md`.
+Finding IDs (R1–R3, O3, O5, O9′) are the VM's.
+
+**Bill's decisions, 2026-12-10.**
+1. **Deploy the `5ae21c8` engines with plain `rapier` as the default.**
+2. **`rapier_wbt` is parked until after the MVP.** The code stays, hidden as it is. No
+   further work, and it stays out of the schema and the prompt.
+3. **The engine switcher reloads the page with `?engine=<kind>`** instead of rebuilding
+   the physics world in place. Built the same day; see "Switcher reload" below.
+
+**What the upgrade does in the browser (decision 1).**
+- Flat slides land within 3–5 mm of analytic on all three engines. Live loses 0.59 m of
+  10.20 m (`aristotle-benches`, µ 0.02 cart) and 0.32 m of 20.00 m (frictionless cart).
+- #1557's truck lifts 3 mm instead of live's 15.6 cm, and travels 35.43–35.57 m against
+  an analytic 35.47 m. Live stops 6.7 m short.
+- The `appliedForce` creep is gone: 1.000 m held on every engine (live creeps to 1.036 m).
+- Ramp slides and projectile flights are unchanged and exact on every load.
+- The stall and the rocking are gone in the browser. **What remains is O9′: plain Rapier
+  0.21 runs about 1.3% long on a slide** (#1557: 32.740 m by 8 s against an analytic
+  32.304; friction under-applied). That is the census's "long" class. So the census's 33%
+  clean overstates what a teacher sees: most of the other 61% is this 1.3%.
+
+**Why `rapier_wbt` is parked (decision 2).**
+- **R1: the bounce threshold only works near g = 9.81.** A ball with e = 0.8 dropped from
+  2 m bounces identically on `rapier` and `rapier_wbt` at g = 9.8, in the browser and
+  through the shipped adapter headless (14 vs 14 bounces of 1 mm or more). In a sweep the
+  threshold works at g = 9.81, 9.815 and 9.82 and does nothing at 9.78, 9.79, 9.80, 9.805
+  and 9.83, nor at any drop height tried at 9.80. Reproduced on Bill's Mac from the
+  orchestration session: 15 vs 15 bounces at 9.8, 15 vs 8 at 9.81.
+  `bounce_threshold_check.ts` uses 9.81, which is why its baseline passed; every fixture
+  except `facingRamps.json` uses 9.8. The VM's reading, not measured: a ball whose bounces
+  stay inside Rapier's 20 mm prediction distance keeps one contact alive, carrying the
+  restitution it got when it formed, and step timing decides whether that contact breaks.
+- The seated-sprite benefit mostly survives at g = 9.8: census clean 147 of 189 (77.8%)
+  against plain `rapier`'s 63. But lost goes 7 → 15 and dead stops 6 → 13 against the
+  g = 9.81 run.
+- **R2:** switching between `rapier` and `rapier_wbt` in one session blanked the page in
+  3/6, 3/6 and 5/6 trials. (The switcher reload removes in-session switching.)
+- Cost 3.46× plain Rapier per frame on the VM (3.40× on Bill's Mac).
+- On the 16 fixtures it changed almost nothing: frame-identical to `rapier` on 11 of the
+  14 routes with moving sprites, because no fixture has a visible bounce from an approach
+  under 1 m/s.
+
+**Switcher reload (decision 3) — O9 closed for the dropdown.**
+- **R3, the reason:** O9 is not harmless. After an `unreachable` trap on Rapier → Planck,
+  the next Rapier-family world in the same page fails with `recursive use of an object
+  detected which would lead to unsafe aliasing in rust` and the page goes blank: every
+  trapped trial, live 3/3 and `5ae21c8` 3/3. Trap rate with no run before the switch: live
+  4/6, `5ae21c8` 3/6, so the upgrade did not make it worse. The switcher sits in the
+  collapsed Debug Mode panel on every plain production URL, so a teacher could reach it.
+  Every fresh load by `?engine=` was clean (0 page errors in 48 loads).
+- **The change:** `reloadWithEngine` in `src/config/engines.ts` sets `engine=<kind>` in the
+  URL, keeps every other query parameter, and does a full page load, which discards the
+  wasm instance. `JsonSimulation` no longer holds an engine override in state: the engine
+  is `?engine=` if present, else the config's. Nothing reachable from the dropdown rebuilds
+  a world in place. The cause in the wasm state is still not understood; it is avoided.
+- **`rapier_wbt` listing:** shown only with `?simdebug`, or when `?engine=` itself names an
+  experimental engine. A teacher who switches to Planck on a plain URL does not start
+  seeing it. The running engine is always in the list (the VM's O4: a filtered-out running
+  engine made the select show "Rapier").
+- **What a reload costs:** in-place edits (Tweak JSON or remix with saving off, unsaved
+  drag/resize edits, an imported object), slider values, zoom, the debug panel's settings
+  and the current run. The old switch kept the edits and the sliders. Bill's call: a plain
+  `window.confirm` when the sim has been edited since it loaded (`editedConfig !== config`),
+  nothing more elaborate. Slider and debug settings go without a prompt.
+- **Measured** (`scripts/engine_upgrade/o9d5_drive.mjs`, production build,
+  `facing-ramps`, 0 writes): Rapier ↔ Planck 24/24 clean full reloads, on a plain URL and
+  with `?simdebug=1`, with and without ▶ between; other parameters kept; the confirm
+  appears after an in-place edit and not otherwise.
+- **D5 stays open.** An engine change through Tweak JSON still rebuilds in place and blanks
+  the page with `RapierAdapter: world not initialized` (3/3). With `?engine=` in the URL
+  the config's engine is ignored, so D5 cannot fire on such a page.
+
+**Also recorded by the drive, both pre-existing.**
+- **O3:** Planck rests polygon bodies 1–1.6 cm above surfaces, on 1.4.2 and 1.5.1 alike,
+  visible in readouts (0.21 m against 0.20 m). This is the polygon skin already in Topics
+  → "Resting height differs by ~11 mm"; the VM confirms it shows on screen.
+- **O5:** a Rapier world rebuilt in the same page does not reproduce the fresh-load
+  trajectory in a contact-rich scene (373.56 px fresh against 371.08 after a rebuild; live
+  shows the same). Planck reproduces exactly. The reload makes this moot for engine
+  switches. It still applies to any in-place Tweak JSON apply, so compare engines or
+  versions on fresh loads only.
+- **The #1557 headless references are POSITIONS from x₀ = 3 m, not distances.** 38.99 /
+  38.51 / 38.47 m are x(10 s); the distances are 35.99 / 35.51 / 35.47 m.
+- The centre-of-mass fix on Planck 1.5.1 has still not been seen in a browser: the two
+  scenes compared on live used symmetric sprites.
 
 ## Recommended approach — split the two, opposite risk profiles
 
@@ -685,6 +780,9 @@ drive); step 4 recorded in Topics. Results: Findings 2026-12-09 (Planck 1.5.1).
    seam. That they share a cause is inferred, not shown, so check both together. Both are debug-panel only. The memory note on Safari 27.2 is
    the precedent: one wasm panic poisons the module-scoped instance, so read the
    FIRST console error.
+   **2026-12-10: O9 upgraded and then closed for the dropdown.** It is not non-fatal:
+   after a trap the next Rapier world blanks the page. The switcher now reloads the page
+   instead of rebuilding the world. D5 is unchanged. See Findings 2026-12-10 (VM drive back).
 
 ### Phase 3 — conditional, on the next Rapier release wrapping core ≥ 0.35.2
 **DONE 2026-12-09, folded into Phase 2 (`987b053`).** Contact forces read m·g at every iteration count with no factor.
@@ -799,7 +897,8 @@ falsified hypotheses are the instructive part: the decomposition diagnosis, the 
 core-version regression, and the harness traps. Headings are one level down; the text is
 otherwise as it stood in the parking lot on 2026-12-10. "Fix path N" elsewhere in this note
 and in other docs refers to the ranked list inside it. Current state of the residual:
-Findings 2026-12-10 above (area split landed; `rapier_wbt` built, not the default).
+Findings 2026-12-10 above (area split landed; `rapier_wbt` built, then parked; in the
+browser the residual is plain Rapier running about 1.3% long on a slide).
 
 ### A resting body bleeds speed to a dead stop on Rapier at the shipped substep defaults — "bumps into something invisible" (2026-12-05)
 
