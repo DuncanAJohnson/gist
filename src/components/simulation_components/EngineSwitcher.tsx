@@ -13,17 +13,18 @@ const ENGINE_LABELS: Record<PhysicsEngineKind, string> = {
   rapier_wbt: 'Rapier + bounce threshold (experimental)',
 };
 
-const ENGINES = ENABLED_ENGINES
-  .filter((value) => SHOW_EXPERIMENTAL_ENGINES || !EXPERIMENTAL_ENGINES.includes(value))
-  .map((value) => ({ value, label: ENGINE_LABELS[value] }));
-
 function EngineSwitcher({ value, onChange, disabled }: EngineSwitcherProps) {
+  // Experimental engines are hidden, except the one that is running: without
+  // that exception the select has no matching option and shows "Rapier".
+  const ENGINES = ENABLED_ENGINES
+    .filter((e) => SHOW_EXPERIMENTAL_ENGINES || !EXPERIMENTAL_ENGINES.includes(e) || e === value)
+    .map((e) => ({ value: e, label: ENGINE_LABELS[e] }));
   // Nothing to switch between if the site admin enabled only one engine.
   if (ENGINES.length <= 1) return null;
   return (
     <div
       className={`inline-flex items-center gap-2 px-2 py-1 rounded-md border border-gray-300 bg-white/70 text-xs text-gray-600 shadow-sm ${disabled ? 'opacity-50' : ''}`}
-      title="Dev-only: swap the physics engine for this session. Reloads reset to the config default."
+      title="Swap the physics engine. Reloads the page with ?engine= in the address; remove it to return to the simulation's own engine."
     >
       <span className="font-medium tracking-wide uppercase text-[10px] text-gray-500">Engine</span>
       <select

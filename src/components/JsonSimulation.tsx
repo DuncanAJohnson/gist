@@ -11,7 +11,7 @@ import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
 import OffCanvasNotice from './simulation_components/OffCanvasNotice';
 import type { PhysicsEngineKind } from '../physics';
-import { resolveEngine, ENGINE_URL_PRESET } from '../config/engines';
+import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
 import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
@@ -744,15 +744,24 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     );
   }, [expandedObjects]);
 
-  // Session-local engine override. Resets on reload — the config's
-  // environment.physicsEngine is always the starting point. Both the override
-  // and the config value are routed through resolveEngine so a disabled engine
-  // (per src/config/engines.ts) falls back to DEFAULT_ENGINE. `?engine=<kind>`
-  // presets the override (2026-12-10), so a VM drive can open each engine fresh.
-  const [engineOverride, setEngineOverride] = useState<PhysicsEngineKind | null>(ENGINE_URL_PRESET);
+  // The engine is the URL's `?engine=<kind>` if present, else the config's
+  // environment.physicsEngine. Both go through resolveEngine, so a disabled
+  // engine (per src/config/engines.ts) falls back to DEFAULT_ENGINE.
   const activeEngine: PhysicsEngineKind = resolveEngine(
-    engineOverride ?? environment.physicsEngine,
+    ENGINE_URL_PRESET ?? environment.physicsEngine,
   );
+  // The switcher does not rebuild the world in place: it reloads the page with
+  // `?engine=` (2026-12-10; see reloadWithEngine for why). A reload returns the
+  // sim to what its route loads, so in-place edits (Tweak JSON or remix with
+  // saving off, unsaved drag/resize edits, an imported object) would be lost
+  // without a word. Any of them replaces `editedConfig`, so identity is the test.
+  const handleEngineChange = (kind: PhysicsEngineKind) => {
+    if (
+      editedConfig !== config &&
+      !window.confirm('Switching engine reloads the page. Edits to this simulation that have not been saved will be lost. Continue?')
+    ) return;
+    reloadWithEngine(kind);
+  };
 
   // Substep defaults: 480 Hz x 8 solver iterations. Re-checked on Rapier 0.21.0
   // (2026-12-09) over 60/120/240/480 Hz x 2/4/8 iterations and KEPT. Both knobs
@@ -2303,7 +2312,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
           />
           <AdvancedDebugPanel
             engine={activeEngine}
-            onEngineChange={setEngineOverride}
+            onEngineChange={handleEngineChange}
             engineDisabled={isRunning || precomputeState === 'precomputing'}
             timestepHz={precomputeTimestepHz}
             onTimestepChange={setPrecomputeTimestepHz}
