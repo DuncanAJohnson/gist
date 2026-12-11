@@ -14,6 +14,7 @@ import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
 import type { UnitType, AngleUnit } from '../lib/unitConversion';
+import { resolveControlWrites, authoredControlValue, isExpansionControlProperty } from '../lib/controlWrites';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
 import { WorldToCanvas } from '../lib/worldToCanvas';
 import { resolveVectorKind } from '../lib/vectorSources';
@@ -1105,7 +1106,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // (handleControlChange) and the post-rebuild re-application below. Never
   // called for ramp.* or bench.* paths (those are expansion params, not body
   // state).
-  const applyControlToBody = useCallback((control: typeof controls[0], value: number) => {
+  const applyControlToBody = useCallback((control: { targetObj: string; property: string }, value: number) => {
     const obj = objRefs.current[control.targetObj];
     if (!obj || !control.property) return;
     const siValue = value * unitScaleFor(control.property, unitScale, angleScale);
@@ -1117,6 +1118,27 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       setNestedValue(obj, control.property, siValue);
     }
   }, [unitScale, angleScale]);
+
+  // Every control write to a body goes through resolveControlWrites
+  // (src/lib/controlWrites.ts), which decides ONE value per (object, property)
+  // from all the controls together: a toggle on a numeric property switches
+  // between 0 and the slider/authored value, whatever order the controls were
+  // written in. `only` narrows the pass to one property (a live change);
+  // `skipBoolean` leaves `isStatic` toggles out, as Reset and the rebuild
+  // pass always did.
+  const applyControlWrites = useCallback((
+    values: Record<string, number>,
+    opts: { only?: { targetObj: string; property: string }; skipBoolean?: boolean } = {},
+  ) => {
+    const authored = (targetObj: string, property: string) => authoredControlValue(
+      siObjects.find((o) => o.id === targetObj), property, unitScale, angleScale,
+    );
+    resolveControlWrites(controls, values, authored).forEach((w) => {
+      if (opts.skipBoolean && w.boolean) return;
+      if (opts.only && (w.targetObj !== opts.only.targetObj || w.property !== opts.only.property)) return;
+      applyControlToBody(w, w.value);
+    });
+  }, [controls, siObjects, unitScale, angleScale, applyControlToBody]);
 
   const handleControlChange = useCallback((control: typeof controls[0], value: number) => {
     setControlValues((prev) => ({
@@ -1134,8 +1156,12 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       return;
     }
 
-    applyControlToBody(control, value);
-  }, [applyControlToBody]);
+    if (!control.property) return;
+    applyControlWrites(
+      { ...controlValues, [control.label]: value },
+      { only: { targetObj: control.targetObj, property: control.property } },
+    );
+  }, [applyControlWrites, controlValues]);
 
   // Per-ENGINE-STEP hook (Goal-2 Phase 1). Hands every dynamic body its
   // resolved applied force before each adapter.step().
@@ -1834,19 +1860,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // the expansion that caused this pass (re-applying would re-arm the flag),
     // and they name authoring params no body has — setNestedValue would warn
     // about an unknown property path.
-    controls.forEach((c) => {
-      if (
-        c.type !== 'slider' ||
-        c.property?.startsWith('ramp.') ||
-        c.property?.startsWith('bench.')
-      ) {
-        return;
-      }
-      const v = controlValues[c.label];
-      if (typeof v === 'number') applyControlToBody(c, v);
-    });
+    // Since 2026-12-11 the pass also carries toggles on numeric properties, so
+    // a friction toggle that is off still means 0 on the rebuilt body.
+    applyControlWrites(controlValues, { skipBoolean: true });
     simulationControlsRef.current?.recaptureInitialSnapshot();
-  }, [siObjects, controls, controlValues, applyControlToBody]);
+  }, [siObjects, controls, controlValues, applyControlWrites]);
 
   // Debug "Import Object": inject an SVG-generator export as a new object at
   // the center of the play area, sized to ~20% of the smaller scene dimension
@@ -2125,11 +2143,14 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     setGraphData(graphs.map(() => []));
 
     sim.reset();
+    // ramp.* / bench.* controls keep their old route (no body write; arms the
+    // deferred recapture). Everything else is decided in one pass.
     controls.forEach((control) => {
-      if (control.type === 'slider' || control.type === 'toggle') {
+      if (isExpansionControlProperty(control.property)) {
         handleControlChange(control, controlValues[control.label]);
       }
     });
+    applyControlWrites(controlValues);
     jsonModeRef.current = 'precomputing';
     setPrecomputeState('precomputing');
     setPrecomputeProgress({ framesDone: 0, totalFrames, estimatedMsRemaining: 0 });
@@ -2198,10 +2219,13 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     prevTimeRef.current = 0;
     setTimeout(() => {
       controls.forEach((control) => {
-        if (control.type === 'slider') {
+        if (control.type === 'slider' && isExpansionControlProperty(control.property)) {
           handleControlChange(control, controlValues[control.label]);
         }
       });
+      // Toggles on numeric properties are included: an "off" friction toggle
+      // still means 0 after Reset. `isStatic` toggles stay out, as before.
+      applyControlWrites(controlValues, { skipBoolean: true });
     }, 0);
   };
 
@@ -2291,7 +2315,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             <Panel title="Controls">
               {controls.map((control) => (
                 <ControlRenderer
-                  key={`${control.targetObj}.${control.property}`}
+                  key={`${control.type}:${control.targetObj}.${control.property}`}
                   control={control}
                   value={controlValues[control.label]}
                   disabled={isRunning}

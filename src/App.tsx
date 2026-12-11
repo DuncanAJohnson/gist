@@ -13,6 +13,7 @@ import FreefallWithDragSimulation from './simulations/FreefallWithDragSimulation
 import BowlingBallAndFeatherSimulation from './simulations/BowlingBallAndFeatherSimulation'
 import MonkeyAndAppleSimulation from './simulations/MonkeyAndAppleSimulation'
 import RampSlideSimulation from './simulations/RampSlideSimulation'
+import FrictionToggleSimulation from './simulations/FrictionToggleSimulation'
 import AppliedForce1DSimulation from './simulations/AppliedForce1DSimulation'
 import AppliedForce2DSimulation from './simulations/AppliedForce2DSimulation'
 import RampEnergySimulation from './simulations/RampEnergySimulation'
@@ -66,6 +67,7 @@ function AppContent() {
         <Route path="/simulation/bowling-ball-and-feather" element={<BowlingBallAndFeatherSimulation />} />
         <Route path="/simulation/monkey-and-apple" element={<MonkeyAndAppleSimulation />} />
         <Route path="/simulation/ramp-slide" element={<RampSlideSimulation />} />
+        <Route path="/simulation/friction-toggle" element={<FrictionToggleSimulation />} />
         <Route path="/simulation/applied-force-1d" element={<AppliedForce1DSimulation />} />
         <Route path="/simulation/applied-force-2d" element={<AppliedForce2DSimulation />} />
         <Route path="/simulation/ramp-energy" element={<RampEnergySimulation />} />

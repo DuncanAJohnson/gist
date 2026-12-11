@@ -236,13 +236,34 @@ Run from the working tree in a throwaway Modal app (nothing deployed), with the 
 
 **Decision (Bill, 2026-12-11): thinking off is the MVP setting.** It finished every run and is about five to eight times faster on a generation. No stage showed a need for thinking; the one stage thinking broke was outputs. Thinking stays available by env var for later comparison, after the headroom is raised.
 
-### 3.10 🔴 A toggle on a numeric property writes 1 or 0 — found 2026-12-11, from the code, not driven
+### 3.10 ✅ A toggle on a numeric property wrote 1 or 0 — found 2026-12-11, fixed at runtime the same day
 
-A toggle's value reaches the body as the number 1 or 0 ([`JsonSimulation.tsx`](src/components/JsonSimulation.tsx) `seedControlValues`, then `applyControlToBody` → `setNestedValue`). On `isStatic`, the only example the schema and prompt give, that is a correct switch. On `friction` it means µ = 1.0 when on, not the authored value, and it is re-applied at every Play. In the B5 specimens the crate was authored at µ 0.4 and 0.5 and would run at 1.0: a 50 kg crate then needs about 490 N to move, and one sim's push slider stops at 300 N.
+**The defect.** A toggle's value reached the body as the number 1 or 0. On `isStatic`, the only example the schema and prompt give, that is a correct switch. On `friction` it meant µ = 1.0 when on, not the authored value, re-applied at every Play. In the B5 specimens the crate was authored at µ 0.4 and 0.5 and ran at 1.0: a 50 kg crate then needs about 490 N to move, and one sim's push slider stops at 300 N. A teacher asking for "a switch to turn friction off" is a natural request, and the small model answers it literally (3 of 3 thinking-off B5 runs).
 
-A teacher asking for "a switch to turn friction off" is a natural request, and the small model answers it literally. No local fixture uses a toggle, so nothing exercises this path. Two ways to close it, undecided:
-- **Runtime:** a toggle on a numeric property switches between the authored value and 0.
-- **Prompt and schema:** say toggles are for boolean properties only. This is an LLM-audience edit, so it waits on 4.9's rule unless Bill ratifies it.
+**The rule (Bill, 2026-12-11).** A toggle on a non-boolean property switches between 0 and the value the property would otherwise have. That value is:
+1. the current value of a slider on the same object and property, if the sim has one, including a value the user has dragged it to;
+2. otherwise the value authored on the object. If the object does not author the property, the value the body gets by default (friction 0, restitution 0.8, mass 1).
+
+A toggle on a boolean property keeps writing 1 or 0. Boolean is decided from the property, not from the toggle's `defaultValue`; today that is `isStatic` only.
+
+**Where it lives.** [`src/lib/controlWrites.ts`](src/lib/controlWrites.ts), `resolveControlWrites`: a pure function that returns one value per (object, property) from all the controls together. Play, Reset, the re-application after a rebuild and a live control change in [`JsonSimulation.tsx`](src/components/JsonSimulation.tsx) all call it. Three older defects closed with it:
+- A slider and a toggle on one property were settled by the order the LLM wrote them in. Order no longer matters.
+- Reset and the rebuild pass applied sliders only. An "off" toggle now still means 0 after Reset and after a ramp or bench slider rebuilds the scene.
+- A slider and a toggle on one property shared a React key. The key now includes the control type.
+
+Dragging a slider while its toggle is off stores the slider value and leaves the body at 0. The slider stays enabled.
+
+**Checked.**
+- [`scripts/controls/toggle_check.ts`](scripts/controls/toggle_check.ts), 32 of 32: toggle alone, both array orders, slider dragged while off, `isStatic` unchanged, and a `velocity.x` toggle in a cm sim scaled once.
+- Fixture [`frictionToggle.json`](src/simulations/frictionToggle.json) at `/simulation/friction-toggle` (a skier on a 20° slope with µ 0 on the slope; the first local fixture with a toggle). Driven in a production build through Bill's sequence, with one Reset and two slope-slider rebuilds. Speed at 1 s matched g(sin θ − µ cos θ) to two decimals in every row but one: after a rebuild made with the toggle off, switching it on at µ 0.5 on 30° gave 0.72 m/s against 0.66 analytic, where two slider-only runs after a rebuild gave 0.67 and 0.68. Cause not found.
+- The B5 specimen from the batch (crate 50 kg, µ 0.4, push slider to 300 N): with the toggle on the crate holds at 150 N and reaches 2.11 m/s after 1 s at 300 N (2.08 analytic).
+
+**Open.**
+- **Schema and prompt wording: DECIDED, leave it (Bill, 2026-12-11).** [`simulation.ts`](src/schemas/simulation.ts) keeps "Toggle control for boolean properties" with `isStatic` as the only example, and the prompt says nothing more. For the MVP the LLM, and so the teacher, is told toggles are for booleans only. The runtime rule above is a safety net for when the model writes a numeric toggle anyway, not an advertised capability (three-places rule: deliberately not landed in schema or prompt). Revisit after the MVP.
+- **"Friction off" is not frictionless when the surface has friction.** Contacts take the larger µ of the pair. In the B5 specimen the spare `bench` floor at `y: 0` carries µ 0.4, so with the toggle off the crate reached 3.54 m/s where a frictionless floor gives 6.00. The toggle did its job on the crate; the floor still grips. This is the "floor that is not needed" one-off from 3.9 having a visible effect, and it belongs with the friction-representation question, not here.
+- **Not changed:** `controlValues` is keyed by label, so a slider and a toggle with the same label share one stored value. Toggles on `ramp.*` / `bench.*` and on read-only `force-*` paths behave as before. A `.magnitude` toggle falls out of the rule (off gives 0, direction kept); an `.angle` toggle off means angle 0.
+- The default table in `controlWrites.ts` mirrors the destructuring defaults in `ObjectRenderer`. Keep the two in step.
+- A readout of `friction` does not refresh until the next Play, so between runs it shows the previous run's value.
 
 ---
 

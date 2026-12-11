@@ -1,0 +1,82 @@
+{
+  "title": "Friction Toggle — Skier on a Slope",
+  "description": "A friction slider and a friction switch on the same object. The switch turns the skier's friction off (µ = 0) and back on to whatever the slider says. With the switch on at µ = 0.35 the skier barely creeps down the 20° slope (a = g(sin θ − µ cos θ) ≈ 0.13 m/s²); with it off the skier accelerates at g sin θ ≈ 3.35 m/s². The slope itself has µ = 0, so the skier's value governs the contact. The µ readout shows the friction actually on the body.",
+  "environment": {
+    "walls": ["left", "right", "bottom"],
+    "gravity": 9.8,
+    "unit": "m",
+    "pixelsPerUnit": 100,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "slope",
+      "x": 3.2,
+      "y": 0,
+      "friction": 0,
+      "ramp": { "angle": 20, "slopeLength": 6, "highSide": "left" }
+    },
+    {
+      "id": "skier",
+      "x": 1.2,
+      "y": 0,
+      "seatOn": "slope",
+      "width": 0.8,
+      "height": 0.8,
+      "svg": "skier_side_view",
+      "mass": 60,
+      "friction": 0.35,
+      "restitution": 0,
+      "showVectors": ["velocity"]
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Friction coefficient µ",
+      "targetObj": "skier",
+      "property": "friction",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "defaultValue": 0.35
+    },
+    {
+      "type": "toggle",
+      "label": "Friction on",
+      "targetObj": "skier",
+      "property": "friction",
+      "defaultValue": true
+    },
+    {
+      "type": "slider",
+      "label": "Slope angle (°)",
+      "targetObj": "slope",
+      "property": "ramp.angle",
+      "min": 5,
+      "max": 40,
+      "step": 0.5,
+      "defaultValue": 20
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Skier",
+      "values": [
+        { "label": "µ on the body", "targetObj": "skier", "property": "friction", "unit": "" },
+        { "label": "Speed", "targetObj": "skier", "property": "velocity.magnitude", "unit": "m/s" }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Speed on the slope",
+      "yAxisRange": { "min": 0, "max": 8 },
+      "yAxisLabel": "speed (m/s)",
+      "lines": [
+        { "label": "|v|", "targetObj": "skier", "property": "velocity.magnitude", "color": "#2ecc71" }
+      ]
+    }
+  ]
+}
