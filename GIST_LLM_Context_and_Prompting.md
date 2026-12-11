@@ -46,14 +46,36 @@ This is a smart decomposition. It cuts the LLM's per-call cognitive load and mak
 
 ### 1.6 Models supported
 
-Per [`generate_simulation.py`](modal_functions/generate_simulation.py): OpenAI (gpt-5-mini default) and Skole GPT (skolegpt-v3). Provider auto-detected from model name when not explicit. No vendor lock-in — the prompt format is text + JSON-mode-or-equivalent.
+Per [`generate_simulation.py`](modal_functions/generate_simulation.py): OpenAI (gpt-5-mini default) and Skole GPT (the frontend's `skolegpt-v3`; the gateway model is set by `SKOLEGPT_MODEL`, below). Provider auto-detected from model name when not explicit. No vendor lock-in — the prompt format is text + JSON-mode-or-equivalent.
 
 **SkoleGPT is Gemma 4 since 2026-12 (found 2026-12-11), and it THINKS.** FCL moved `skolegpt-v3` from Gemma 3 12B to `google/gemma-4-26B-A4B-it` behind a new URL and key. The request format, the model name and the SSE stream are unchanged. What changed:
 - The model reasons before answering. Reasoning arrives as `delta.reasoning`, not `delta.content`, and counts against `max_tokens`. On a real stage it used the whole budget, so every stage returned an empty string and failed as `extract_json: no parseable JSON ... ''`.
 - **Fix (`62c7475`, `pipeline/llm.py` `stream_gemma`):** `max_tokens` is sent as the stage's `output_budget` plus `SKOLEGPT_REASONING_HEADROOM` tokens (Modal env var, default 4000, a guess). An answer with no content now raises an error naming the finish reason and the amount of reasoning, and each call logs `skolegpt.stream: content_chars / reasoning_chars / finish_reason`. Tune the headroom from that log line.
-- `chat_template_kwargs: {"enable_thinking": false}` is ignored by the gateway (curl, 2026-12-11). `reasoning_effort: "none"` is untested. Open question for FCL: how to turn thinking off or cap it per request. Until then each sim's five or six calls all think first, so generation is slower than on Gemma 3.
-- A trivial request costs about 50 tokens of reasoning; real stages have not been measured yet.
-- **The prompt was tuned on Gemma 3.** See 3.9 for the first Gemma 4 specimen.
+- ~~`chat_template_kwargs: {"enable_thinking": false}` is ignored by the gateway (curl, 2026-12-11). Open question for FCL: how to turn thinking off or cap it per request.~~ **Superseded the same day, below:** the field was dropped, not refused, and thinking can be switched.
+- ~~A trivial request costs about 50 tokens of reasoning; real stages have not been measured yet.~~ Measured: about 200 tokens on a trivial request, and 3,000 to 15,000 characters per real stage (3.9).
+
+**Thinking is OFF for the MVP (Bill, 2026-12-11).** What made that possible, all measured against the gateway on 2026-12-11:
+- **The gateway is DBC's, at `llm.dbc.dk/v1/chat/completions`.** Its accepted request fields are in the public spec, `https://llm.dbc.dk/openapi.json`: `model`, `messages`, `temperature`, `top_p`, `max_tokens`, `stream`, `tools`, `tool_choice`, `response_format`, `enable_thinking`, `extra_body`. **Any other field is dropped without an error.** That is why the `chat_template_kwargs` test looked like a refusal, and why `presence_penalty` and `frequency_penalty` never reached the model. Check the spec before testing a new field.
+- **Thinking is switched by a top-level `enable_thinking`, and only under the model name `google/gemma-4-26B-A4B-it`.** Under the alias `skolegpt-v3` the same model answers, but `enable_thinking: false` is accepted and has no effect, and `true` is refused ("does not support reasoning"). FCL's CodeRobots uses the full model name; GIST now does too, so the two hand-off projects share one pattern. Not known: whether the alias adds anything the full name lacks (a system prompt, filtering, a separate quota). A question for FCL.
+
+| Model name sent | `enable_thinking` | Reasoning tokens | Time to answer |
+|---|---|---|---|
+| `skolegpt-v3` | absent | 202 | 2.4 s |
+| `skolegpt-v3` | `false` | 264 | 2.7 s |
+| `skolegpt-v3` | `true` | HTTP 400 | n/a |
+| `google/gemma-4-26B-A4B-it` | absent | 206 | 1.6 s |
+| `google/gemma-4-26B-A4B-it` | `false` | 0 | 0.17 s |
+| `google/gemma-4-26B-A4B-it` | `true` | 181 | 1.4 s |
+
+- **`response_format: {"type": "json_object"}` is accepted** and returns a bare object with no code fence. Strict `json_schema` is also offered and was not tried: GIST's schema is large and generated from Zod. A post-MVP option, with the remix router's small fixed shape as the first candidate.
+- **The change (`pipeline/llm.py` `stream_gemma`, plus a `json_mode` flag carried from `Stage` to the call).** Three Modal env vars, all optional:
+  - `SKOLEGPT_MODEL`, default `google/gemma-4-26B-A4B-it`. The frontend still sends `model: "skolegpt-v3"`; that value only selects the provider and is not what the gateway receives.
+  - `SKOLEGPT_ENABLE_THINKING`, default off. Always sent as the top-level `enable_thinking`.
+  - `SKOLEGPT_REASONING_HEADROOM`, default 4000. Added to `max_tokens` **only when thinking is on**. 4000 is too small for the outputs stage (3.9); raise it before turning thinking on.
+  - Every `JsonStage` asks for `json_object`. If the gateway answers HTTP 400 the call repeats once without it. That retry has never run, because the gateway has not refused. `extract_json` is still the parser. The two helpers in `pipeline/extras.py` do not use it (the doc router returns an array).
+  - Temperature stays 0.7. One B5 run at 1.0 showed no difference with thinking off or on.
+- **This takes effect only after `modal deploy`** of the generate and remix apps (invariant #11: the deploy ships the working tree).
+- **The prompt was tuned on Gemma 3.** See 3.9 for the first Gemma 4 specimen and the first batch.
 
 ---
 
@@ -187,6 +209,40 @@ The first SkoleGPT run after the move to Gemma 4 (1.6). Bill remixed a block-on-
 2. **The regenerated scene's scale and positions disagree.** An 8 × 6 m scene with the incline spanning x 12.2–25.4 m and the skier authored at x = 8. `seatRiders` clamped the skier to the ramp edge (`seat-off-span`) and `checkOffCanvas` reported both objects entirely off the right edge, so the seam checks worked and the user-visible off-canvas notice fired. Possibly an instance of "example numbers propagate" (the prompt's worked ramp is at `"x": 12`); not confirmed, the sim's JSON was not read.
 
 **Not acted on, by the standing rule** (no prompt edits for singletons, 4.9). What would make it a pattern: a small batch through SkoleGPT, five or six benchmark prompts and three or four remixes, before the FCL beta. If the router escalation repeats, fix that first, in the router's instructions rather than the main prompt.
+
+#### The batch, 2026-12-11: thinking off against thinking on
+
+Run from the working tree in a throwaway Modal app (nothing deployed), with the 1.6 change in place, temperature 0.7, one run per cell. Generations: B1, B2, B5, B6, B11, B18, prompts verbatim. Remixes, each on a local fixture so both settings got the same parent: `rampSlide` + "change it to a skier", `appliedForce1D` + "make the block 10 kg", `tossBall` + "add a readout of the ball's speed", `twoBoxes` + "make the left box twice as heavy and add a graph of its speed over time". **Read from the JSON only; nothing was driven in a browser.**
+
+| | Thinking off | Thinking on |
+|---|---|---|
+| Generations completed | 6 of 6 | 4 of 6 |
+| Time per generation | 12 to 23 s | 60 to 153 s |
+| Remixes completed | 4 of 4 | 4 of 4 |
+| Time per remix | 3 to 7 s | 9 to 33 s |
+| Router escalated to a full regenerate | 0 of 4 | 0 of 4 |
+| Stages returning parseable JSON | 31 of 31 | 29 of 31 |
+
+- **Both thinking-on failures were the outputs stage** (B1, B18): about 13,500 characters of reasoning, `finish_reason=length` at 5500 tokens (1500 budget + 4000 headroom), truncated JSON, and the whole sim lost after about two minutes.
+- **The #1567 escalation did not repeat.** The skier remix here is an analogue (the original parent is in Supabase), so this does not prove the original would now pass. With thinking off the router chose `objects` only and the fill swapped the sprite and size and **kept the object's id**, so every control and graph survived. With thinking on it chose three slices and renamed the object to `skier`, which orphaned the initial-speed slider and the graph; assembly dropped both.
+- **Every sprite name resolved** and every control, readout and graph targeted an existing object, in both settings.
+- **Where thinking off was worse, one sample each.** None is acted on (4.9):
+  - B5: the "switch to turn friction off" became a toggle on `friction` (3 of 3 thinking-off B5 runs that day). See 3.10. Thinking on gave a 0 to 1 slider instead (3 of 3).
+  - B11: the speed slider is labelled km/h but writes `velocity.magnitude`, so "80" is 80 m/s. Thinking on labelled it m/s.
+  - B2: readouts and a graph on `momentum.x` and `kinetic_energy`, which are not property paths. Thinking on left momentum and energy out without saying so. Neither is right; the capability does not exist.
+  - B1: the cannon is drawn with the `cannonball` sprite and the ball is not placed at it. No thinking-on B1 to compare.
+- **A floor that is not needed.** Five of the eight thinking-off generations seen that day (the batch plus the two B5 test runs), and two of the six completed thinking-on ones, add a flat `bench` at `y: 0` under objects already seated on `"ground"`. Effect not checked.
+- Two remix results fail `validate.ts` in both settings because their parent fixtures already do (`rampSlide`, `appliedForce1D`).
+
+**Decision (Bill, 2026-12-11): thinking off is the MVP setting.** It finished every run and is about five to eight times faster on a generation. No stage showed a need for thinking; the one stage thinking broke was outputs. Thinking stays available by env var for later comparison, after the headroom is raised.
+
+### 3.10 🔴 A toggle on a numeric property writes 1 or 0 — found 2026-12-11, from the code, not driven
+
+A toggle's value reaches the body as the number 1 or 0 ([`JsonSimulation.tsx`](src/components/JsonSimulation.tsx) `seedControlValues`, then `applyControlToBody` → `setNestedValue`). On `isStatic`, the only example the schema and prompt give, that is a correct switch. On `friction` it means µ = 1.0 when on, not the authored value, and it is re-applied at every Play. In the B5 specimens the crate was authored at µ 0.4 and 0.5 and would run at 1.0: a 50 kg crate then needs about 490 N to move, and one sim's push slider stops at 300 N.
+
+A teacher asking for "a switch to turn friction off" is a natural request, and the small model answers it literally. No local fixture uses a toggle, so nothing exercises this path. Two ways to close it, undecided:
+- **Runtime:** a toggle on a numeric property switches between the authored value and 0.
+- **Prompt and schema:** say toggles are for boolean properties only. This is an LLM-audience edit, so it waits on 4.9's rule unless Bill ratifies it.
 
 ---
 

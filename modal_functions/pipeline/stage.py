@@ -37,6 +37,9 @@ class Stage:
     # (PIPELINE_REASONING_EFFORT env var, falling back to "low"). Set to e.g.
     # "minimal" on a router stage so reasoning doesn't eat the output budget.
     reasoning_effort: str | None = None
+    # SkoleGPT-only: ask the gateway for a JSON object (`response_format`).
+    # Set by stages whose `parse` expects one JSON object.
+    json_mode: bool = False
 
     def build_messages(self, scratch: Scratch) -> list[dict]:
         raise NotImplementedError(f"{self.__class__.__name__}.build_messages")

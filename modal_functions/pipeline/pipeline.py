@@ -46,6 +46,7 @@ class FanOut:
                 max_tokens=stage.output_budget,
                 model=stage.model,
                 provider=stage.provider,
+                json_mode=stage.json_mode,
             )
             return stage.name, stage.parse(response)
 
@@ -85,6 +86,7 @@ class Linear:
                         max_tokens=stage.output_budget,
                         model=stage.model,
                         provider=stage.provider,
+                        json_mode=stage.json_mode,
                     ):
                         chunks.append(token)
                         yield content_event(token)
@@ -96,6 +98,7 @@ class Linear:
                         max_tokens=stage.output_budget,
                         model=stage.model,
                         provider=stage.provider,
+                        json_mode=stage.json_mode,
                     )
                     scratch.artifacts[stage.name] = stage.parse(response)
                     yield progress_event(stage.name)

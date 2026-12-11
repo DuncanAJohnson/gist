@@ -89,6 +89,7 @@ class JsonStage(Stage):
     """
 
     stage_fragment: str = ""
+    json_mode = True
 
     def system_prompt(self, scratch: Scratch) -> str:
         parts = [shared_preamble.strip(), self.stage_fragment.strip(), schema_block()]

@@ -27,27 +27,53 @@ def _approx_tokens(messages: list[dict]) -> int:
 # ---------- SkoleGPT (Gemma) ----------
 
 
+def _skolegpt_model() -> str:
+    """Model name sent to the gateway. The default is the name FCL's CodeRobots uses.
+
+    The older alias `skolegpt-v3` reaches the same thinking model but the gateway
+    will not switch its thinking: `enable_thinking: false` is accepted and has no
+    effect, `true` is refused (measured 2026-12-11).
+    """
+    return os.environ.get("SKOLEGPT_MODEL", "google/gemma-4-26B-A4B-it")
+
+
+def _skolegpt_thinking() -> bool:
+    """SKOLEGPT_ENABLE_THINKING, default off. GIST's stages are structured fills."""
+    return os.environ.get("SKOLEGPT_ENABLE_THINKING", "").lower() in ("1", "true", "on", "yes")
+
+
 async def stream_gemma(
     messages: list[dict],
     *,
     max_tokens: int | None = None,
     temperature: float = 0.7,
+    json_mode: bool = False,
 ) -> AsyncIterator[str]:
     """Stream Gemma's response one content delta at a time.
 
     Reads SKOLEGPT_API_URL and SKOLEGPT_API_KEY from the environment.
     Raises RuntimeError on misconfiguration or upstream HTTP errors.
 
-    Since FCL moved SkoleGPT to Gemma 4 (2026-12), the model THINKS before it
-    answers. Thinking arrives as `delta.reasoning`, not `delta.content`, and it
-    counts against `max_tokens`. The gateway ignores
-    `chat_template_kwargs.enable_thinking` (tested 2026-12-11). So:
-      - `max_tokens` is sent as the stage's budget PLUS a thinking allowance,
-        SKOLEGPT_REASONING_HEADROOM tokens (default 4000), so the budget still
-        means "room for the answer";
+    Since FCL moved SkoleGPT to Gemma 4 (2026-12), the model can THINK before
+    it answers. Thinking arrives as `delta.reasoning`, not `delta.content`, and
+    it counts against `max_tokens`. It is switched by a top-level
+    `enable_thinking`, which we always send (SKOLEGPT_ENABLE_THINKING, default
+    off). So:
+      - with thinking ON, `max_tokens` is sent as the stage's budget PLUS a
+        thinking allowance, SKOLEGPT_REASONING_HEADROOM tokens (default 4000),
+        so the budget still means "room for the answer". With thinking off the
+        budget is sent as it is;
       - a response with no content raises an error that says how much reasoning
         arrived and why the stream ended, instead of yielding an empty string
         for extract_json to trip over.
+
+    `json_mode` asks for `response_format: {"type": "json_object"}`. If the
+    gateway refuses that request (HTTP 400), the call is repeated once without
+    it. The caller still parses the text itself.
+
+    The gateway DROPS UNKNOWN FIELDS WITHOUT AN ERROR (its accepted fields are
+    in https://llm.dbc.dk/openapi.json), so a field that "does nothing" was
+    probably never delivered. Check the spec before testing a new one.
     """
     import aiohttp
 
@@ -56,18 +82,20 @@ async def stream_gemma(
     if not api_url or not api_key:
         raise RuntimeError("SKOLEGPT_API_URL and SKOLEGPT_API_KEY must be set")
 
+    thinking = _skolegpt_thinking()
     payload: dict = {
         "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
         "stream": True,
-        "model": "skolegpt-v3",
+        "model": _skolegpt_model(),
         "temperature": temperature,
-        "presence_penalty": 0,
-        "frequency_penalty": 0,
         "top_p": 0.95,
+        "enable_thinking": thinking,
     }
     if max_tokens is not None:
-        headroom = int(os.environ.get("SKOLEGPT_REASONING_HEADROOM", "4000"))
+        headroom = int(os.environ.get("SKOLEGPT_REASONING_HEADROOM", "4000")) if thinking else 0
         payload["max_tokens"] = max_tokens + max(0, headroom)
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
 
     content_chars = 0
     reasoning_chars = 0
@@ -80,56 +108,66 @@ async def stream_gemma(
     }
 
     async with aiohttp.ClientSession() as session:
-        async with session.post(api_url, json=payload, headers=headers) as response:
-            if response.status >= 400:
-                error_text = await response.text()
-                logger.warning(
-                    f"SkoleGPT API error {response.status}: {error_text[:200]}"
-                )
-                raise RuntimeError(
-                    f"SkoleGPT API error {response.status}: {error_text[:200]}"
-                )
-
-            buffer = b""
-            async for chunk in response.content.iter_any():
-                buffer += chunk
-                while b"\n" in buffer:
-                    line_bytes, buffer = buffer.split(b"\n", 1)
-                    line_str = line_bytes.decode("utf-8", errors="ignore").strip()
-                    if not line_str or not line_str.startswith("data: "):
-                        continue
-                    data_str = line_str[6:]
-                    if data_str == "[DONE]":
-                        break
-                    try:
-                        data = json.loads(data_str)
-                    except json.JSONDecodeError as e:
+        while True:
+            async with session.post(api_url, json=payload, headers=headers) as response:
+                if response.status >= 400:
+                    error_text = await response.text()
+                    if response.status == 400 and "response_format" in payload:
                         logger.warning(
-                            f"SkoleGPT stream: failed to parse JSON {data_str[:100]}: {e}"
+                            f"SkoleGPT refused response_format; repeating without it: {error_text[:200]}"
                         )
+                        del payload["response_format"]
                         continue
-                    choices = data.get("choices") or []
-                    if not choices:
+                    logger.warning(
+                        f"SkoleGPT API error {response.status}: {error_text[:200]}"
+                    )
+                    raise RuntimeError(
+                        f"SkoleGPT API error {response.status}: {error_text[:200]}"
+                    )
+
+                buffer = b""
+                async for chunk in response.content.iter_any():
+                    buffer += chunk
+                    while b"\n" in buffer:
+                        line_bytes, buffer = buffer.split(b"\n", 1)
+                        line_str = line_bytes.decode("utf-8", errors="ignore").strip()
+                        if not line_str or not line_str.startswith("data: "):
+                            continue
+                        data_str = line_str[6:]
+                        if data_str == "[DONE]":
+                            break
+                        try:
+                            data = json.loads(data_str)
+                        except json.JSONDecodeError as e:
+                            logger.warning(
+                                f"SkoleGPT stream: failed to parse JSON {data_str[:100]}: {e}"
+                            )
+                            continue
+                        choices = data.get("choices") or []
+                        if not choices:
+                            continue
+                        choice = choices[0]
+                        delta = choice.get("delta") or {}
+                        reasoning = delta.get("reasoning") or delta.get("reasoning_content")
+                        if reasoning:
+                            reasoning_chars += len(reasoning)
+                        content = delta.get("content")
+                        if content:
+                            content_chars += len(content)
+                            yield content
+                        if choice.get("finish_reason"):
+                            finish_reason = choice["finish_reason"]
+                            break
+                    else:
                         continue
-                    choice = choices[0]
-                    delta = choice.get("delta") or {}
-                    reasoning = delta.get("reasoning") or delta.get("reasoning_content")
-                    if reasoning:
-                        reasoning_chars += len(reasoning)
-                    content = delta.get("content")
-                    if content:
-                        content_chars += len(content)
-                        yield content
-                    if choice.get("finish_reason"):
-                        finish_reason = choice["finish_reason"]
-                        break
-                else:
-                    continue
-                break  # [DONE] or a finish_reason: stop reading the stream
+                    break  # [DONE] or a finish_reason: stop reading the stream
+            break  # one request is enough unless response_format was refused
 
     logger.info(
-        "skolegpt.stream: content_chars=%d reasoning_chars=%d finish_reason=%s max_tokens=%s",
+        "skolegpt.stream: content_chars=%d reasoning_chars=%d finish_reason=%s max_tokens=%s "
+        "model=%s thinking=%s json_mode=%s",
         content_chars, reasoning_chars, finish_reason, payload.get("max_tokens"),
+        payload["model"], thinking, "response_format" in payload,
     )
     if content_chars == 0:
         raise RuntimeError(
@@ -148,11 +186,12 @@ async def call_gemma(
     *,
     max_tokens: int | None = None,
     temperature: float = 0.7,
+    json_mode: bool = False,
 ) -> str:
     """Call Gemma and return the full response as a single string."""
     chunks: list[str] = []
     async for token in stream_gemma(
-        messages, max_tokens=max_tokens, temperature=temperature
+        messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode
     ):
         chunks.append(token)
     return "".join(chunks)
@@ -340,10 +379,12 @@ async def call_llm(
     model: str | None = None,
     reasoning_effort: str | None | object = ...,
     provider: str | None = None,
+    json_mode: bool = False,
 ) -> str:
     """Provider-agnostic non-streaming call.
 
     Picks backend via `_resolve_provider` (explicit arg > env var > model autodetect).
+    `json_mode` is SkoleGPT-only for now; the OpenAI path ignores it.
     """
     backend = _resolve_provider(provider, model)
     logger.info("call_llm: provider=%s model=%s", backend, model)
@@ -352,6 +393,7 @@ async def call_llm(
             messages,
             max_tokens=max_tokens,
             temperature=temperature if temperature is not None else 0.7,
+            json_mode=json_mode,
         )
     return await call_openai(
         messages,
@@ -370,6 +412,7 @@ async def stream_llm(
     model: str | None = None,
     reasoning_effort: str | None | object = ...,
     provider: str | None = None,
+    json_mode: bool = False,
 ) -> AsyncIterator[str]:
     """Provider-agnostic streaming call. See `call_llm` for selection rules."""
     backend = _resolve_provider(provider, model)
@@ -379,6 +422,7 @@ async def stream_llm(
             messages,
             max_tokens=max_tokens,
             temperature=temperature if temperature is not None else 0.7,
+            json_mode=json_mode,
         ):
             yield token
         return

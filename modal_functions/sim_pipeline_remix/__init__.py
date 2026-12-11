@@ -116,6 +116,7 @@ async def _run_stage(stage: Stage, scratch: Scratch) -> None:
         "max_tokens": stage.output_budget,
         "model": stage.model,
         "provider": stage.provider,
+        "json_mode": stage.json_mode,
     }
     if stage.reasoning_effort is not None:
         llm_kwargs["reasoning_effort"] = stage.reasoning_effort
