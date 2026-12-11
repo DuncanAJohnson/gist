@@ -577,7 +577,10 @@ function seatRiders(
       ? { magnitude: 0, angle: downSlopeAngleRad(target) / angleScale }
       : v;
 
-    out.push({ ...obj, x: pose.x, y: pose.y, angle: pose.angle, velocity });
+    // The derived tilt is emitted in the env angleUnit, like the seeded
+    // velocity above: `angle` is an authored-unit field until scaleObjectToSI
+    // converts it (2026-12-10).
+    out.push({ ...obj, x: pose.x, y: pose.y, angle: pose.angle / angleScale, velocity });
   }
 
   return out;

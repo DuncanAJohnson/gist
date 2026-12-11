@@ -68,7 +68,8 @@ export function angleUnitToRadians(unit: AngleUnit): number {
  * the number such that `siValue = displayValue × scale` and
  * `displayValue = siValue ÷ scale`. There are two SI bases:
  *
- *   - ANGLE family (paths ending in `.angle`) → radians; scale = `angleScale`.
+ *   - ANGLE family (paths ending in `.angle`, and the bare `angle` of an
+ *     object's orientation, since 2026-12-10) → radians; scale = `angleScale`.
  *   - LENGTH family (position / velocity / acceleration components and their
  *     `.magnitude`, which are length or length-per-time) → meters; scale =
  *     `lengthScale`.
@@ -85,7 +86,7 @@ export function unitScaleFor(
   lengthScale: number,
   angleScale: number,
 ): number {
-  if (path.endsWith('.angle')) return angleScale;
+  if (path === 'angle' || path.endsWith('.angle')) return angleScale;
   if (
     path.startsWith('position.') ||
     path.startsWith('velocity.') ||
@@ -160,7 +161,13 @@ function vectorToSI(
  * The config→SI boundary. Besides length scaling, this is where polar-authored
  * initial conditions normalize to cartesian: authored magnitude is in
  * env.unit-per-second (like components) and authored angle is in env.angleUnit,
- * so polar → SI is magnitude·scale at angle·angleScale radians. This runs on
+ * so polar → SI is magnitude·scale at angle·angleScale radians. The object's
+ * own `angle` (its starting orientation) converts here by the same rule since
+ * 2026-12-10: authored in env.angleUnit, radians below this line. Before that
+ * it was the one authored angle read as raw radians, and `"angle": 20` meant
+ * 20 rad. Anything upstream that DERIVES an orientation (the ramp seat) must
+ * therefore emit it in env.angleUnit, as the seeded polar velocity already is.
+ * `angularVelocity` is NOT converted: it stays rad/s. This runs on
  * every ingestion path (static cast, LLM, DB load) — none of them Zod-parse,
  * so this is the ONE place normalization is guaranteed to happen. Input is the
  * post-expansion object (expandContainerObjects runs first — it derives
@@ -173,6 +180,7 @@ export function scaleObjectToSI(obj: ExpandedObjectConfig, scale: number, angleS
     y: obj.y * scale,
     width: obj.width * scale,
     height: obj.height * scale,
+    ...(typeof obj.angle === 'number' ? { angle: obj.angle * angleScale } : {}),
     velocity: vectorToSI(obj.velocity, scale, angleScale),
     acceleration: vectorToSI(obj.acceleration, scale, angleScale),
     appliedForce: vectorToSI(obj.appliedForce, scale, angleScale),

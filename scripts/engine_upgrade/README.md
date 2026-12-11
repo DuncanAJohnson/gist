@@ -15,6 +15,7 @@ one child process per scene (`../rapier_resting_contact/README.md`, trap 3).
 | `tipping_census.ts` | every polygon collider released at rest at 7 tilts; final resting angle on each engine; `--compare A.tsv B.tsv` diffs two runs | disagreement only where the engines genuinely differ |
 | `bounce_threshold_check.ts` | `rapier` / `rapier_wbt` / `planck`: a slow landing dies, an e = 1 bounce survives, a rolling ball still rebounds off a wall, `body.restitution` reads the authored value | see the bounce-threshold section below |
 | `resting_census_adapter.ts` | the 189-sprite resting-contact census of `../rapier_resting_contact/census_ab.ts`, driven through `createPhysicsAdapter` (swaps engine KINDS, not modules); same output format, scored by `score.py`; `SEAT=collider` for flush | plain `rapier` reproduces `census_ab.ts` exactly |
+| `cart_inertia_check.ts` | two `dynamics_cart`s head-on (elastic 1 into 1, 3 into 1; inelastic 3 into 1), with and without `inertia: 1e10`, both engines: v after, KE kept, tilt, lift | see "Rapier against Planck" below; today neither engine gives the analytic result |
 | `mass_setter_check.ts` | `body.mass = X` reads back on a compound | 5 → 2 → 8 exactly |
 | `o9d5_drive.mjs` | the engine switcher reloads the page cleanly (was: the O9 trap) + D5 blank page, in a browser (needs an out-of-repo Playwright) | every switch a clean full reload; D5 still blanks (open) |
 | `applied_force_drive.mjs` | `appliedForce` in the real app: hold below breakaway, and no stale force after a slider returns to 0 | crate stays at 1.00 m; velocities match baseline |
@@ -279,3 +280,42 @@ and tunnelling rows of `substep_grid_checks.ts` match plain `rapier`.
 combines a contact's restitution (at contact creation and when its points regenerate, not on
 a steady contact). If a bump changes that, drop-0.8 on `rapier_wbt` goes back to chattering
 and the census falls toward the `rapier` rows.
+
+## Rapier against Planck by situation (VM drive, 2026-12-10)
+
+The second VM drive compared the two engines on `5ae21c8` at 480 Hz × 8 with its own
+headless runner (`probes/hl.mts`, outside this repo, beside Bill's copy of the report at
+`../../VM_Agent_Testing_of_GIST/2026-12-10-rapier-vs-planck/`). The full tables are in
+`Notes_on_Engine_Upgrades_Refactor.md` → Findings 2026-12-10 (second VM drive), and the
+teacher page `/docs/facing#engines` quotes them. **After an engine bump, re-check that page.**
+The rows most likely to move:
+
+| check | Rapier 0.21.0 | Planck 1.5.1 | in this repo? |
+|---|---|---|---|
+| Elastic `ice_block` collision, 1 kg into 1 kg: KE kept (1.000) | 0.917 | 1.000 | no (VM scene `r2-ice-e1-1into1`) |
+| Ball e 0.8 onto a 1 kg box on the floor: effective e | 0.530 | 0.800 | no (`x-ballonbox-eb0.8-ep0.8-m1`) |
+| Box on the floor: gap under the collider | −0.06 mm | 15.0 mm | no (`r3-rest-100`) |
+| Ball e 0.8 from 2 m: bounces over 1 cm (11) | 11 | 9 | `bounce_threshold_check.ts` drop-0.8 is close (g 9.81) |
+| e = 1 ball: apex change per bounce | −0.68% | +0.65% | `bounce_threshold_check.ts` drop-1.0 |
+| 20 cm ball rolling, 30° ramp, µ 0.5: error in a | −0.08% | −1.69% | no (`r6-baseball-30deg-mu0.5`) |
+| Cost per frame, 30 sprites (VM) | 1.43 ms | 3.86 ms | `substep_grid_checks.ts cost` (0.90 / 2.71 on Bill's Mac) |
+| Tipping census: cells where the engines disagree | 92 of 2505 | | `tipping_census.ts`; the VM reproduced the baseline exactly |
+
+Substep rate (120 / 240 / 480 Hz) flips none of the verdicts; only the e = 1 drift moves
+(at 120 Hz Planck is exact and Rapier loses 0.2% per bounce).
+
+**`cart_inertia_check.ts`** (`results_2026-12-10_cart_inertia.txt`), v after for cart A, cart B:
+
+| scene (analytic) | engine | `inertia` unset | `inertia: 1e10` |
+|---|---|---|---|
+| elastic 1 into 1 (0, 2) | `rapier` | 0.154, 1.846; tilt 8.0°; lift 21.6 mm | identical |
+| | `planck` | 0.122, 1.878; 8.3°; 23.8 mm | 0.018, 1.982; 0.0°; 3.7 mm |
+| elastic 3 into 1 (1, 3) | `rapier` | 1.102, 2.690; 18.6°; 47.4 mm | identical |
+| | `planck` | 1.090, 2.731; 19.2°; 53.6 mm | 1.014, 2.958; 0.0°; 8.5 mm |
+| inelastic 3 into 1 (1.5, 1.5) | `rapier` | 1.455, 1.634; 4.6°; 13.7 mm | identical |
+| | `planck` | 1.458, 1.627; 4.6°; 13.7 mm | 1.500, 1.500; 0.0°; 2.0 mm |
+
+The unset rows reproduce the VM's velocities and tilts. Rapier never reads `inertia`. If
+Rapier ever honours it, the `rapier` column should move toward Planck's. **Rapier's rows
+depend on wall creation order** (bottom-first gives 0.173, 1.828 and 9.2° for the first
+scene); the script uses the VM's order. Planck does not care.

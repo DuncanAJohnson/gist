@@ -438,11 +438,11 @@
             "type": "number"
           },
           "angularVelocity": {
-            "description": "Initial angular velocity in radians/second. Default: 0",
+            "description": "Initial angular velocity in radians/second (always rad/s, whatever the angleUnit). Positive is counter-clockwise. Default: 0",
             "type": "number"
           },
           "angle": {
-            "description": "Initial angle in radians. Default: 0",
+            "description": "Initial tilt of the object, counter-clockwise, in the environment angleUnit (default degrees) — the same unit as every other angle. 90 (deg) stands the object on its side. Leave it out for an object with seatOn a ramp: the runtime derives the tilt. Default: 0",
             "type": "number"
           },
           "facing": {

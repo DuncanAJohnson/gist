@@ -708,6 +708,149 @@ Finding IDs (R1–R3, O3, O5, O9′) are the VM's.
 - The centre-of-mass fix on Planck 1.5.1 has still not been seen in a browser: the two
   scenes compared on live used symmetric sprites.
 
+## Findings — 2026-12-10 (second VM drive: Rapier against Planck by classroom situation)
+
+The VM drove a production build of `5ae21c8`: 136 browser loads plus headless runs
+through the shipped adapter at 480 Hz × 8, 0 writes, `rapier_wbt` not tested. Bill's copy
+of the report is outside this repo at `../../VM_Agent_Testing_of_GIST/2026-12-10-rapier-vs-planck/`
+(`findings.md`; `scenes/B/*.json` are the probe scenes, pasteable into Tweak JSON with
+`?nosave=1`). The numbers this repo needs are copied here. Finding IDs (O1–O8) are the VM's,
+and are a different series from the first drive's.
+
+**The rule a teacher can follow.** Keep Rapier. Switch to Planck for collisions and bounce
+energy between bodies. Avoid Planck for close-ups and for objects under about 10 cm. It is on
+the teacher page as its own section, `/docs/facing#engines` (`src/pages/docs/Facing.tsx`;
+Bill asked for it there rather than on a page of its own). Every number on that page is a
+row of the tables below.
+
+**Same on both, within 0.3%:** flat slides, ramp slides and holds, flight, applied force
+(1.2×, 2× and 5× breakaway), the largest push that still holds (0.999 µmg on both), a pull at
+30° above horizontal, slipping balls, inelastic (e = 0) block collisions, 3- and 5-box stacks
+standing for 10 s. Both replay identically on three fresh loads.
+
+**Rapier is the worse one:**
+
+| situation | analytic | Rapier | Planck |
+|---|---|---|---|
+| Elastic `ice_block` collision, 1 kg into 1 kg: KE kept | 1.000 | 0.917 | 1.000 |
+| same, 1 kg into 3 kg | 1.000 | 0.875 | 1.000 |
+| same, 3 kg into 1 kg | 1.000 | 0.958 | 1.000 |
+| e = 0.5, equal masses: KE kept | 0.625 | 0.603 | 0.625 |
+| Ball (e 0.8, 0.5 kg) from 2 m onto a 1 kg box on the floor: effective e | 0.80 *(inferred)* | 0.530 | 0.800 |
+| same onto a 10 kg box | 0.80 *(inferred)* | 0.762 | 0.800 |
+| Box dropped flat, e 0.8 | stays flat | tumbles after 2–3 bounces | stays flat |
+| `sneaker` sliding at 3 m/s, µ 0.3, facing right / left | 1.531 m both | 1.535 / 1.363 m | 1.529 / 1.529 m |
+| #1557 truck, 0–8 s (first drive) | 32.304 m | 32.740 m (+1.3%) | 32.300 m |
+
+- **Two-body restitution (O4, first half).** Momentum is kept; the loss is in restitution,
+  an effective e of about 0.91 × the authored value. It is the same to three decimals at 120,
+  240 and 480 Hz, so it is not a substep effect. Cause not known and not investigated.
+- **A body resting on something (O4, second half).** A ball rebounds off a box lying on
+  the floor as if the restitution were much lower, and the lighter the box the worse. A
+  50 m/s ball with e 0.3 onto a 1 kg plate with e 0.1 gives 0.097. Off a static box both
+  engines give the authored value. **The analytic here is the VM's inference:** it treats a
+  supported box as part of the floor. Physically the answer lies between the two bodies'
+  values; 0.80 is what a teacher expects. Record this as measured behaviour, not as an error
+  against a derived number.
+- **The flat box** tumbles at every substep rate, earlier at lower ones, and is chaotic: the
+  browser and headless runs tumble differently.
+- **Mirror asymmetry (O5).** The `sneaker` settles to its 1.79° rest tilt while moving.
+  Facing left it hops 27 mm, loses 0.52 m/s in two frames and stops 11% short; facing right
+  it is exact. The tipping census has 3 such sprites among about 1250 tilt pairs. Planck is
+  mirror-exact everywhere.
+- The #1557 1.3% does not appear in the VM's own slides at µ 0.3 and 1 kg (0.00–0.24%), so it
+  is not general. *(VM's inference:)* low µ, the truck's 38-vertex collider, or its seating.
+
+**Planck is the worse one:**
+
+| situation | analytic | Rapier | Planck |
+|---|---|---|---|
+| Box resting on the floor: gap under the collider | 0 mm | −0.06 mm | 15.0 mm |
+| Ball resting on the floor | 0 mm | −0.06 mm | 9.4 mm (5.7 mm at 280 px/m) |
+| 5-box stack, placed touching: top box above Rapier's | 0 | — | 79 mm |
+| Ball e 0.8 from 2 m: bounces over 1 cm | 11 | 11 | 9, last apex 5.1 cm, then dead |
+| 20 cm ball rolling on a 15° or 30° ramp, µ 0.5: a | (2/3) g sin θ | −0.06% / −0.08% | −1.69%, ω·r/v 1.025 |
+| 40 cm ball, same | | −0.02% | −0.13% |
+| 2 cm block sliding, µ 0.2 | flat | flat, −0.07% | tilted 11.5°, −0.65% |
+| Cost per 1/60 s frame, 30 sprites (VM, 2 vCPU) | | 1.43 ms | 3.86 ms (2.7×) |
+
+- **The skin (O3)** is `polygonRadius` = 2 × `linearSlop` = 1 cm on every polygon: 15 mm
+  polygon on polygon, 9.4 mm for a circle on the floor. In pixels: 0.3 at 20 px/m, 1.5 at
+  100, 4.2 at 280. It does not move with substep rate. This quantifies Topics → "Resting
+  height differs".
+- **The bounce cut-off** is Box2D's 1 m/s velocity threshold: a bounce dies once its apex
+  falls below about 5 cm.
+- **Cost** showed in the browser only as a longer pause after ▶ in a 20-box scene (1.39 s
+  against 0.91 s). Playback was smooth on both. VM timing, not a Chromebook.
+
+**Neither does this well** (the list on the teacher page, and the material for a beta notice):
+
+1. **e = 1 does not hold its height.** Rapier −0.68% per bounce (1.88 m after 10 bounces from
+   2 m), Planck +0.65% (2.14 m). At 120 Hz Planck is exact and Rapier loses 0.2%, so this is
+   a 240–480 Hz statement.
+2. **Two `dynamics_cart`s head-on pop a wheelie (O2).** Elastic, equal masses: 22–24 mm lift
+   and 8° tilt; 3 kg into 1 kg: 47–54 mm and 19°. KE kept 0.858 (Rapier) and 0.885 (Planck).
+   The collider's bumpers meet above the centre of mass, so this is the sprite, not the
+   engine. See the `inertia` check below.
+3. **Objects a few centimetres across.** A 2 cm marble from 20 cm at e 0.8: apex ratio
+   0.622 on Rapier, 0.670 on Planck (analytic 0.64), and Planck rests it 9 mm up, almost half
+   its diameter. Worse on both at lower substep rates. At 20 cm and above both are within 1.2%.
+4. **Fast impacts into a body that itself sits on something.** A ball fired straight down
+   into the `ball-into-cup-arc` cup at 51, 88 and 168 m/s should rebound at 0.3. Rapier gives
+   0.10 at every speed. Planck gives 0.25 with a sideways kick of 0.6, 0.9 and 1.7 m/s (O6),
+   which at 168 m/s carries the ball out. Neither tunnels.
+5. **Fast objects are never drawn in contact.** At 200 m/s one frame is 3.3 m. Both rebound
+   correctly off a 5 cm wall at every speed up to 200 m/s; Planck turns the ball up to 13 cm
+   before the wall and Rapier lets it sink in up to 24 mm.
+
+**The `inertia: 1e10` check for carts (this session; `scripts/engine_upgrade/cart_inertia_check.ts`).**
+The schema says "Set to 1e10 to prevent body rotation". If that stopped the wheelie on both
+engines it would be the tip for cart collisions. It does not:
+
+| scene (analytic v after) | engine | `inertia` unset: v after, tilt, lift | `inertia: 1e10` |
+|---|---|---|---|
+| elastic 1 into 1 (0, 2) | Rapier | 0.154, 1.846; 8.0°; 21.6 mm | identical |
+| | Planck | 0.122, 1.878; 8.3°; 23.8 mm | 0.018, 1.982; 0.0°; 3.7 mm |
+| elastic 3 into 1 (1, 3) | Rapier | 1.102, 2.690; 18.6°; 47.4 mm | identical |
+| | Planck | 1.090, 2.731; 19.2°; 53.6 mm | 1.014, 2.958; 0.0°; 8.5 mm |
+| inelastic 3 into 1 (1.5, 1.5) | Rapier | 1.455, 1.634; 4.6°; 13.7 mm | identical |
+| | Planck | 1.458, 1.627; 4.6°; 13.7 mm | 1.500, 1.500; 0.0°; 2.0 mm |
+
+- **Rapier ignores the field** (`RapierAdapter` never reads `def.inertia`; known since
+  2026-07-16, Topics → "Mass-property override"). The default engine is unchanged.
+- **Planck stops the tilt but the elastic result is still 1–2% off**, and the carts hop
+  4–9 mm: the contact normal between the bumpers is not horizontal.
+- So the teacher page says "use blocks, not carts, for collision lessons" and does not
+  mention `inertia`. Closing the Rapier gap (lock rotations at the 1e10 sentinel, already
+  the plan in Topics) would make the tip usable on Planck's level, no better.
+- **Found while writing the script: Rapier's cart result depends on the order the walls are
+  created.** Left, right, bottom (the VM's order) gives the row above. Bottom, left, right
+  gives 0.173, 1.828 and 9.2° for the same elastic 1-into-1. Planck is identical either way.
+  One more case of the numerical-sensitivity class: quote Rapier's cart numbers as a range.
+
+**Two authoring traps the VM fell into.**
+- **`seatOn` seats the sprite box, not the collider (O1).** This is the bounding-box seat of
+  invariant #1, now seen under load. A collider that stops short of the box bottom starts in
+  the air on Rapier: `ice_block` 3.2 mm, `dynamics_cart` 13 mm. Until it lands there is no
+  normal force, so a pushed body moves freely: a seated crate under a constant push at 0.9 /
+  0.99 µmg lurches 3.7 / 19.3 mm in its first second and then holds, where the flush pose
+  lurches 0.00 mm. A box seated on a 15° ramp at µ 0.3 slides 21 mm in the browser before it
+  holds. Planck hides the gap inside its skin.
+- **An object's `angle` was in radians (O8)** while every other authored angle follows
+  `angleUnit`, default degrees. The VM wrote `"angle": 20` for a 20° tilt and got 20 rad.
+  **FIXED the same day (Bill): `angle` is now authored in `angleUnit` and converted at
+  `scaleObjectToSI`, as polar angles are.** `angularVelocity` stays rad/s. Stored sims that
+  set a radians `angle` are reinterpreted, and the Modal backend must be redeployed with the
+  frontend. What moved and what to watch: Topics → "An object's `angle` was RADIANS".
+  The VM's `scenes/B/r7-tip-*.json` (0.349 rad) now mean 0.349°; use 20.
+
+**Also:** the tipping census reproduced its baseline exactly on the VM (92 of 2505 cells
+disagree, 42 sprites). Substep rate flips none of these verdicts.
+
+**Not decided (Bill):** whether the LLM prompt should pick Planck for collision lessons (it
+always authors `"physicsEngine": "rapier"`), any change to restitution handling, and the
+beta notice.
+
 ## Recommended approach — split the two, opposite risk profiles
 
 Do **not** bundle these into one "update the engines" commit. They are different

@@ -12,7 +12,7 @@ const sections = [
   { to: '/docs/recordings-and-cameras', label: '7. Recordings & cameras' },
   { to: '/docs/design-philosophy', label: '8. Design philosophy' },
   { to: '/docs/authoring-json', label: '9. Authoring sim JSON' },
-  { to: '/docs/facing', label: '10. Which way objects face' },
+  { to: '/docs/facing', label: '10. Teachers: facing & engines' },
 ];
 
 interface DocsLayoutProps {

@@ -44,9 +44,10 @@ export interface RampParams {
   /**
    * Incline angle in DEGREES (the authoring surface convention — env
    * angleUnit defaults to degrees). Give any two of {angle, rise, run,
-   * slopeLength}; the rest are derived. NOTE the wrinkle: the seat helper
-   * and `dims.surfaceAngle` emit RADIANS because raw ObjectConfig.angle is
-   * radians.
+   * slopeLength}; the rest are derived. NOTE: the seat helper and
+   * `dims.surfaceAngle` emit RADIANS, while an authored ObjectConfig.angle is
+   * in the env angleUnit (since 2026-12-10). Divide by the angle scale before
+   * putting one into a config (objectExpansion's seatRiders does).
    */
   angle?: number;
   /** Vertical height of the incline (the "h" in mgh), config units. */
@@ -100,8 +101,9 @@ export interface RampDims {
   /** World position of the foot (where the surface meets the ground). */
   foot: { x: number; y: number };
   /**
-   * SIGNED surface angle in radians — drop straight into ObjectConfig.angle
-   * for a body lying flush on the incline. Negative for highSide 'left'
+   * SIGNED surface angle in RADIANS: the tilt of a body lying flush on the
+   * incline. Convert to the env angleUnit before writing it to
+   * ObjectConfig.angle (see the note on RampParams.angle). Negative for highSide 'left'
    * (surface descends rightward ⇒ clockwise tilt), positive for 'right'.
    */
   surfaceAngle: number;

@@ -49,8 +49,8 @@ const diagrams = [
   },
   {
     to: '/docs/facing',
-    title: '10. Which way objects face',
-    blurb: 'DRAFT, written for teachers: how GIST turns a sprite (and its collision shape) to face the way it moves, which objects never turn on their own, and how to pin a facing in a prompt or in the JSON. The seed of a future teacher guide, scoped to this one feature.',
+    title: '10. Teachers: facing & engines',
+    blurb: 'DRAFT, written for teachers: how GIST turns a sprite (and its collision shape) to face the way it moves, which objects never turn on their own, and how to pin a facing in a prompt or in the JSON. A second section covers which physics engine to use: keep the default (Rapier), switch to Planck for collision and bounce-energy lessons, and what neither engine does well yet. The seed of a future teacher guide.',
   },
 ];
 

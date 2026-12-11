@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSimulation } from '../lib/simulationService';
 import type { ObjectConfig } from '../schemas/simulation';
+import { angleUnitToRadians } from '../lib/unitConversion';
 
 interface Props {
   simulationId: number;
@@ -83,7 +84,8 @@ function SimulationPreview({ simulationId, width = 240, height = 180 }: Props) {
           const cy = flipY((obj.y ?? 0) * ppu);
           const w = (obj.width ?? 0) * ppu;
           const h = (obj.height ?? 0) * ppu;
-          const angleDeg = obj.angle ? (-obj.angle * 180) / Math.PI : 0;
+          // `angle` is authored in the env angleUnit (default degrees), like every other angle.
+          const angleDeg = obj.angle ? (-obj.angle * angleUnitToRadians(config?.environment?.angleUnit ?? 'deg') * 180) / Math.PI : 0;
           const transform = angleDeg ? `rotate(${angleDeg} ${cx} ${cy})` : undefined;
           return (
             <image

@@ -1,0 +1,12 @@
+e1-1into1  rapier  inertia unset  v after 0.154, 1.846 (analytic 0.000, 2.000)  KE kept 0.873  p 2.000  tilt 8.0 deg  lift 21.6 mm
+e1-1into1  rapier  inertia 10000000000 v after 0.154, 1.846 (analytic 0.000, 2.000)  KE kept 0.873  p 2.000  tilt 8.0 deg  lift 21.6 mm
+e1-1into1  planck  inertia unset  v after 0.122, 1.878 (analytic 0.000, 2.000)  KE kept 0.885  p 2.000  tilt 8.3 deg  lift 23.8 mm
+e1-1into1  planck  inertia 10000000000 v after 0.018, 1.982 (analytic 0.000, 2.000)  KE kept 0.982  p 2.000  tilt 0.0 deg  lift 3.7 mm
+e1-3into1  rapier  inertia unset  v after 1.102, 2.690 (analytic 1.000, 3.000)  KE kept 0.940  p 5.997  tilt 18.6 deg  lift 47.4 mm
+e1-3into1  rapier  inertia 10000000000 v after 1.102, 2.690 (analytic 1.000, 3.000)  KE kept 0.940  p 5.997  tilt 18.6 deg  lift 47.4 mm
+e1-3into1  planck  inertia unset  v after 1.090, 2.731 (analytic 1.000, 3.000)  KE kept 0.956  p 6.000  tilt 19.2 deg  lift 53.6 mm
+e1-3into1  planck  inertia 10000000000 v after 1.014, 2.958 (analytic 1.000, 3.000)  KE kept 0.986  p 6.000  tilt 0.0 deg  lift 8.5 mm
+e0-3into1  rapier  inertia unset  v after 1.455, 1.634 (analytic 1.500, 1.500)  KE kept 0.752  p 6.000  tilt 4.6 deg  lift 13.7 mm
+e0-3into1  rapier  inertia 10000000000 v after 1.455, 1.634 (analytic 1.500, 1.500)  KE kept 0.752  p 6.000  tilt 4.6 deg  lift 13.7 mm
+e0-3into1  planck  inertia unset  v after 1.458, 1.627 (analytic 1.500, 1.500)  KE kept 0.752  p 6.000  tilt 4.6 deg  lift 13.7 mm
+e0-3into1  planck  inertia 10000000000 v after 1.500, 1.500 (analytic 1.500, 1.500)  KE kept 0.750  p 6.000  tilt 0.0 deg  lift 2.0 mm

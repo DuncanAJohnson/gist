@@ -407,7 +407,8 @@ function AuthoringJson() {
           { name: 'friction', type: 'number 0–1', desc: 'Surface friction against other bodies. Default 0.1.' },
           { name: 'isStatic', type: 'boolean', desc: 'true = immovable (floors, walls, ramps). Default false.' },
           { name: 'inertia', type: 'number', desc: 'Rotational inertia. Set 1e10 to prevent rotation. Default 0. (Note: Rapier currently ignores this — pin planck if a sim depends on it.)' },
-          { name: 'angle, angularVelocity', type: 'number (rad, rad/s)', desc: 'Initial orientation and spin. Default 0.' },
+          { name: 'angle', type: 'number (env angleUnit)', desc: <>Initial tilt, counter-clockwise, in the env <code>angleUnit</code> (default degrees) like every other angle. Radians until 2026-12-10. Derived for an object seated on a ramp. Default 0.</> },
+          { name: 'angularVelocity', type: 'number (rad/s)', desc: 'Initial spin. Always rad/s, whatever the angleUnit. Default 0.' },
           { name: 'dragCoefficient, referenceArea', type: 'number', desc: 'Per-body air-resistance parameters. Active only when environment.airResistance.enabled. Shape-based defaults if omitted; Cd=0 opts the body out.' },
           { name: 'showVectors', type: 'VectorArrowEntry[]', desc: <>Vector arrows drawn on the body. See below.</> },
         ]}
