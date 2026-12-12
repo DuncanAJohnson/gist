@@ -201,18 +201,21 @@ value configs (the real shape is a GROUP: `{title?, values[]}`), plus a
 memory's "AUTHOR TO THE CONTRACT" rule made executable, and it is not
 facing-specific — it is a fixture linter for the whole `src/simulations/` tree.
 
-Known failures, pre-existing and left alone (all four run fine, *because*
-nothing parses — which is the point): `appliedForce1D` + `appliedForce2D` lack a
-top-level `description`; `rampEnergy` + `rampSlide` omit `objects.1.y` on a
-`seatOn` rider.
+**All fixtures parse since 2026-12-12, and `validate.ts` exits non-zero when one
+does not.** It is the first step of `npm run check` (`scripts/check.ts`), the
+gate to run before every deploy: fixtures, `verify.ts`, the two `controls/`
+checks, the collider hash, the type check and the build, about 15 s. The
+expected collider hash is kept in ONE place, `EXPECTED_COLLIDER_HASH` at the top
+of `scripts/check.ts`; update it by hand after a library export.
 
-**These must be fixed before the MVP, so that `validate.ts` is a clean gate.
-Recommendation (2026-12-09, offered to Bill, NOT yet ratified): move the
-FIXTURES, not the schema.** `description` is required because it is the
-student-facing explanation. And a `seatOn` rider should carry the `y: 0`
-placeholder the schema's own `y` describe teaches the LLM. Making `y` optional
-for riders would change what the model is told (invariant #2's three places) to
-accommodate four hand-authored files. The fix is four small JSON edits.
+The four that used to fail were fixed in the FIXTURES, not the schema (Bill,
+2026-12-12): `appliedForce1D` and `appliedForce2D` gained the required
+top-level `description`; the `seatOn` riders in `rampEnergy` and `rampSlide`
+gained the `y: 0` placeholder that the schema's own `y` describe teaches the
+LLM. Seating overrides an authored `y` silently, and the seam's output for both
+sims is the same before and after (compared 2026-12-12). Making `y` optional
+for riders would have changed what the model is told (invariant #2's three
+places) to accommodate four hand-authored files.
 
 ## `chirality.py` — how much of the library is handed
 

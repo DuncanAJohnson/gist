@@ -1,5 +1,6 @@
 {
   "title": "Applied-Force-Sim - A test of applied forces on an object with json authored mass and coefficient of friction.",
+  "description": "A block slides across a floor with friction. Set its starting speed and watch how quickly friction brings it to rest.",
   "environment": {
     "walls": [
       "left",

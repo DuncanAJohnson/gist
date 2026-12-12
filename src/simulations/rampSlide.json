@@ -19,6 +19,7 @@
     {
       "id": "block",
       "x": 1.0,
+      "y": 0,
       "seatOn": "slideRamp",
       "width": 0.5,
       "height": 0.5,

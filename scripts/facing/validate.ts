@@ -23,3 +23,5 @@ for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort()) {
   }
 }
 console.log(`\n${bad === 0 ? 'all fixtures parse' : `${bad} fixture(s) do not parse`}`);
+// A non-zero exit on failure, so `npm run check` (scripts/check.ts) can gate on it.
+process.exit(bad === 0 ? 0 : 1);

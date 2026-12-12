@@ -18,6 +18,7 @@
     {
       "id": "ball",
       "x": 7.27,
+      "y": 0,
       "seatOn": "energyRamp",
       "width": 0.4,
       "height": 0.4,
