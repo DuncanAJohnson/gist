@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import DocsLayout from './DocsLayout';
 
 // ---------------------------------------------------------------------------
 // TEACHER-FACING DRAFT (2026-12-09, Bill's request). The first page in these
 // docs written for a teacher rather than the dev team. It is a seed for an
 // eventual teacher guide, not that guide — do not grow it further without Bill.
-// It holds FOUR sections, each its own topic:
+// It holds FIVE sections: `#beta` first (2026-12-12, the target of the beta
+// notice; strings `beta.*` in src/locales), then four, each its own topic:
 //   1. Which way objects face (2026-12-09). Mechanism: Notes_on_Facing_Refactor.md
 //      and src/lib/facing.ts. If the facing rules change, change this page with them.
 //   2. Which physics engine to use (#engines, 2026-12-10; Bill asked for it here
@@ -148,17 +150,21 @@ const neither: { title: string; body: string }[] = [
 function Facing() {
   // A link from outside the page (the container notice on the canvas) arrives
   // with a hash before the section exists, so the browser does not scroll.
+  // It runs again on every navigation, because the Beta tag in the nav bar
+  // links to `#beta` and can be clicked while this page is already open.
+  const { hash, key } = useLocation();
   useEffect(() => {
-    const id = window.location.hash.slice(1);
+    const id = hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView();
-  }, []);
+  }, [hash, key]);
   return (
     <DocsLayout
       title="Which way objects face, which physics engine to use, containers, and seating"
       subtitle="Draft for teachers. How GIST decides whether a truck, a cart or a skater points left or right, when to switch the physics engine, how to place a cup or a hoop, and how to start an object resting on a surface."
     >
       <Note title="Draft page">
-        This is an early, teacher-facing page about four features only: which way
+        This is an early, teacher-facing page. It says what to expect from a beta,
+        and covers four features: which way
         objects face, <a href="#engines" className="underline">which physics
         engine to use</a>,{' '}
         <a href="#containers" className="underline">cups, hoops and other
@@ -167,6 +173,42 @@ function Facing() {
         surface</a>. GIST is in beta, and this page will become part of a
         fuller teacher guide later.
       </Note>
+
+      {/* #beta is where the nav bar's Beta tag, the information box and the
+          create hint all send the reader (strings `beta.*` in src/locales).
+          Keep it short, and name kinds of error, not bugs. */}
+      <h1 id="beta" className="!text-2xl !mb-2 scroll-mt-24">GIST is in beta: what to expect</h1>
+      <p>
+        A simulation here is written by an AI model from your prompt. It can
+        look right and still be wrong, so{' '}
+        <strong>check it before you teach with it</strong>: press play, and
+        compare what happens with what you expect.
+      </p>
+      <ul>
+        <li>
+          <strong>The scene may not be the one you asked for.</strong> An object
+          can start in the wrong place, out of view, or with a setting you did
+          not ask for. The amber box at the top of each simulation lists what
+          GIST can tell about the start: gravity, what is resting on what, and
+          anything out of view.
+        </li>
+        <li>
+          <strong>Shapes are approximate.</strong> Each picture collides as a
+          simplified outline, so contact may not match the picture exactly.
+        </li>
+        <li>
+          <strong>Motion is approximate.</strong> The physics engines are close
+          to the textbook in most classroom cases and off in some. See{' '}
+          <a href="#neither" className="underline">what neither engine does
+          well yet</a>.
+        </li>
+      </ul>
+      <p>
+        Prompts that describe one setup work best. If the result is wrong,
+        generate it again, or use Remix to fix one thing.
+      </p>
+
+      <hr />
 
       <h1 className="!text-2xl !mb-2">Which way objects face</h1>
 
@@ -327,7 +369,7 @@ function Facing() {
         </table>
       </div>
 
-      <h2>What neither engine does well yet</h2>
+      <h2 id="neither" className="scroll-mt-24">What neither engine does well yet</h2>
       <p>
         GIST is in beta. These are the situations where both engines give a
         visibly wrong or misleading result today:

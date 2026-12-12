@@ -89,6 +89,16 @@ export const en = {
   'header.publishedTooltip': 'Only the publisher can unpublish this simulation',
   'header.giveFeedback': 'Give Feedback',
   'header.remix': 'Remix',
+
+  // Beta notice (contract item Z). The tag is in the nav bar on every page;
+  // the box line is in SimInfoBox; the create hint sits by every prompt field.
+  // All three point at /docs/facing#beta. Name kinds of error here, never a
+  // specific bug, so that a fix does not make the notice false.
+  'beta.tag': 'Beta',
+  'beta.tagTitle': 'GIST is in beta: what to expect',
+  'beta.boxLine': 'GIST is in beta. Shapes and motion are approximate, and a simulation made by AI can look right and still be wrong. Check it before you teach with it.',
+  'beta.boxLink': 'What to expect',
+  'beta.createHint': 'GIST is in beta. Prompts that describe one setup work best. If the result is wrong, generate it again or use Remix to fix one thing.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

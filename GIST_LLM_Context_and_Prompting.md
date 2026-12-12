@@ -6,6 +6,7 @@ How the LLM side of GIST is wired today, the latent issues in that wiring, and c
 - **Model:** SkoleGPT is Gemma 4 with thinking off, sent under the full model name, JSON mode on (1.6, 3.9, 3.10). Live.
 - **Last drive:** VM `2026-12-12-skolegpt` on live: 32 of 32 generations finished, 21 of 32 usable. Its repeated causes and what was done are in 3.11 to 3.13.
 - **Shipped from that drive** (commit `6ff381c`, deployed, frontend and remix backend): partial vectors completed (3.11); faint graph lines recoloured (3.12); a slider is the starting setting; the information box on every sim; notes about the sim's derived state sent with every remix (3.13). Bill confirmed the remix notes on #1639: the hoop request now produces `"mode": "free"` inside `container`.
+- **Beta notice** (3.14): built 2026-12-12, not yet committed or deployed. A Beta tag in the nav bar, one line in the information box, a hint by every prompt field, and `/docs/facing#beta`. The Danish is a model's draft, not checked by a Danish speaker.
 - **Open:** the gravity on/off button and the seating on/off button are not decided. The information box and the teacher sections are first-draft wording. The sentence that tells the model to match a graph line to its object stays (Bill). "10 feet" in a metre sim became `y: 10`: seen once, not acted on.
 - **Standing stance:** a derived fact the JSON does not show goes to the model as per-request state (`app_notes`), not as a new sentence in `gist_instructions.py`.
 
@@ -323,6 +324,26 @@ Bill's proposals for letting a teacher repair a common fault on the spot: a seat
 **Not driven:** dragging an object that has a position slider, and an in-place Tweak JSON edit, after the first-load pass. Both are expected to work from the code (a drag already moves the slider; an in-place edit already arms the post-rebuild pass).
 
 **Not built, not decided:** the gravity button, the seating chip, and the remix-side handling of R7.
+### 3.14 ✅ The beta notice — built 2026-12-12 (working contract item Z)
+
+The drive's faults that are not prevented (3.13) are covered by an honest notice. Brief: `../Handoff_Prompt_for_gist_2026-12-12_beta_notice.md`. Bill's decisions on 2026-12-12: four places; the box line on every simulation; the name is "GIST"; the information box keeps its closed state only until reload, as before.
+
+| Place | File | `data-testid` |
+|---|---|---|
+| "Beta" tag after the app title, on every page, cannot be closed | `src/components/Navigation.tsx` | `beta-tag` |
+| First line of the information box, a fact (ⓘ), with a link | `SimInfoBox.tsx` | `sim-info-beta`, `sim-info-beta-link` |
+| Under the prompt field: Home box, nav-bar modal, Remix popup | `src/components/CreateSimulation.tsx` (both layouts) | `create-beta-hint` |
+| "GIST is in beta: what to expect", first section of the teacher page | `src/pages/docs/Facing.tsx` | `#beta` |
+
+**Rules for the wording.** The strings are `beta.*` in `src/locales/en.ts` and `da.ts`. They name kinds of error (wrong scene, approximate shapes, approximate motion), never a specific bug, so a fix does not make the notice false. The subject is GIST, not SkoleGPT. The box line is a fact: it must not join `noticeKey` or turn the box's icon to ⚠.
+
+**Why the code shows the line on every sim.** A saved row's `user_prompt` is empty for a pasted or hand-tweaked sim, including a hand-tweak of an AI sim, so the page cannot tell AI-made from hand-made reliably.
+
+**Also in this change.** `da.ts` is typed `Record<TranslationKey, string>` (it was `typeof en`, which with `as const` required each Danish string to equal the English one): 74 type errors to 0. The teacher page now scrolls to its hash on every navigation, because the tag can be clicked while the page is open. The "What neither engine does well yet" heading has the id `#neither`.
+
+**Known gaps, accepted.** The rest of the information box is hardcoded English, so a Danish user sees one Danish line in an English box. `/docs/facing` is English only, so the Danish link lands on an English page. The Danish strings are a model's draft.
+
+**Driven** on a production build (`vite preview`), in English and Danish: the tag on Home, Library, a sim, `/docs` and `/docs/facing`; nav-bar height unchanged at 1440, 1280 and 1024 px; the box line first with ⓘ on a sim with no notice, and present with ⚠ on `off-canvas-demo`; the hint in all three prompt surfaces (the Remix popup on saved sim #1639, nothing generated); the box link opening `#beta` in a new tab; the tag scrolling to `#beta` from a sim page and again after scrolling away. **Not driven:** the box reopening for a new notice after being closed (that code is unchanged), any generation or remix, and phone widths.
 
 ---
 

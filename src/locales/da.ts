@@ -1,6 +1,6 @@
-import { en } from './en';
+import type { TranslationKey } from './en';
 
-export const da: typeof en = {
+export const da: Record<TranslationKey, string> = {
   // Navigation
   'nav.appTitle': 'Generative Interaktive Simuleringer til Undervisning',
   'nav.libraryLink': 'Simuleringsbibliotek',
@@ -91,4 +91,12 @@ export const da: typeof en = {
   'header.publishedTooltip': 'Kun udgiveren kan afpublicere denne simulering',
   'header.giveFeedback': 'Giv Feedback',
   'header.remix': 'Remix',
+
+  // Beta notice. DRAFT Danish written by a model (2026-12-12), not yet
+  // checked by a Danish speaker.
+  'beta.tag': 'Beta',
+  'beta.tagTitle': 'GIST er en betaversion: hvad du kan forvente',
+  'beta.boxLine': 'GIST er en betaversion. Former og bevægelser er tilnærmede, og en simulering lavet af AI kan se rigtig ud og stadig være forkert. Tjek den, før du underviser med den.',
+  'beta.boxLink': 'Hvad du kan forvente',
+  'beta.createHint': 'GIST er en betaversion. Prompter, der beskriver én opstilling, virker bedst. Hvis resultatet er forkert, så generér det igen, eller brug Remix til at rette én ting.',
 };

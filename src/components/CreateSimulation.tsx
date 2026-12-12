@@ -481,6 +481,9 @@ function CreateSimulation({
               </button>
             </div>
             <AiProviderSwitcher value={provider} onChange={setProvider} disabled={isStreaming} />
+            <p className="text-left text-xs text-gray-500 leading-snug" data-testid="create-beta-hint">
+              {t('beta.createHint')}
+            </p>
           </div>
         )}
       </div>
@@ -607,6 +610,9 @@ function CreateSimulation({
                   </button>
                 </div>
                 <AiProviderSwitcher value={provider} onChange={setProvider} disabled={isStreaming} />
+                <p className="text-xs text-gray-500 leading-snug" data-testid="create-beta-hint">
+                  {t('beta.createHint')}
+                </p>
               </div>
             )}
           </div>

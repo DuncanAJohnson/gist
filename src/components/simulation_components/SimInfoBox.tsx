@@ -7,6 +7,7 @@ import {
   type MisplacedContainerMode,
 } from '../../lib/containerExpansion';
 import { describeGravity, describeSeating, type SeatingFact } from '../../lib/simInfo';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface SimInfoBoxProps {
   /** `environment.gravity` as authored, in the sim's own unit per s². */
@@ -41,7 +42,8 @@ const MAX_LISTED = 3;
  * its DEV gate. Each line here comes from the same helper as its bus report
  * (`describeOffCanvas`, `describeIgnoredContainerY`), so the two cannot drift.
  *
- * Two kinds of line. FACTS (gravity, seating) are always there and use ⓘ.
+ * Two kinds of line. FACTS (the beta line, gravity, seating) are always
+ * there and use ⓘ.
  * NOTICES (an object out of view, a container whose height is ignored, a
  * container `mode` written in the wrong place) mean
  * the picture is probably not what was asked for and use ⚠; with any notice
@@ -67,6 +69,7 @@ function SimInfoBox({
   sceneHeight,
 }: SimInfoBoxProps) {
   const [open, setOpen] = useState(true);
+  const { t } = useLanguage();
 
   const noticeKey = [
     ...offCanvas.map((o) => `off:${o.id}`),
@@ -124,6 +127,20 @@ function SimInfoBox({
       </div>
 
       <ul className="mt-1 space-y-0.5 text-[12px] text-amber-900 leading-snug">
+        {/* The beta line is a FACT: it must never join `noticeKey` or turn
+            the box's icon to ⚠. The only translated line in the box so far. */}
+        <li data-testid="sim-info-beta">
+          ⓘ {t('beta.boxLine')}{' '}
+          <a
+            href="/docs/facing#beta"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline pointer-events-auto"
+            data-testid="sim-info-beta-link"
+          >
+            {t('beta.boxLink')}
+          </a>
+        </li>
         <li>ⓘ {describeGravity(gravity, unitLabel)}</li>
         {listedSeats.map((s) => (
           <li key={`seat:${s.id}`}>ⓘ {describeSeating(s)}</li>
