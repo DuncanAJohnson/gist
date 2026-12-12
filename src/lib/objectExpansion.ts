@@ -57,9 +57,10 @@ import type { ObjectConfig, ExpandedObjectConfig, ControlConfig } from '../schem
 import { expandContainerObjects, type ExpansionEnv } from './containerExpansion';
 import { makeRamp, type Ramp } from './ramp';
 import { makeBench, type Bench } from './bench';
-import { isPolarVector } from './unitConversion';
+import { isPolarVector, completeVector, scaleObjectToSI } from './unitConversion';
+import { authoredControlValue, isExpansionControlProperty } from './controlWrites';
 import { reportDiagnostic } from './diagnosticsBus';
-import { findOffCanvasObjects, describeOffCanvas } from './offCanvas';
+import { atControlPositions, findOffCanvasObjects, describeOffCanvas } from './offCanvas';
 import { resolveMirrored, facingRungs, NON_FLIPPING_SPRITES } from './facing';
 
 export interface ObjectExpansionEnv extends ExpansionEnv {
@@ -80,6 +81,9 @@ export interface ObjectExpansionEnv extends ExpansionEnv {
    *  below (drag is a force; forceless acceleration alongside it is the
    *  mixed-chapter case). */
   airResistanceEnabled: boolean;
+  /** The sim's controls. Optional: only the off-canvas check reads them, to
+   *  place each object where its position slider starts it. */
+  controls?: readonly ControlConfig[];
   /**
    * Display abbreviation for the config unit ("m", "cm", …), used only to make
    * diagnostic messages read in the author's own units. Optional so headless
@@ -956,6 +960,69 @@ export function checkFrictionSliderMasking(
 }
 
 /**
+ * A SLIDER OVERRIDES THE VALUE WRITTEN ON THE OBJECT (2026-12-11, VM findings
+ * O1 and O10).
+ *
+ * When a slider drives a property, the run starts from the slider's
+ * `defaultValue`, not from the object's own value, wherever either sits in
+ * the JSON. That is the rule, not a fault, but it is invisible in the file:
+ * remix R7 changed a ramp from 30 to 45 degrees, left the slider at 30, and
+ * the sim did not change. This says so whenever the two disagree, so a JSON
+ * author (and the VM, which reads the console) can see which one wins.
+ *
+ * Reported only when the object WRITES the property: a slider on a property
+ * the object leaves to its default is the normal way to author one. Skipped
+ * for `position.*` on a seated object, whose position is derived by the seat
+ * and never the author's number (every "drop a ball" sim would fire).
+ *
+ * `authoredObjects` is the config as written, before slider overrides reach
+ * the ramp and bench params; `expanded` is the seam's output for body values.
+ * Config-state truth only: a slider DRAG does not re-evaluate this.
+ */
+export function checkSliderOverrides(
+  authoredObjects: readonly ObjectConfig[],
+  expanded: readonly ExpandedObjectConfig[],
+  controls: readonly ControlConfig[],
+  lengthScale: number,
+  angleScale: number,
+): void {
+  for (const c of controls) {
+    if (c.type !== 'slider' || !c.property || typeof c.defaultValue !== 'number') continue;
+    const authoredObj = authoredObjects.find((o) => o.id === c.targetObj);
+    if (!authoredObj) continue;
+
+    let written: number | undefined;
+    if (isExpansionControlProperty(c.property)) {
+      const [family, param] = c.property.split('.');
+      const params = (authoredObj as unknown as Record<string, unknown>)[family];
+      const raw = params && typeof params === 'object' ? (params as Record<string, unknown>)[param] : undefined;
+      written = typeof raw === 'number' ? raw : undefined;
+    } else {
+      const base = c.property.split('.')[0];
+      const field = base === 'position' ? (c.property === 'position.x' ? 'x' : 'y') : base;
+      if ((authoredObj as unknown as Record<string, unknown>)[field] === undefined) continue;
+      if (base === 'position' && authoredObj.seatOn) continue;
+      const exp = expanded.find((o) => o.id === c.targetObj);
+      if (!exp) continue;
+      written = authoredControlValue(
+        scaleObjectToSI(exp, lengthScale, angleScale), c.property, lengthScale, angleScale,
+      );
+    }
+    if (written === undefined || !Number.isFinite(written)) continue;
+    const tolerance = 1e-6 * Math.max(1, Math.abs(written), Math.abs(c.defaultValue));
+    if (Math.abs(written - c.defaultValue) <= tolerance) continue;
+
+    reportDiagnostic(
+      `slider-overrides:${c.targetObj}.${c.property}`,
+      `checkSliderOverrides: the "${c.label}" slider starts ${c.property} of "${c.targetObj}" ` +
+        `at ${c.defaultValue}, but the object is written with ${Number(written.toPrecision(6))}. ` +
+        `The slider wins: the simulation starts from ${c.defaultValue}. To change the starting ` +
+        `value, change the slider's defaultValue.`,
+    );
+  }
+}
+
+/**
  * FORCE-CONTROL TARGET (T1 of the 2026-08-14 drive register — the sled sims).
  *
  * Sims #1433/#1434 authored `appliedForce` on the SLED but bound the force
@@ -1193,10 +1260,38 @@ export function checkFacingDisagreement(
  * instead of expandContainerObjects directly. Ordinary complete objects pass
  * through all three passes untouched.
  */
+/**
+ * Pass 0 (2026-12-11): fill in a vector that was authored with a piece missing
+ * (`velocity: {x: 10}`), so every pass below, and the SI seam after them, sees
+ * a whole vector. Rules and reasons: `completeVector` in unitConversion.ts.
+ * An object whose vectors are whole is returned by reference. Derived only:
+ * the config the user sees in Tweak JSON is not rewritten.
+ */
+const VECTOR_FIELDS = ['velocity', 'acceleration', 'appliedForce'] as const;
+
+function completePartialVectors(objects: ObjectConfig[]): ObjectConfig[] {
+  return objects.map((obj) => {
+    let out = obj;
+    for (const field of VECTOR_FIELDS) {
+      const { vector, missing } = completeVector(obj[field]);
+      if (missing.length === 0) continue;
+      reportDiagnostic(
+        `partial-vector:${obj.id}.${field}`,
+        `expandObjects: "${obj.id}" authors ${field} as ${JSON.stringify(obj[field])}, ` +
+          `with no ${missing.join(' or ')}. Read as ${JSON.stringify(vector)}: ` +
+          `a missing part of a vector counts as 0.`,
+      );
+      out = { ...out, [field]: vector };
+    }
+    return out;
+  });
+}
+
 export function expandObjects(
-  objects: ObjectConfig[],
+  authoredObjects: ObjectConfig[],
   env: ObjectExpansionEnv,
 ): ExpandedObjectConfig[] {
+  const objects = completePartialVectors(authoredObjects);
   const ramped = expandRampObjects(objects, env.angleScale);
   const benched = expandBenchObjects(ramped.objects, env.sceneWidth);
   const complete = expandContainerObjects(benched.objects, env);
@@ -1231,6 +1326,13 @@ export function expandObjects(
   checkChapterSplit(faced, env.airResistanceEnabled);
   checkFacingIgnored(faced);
   checkFacingDisagreement(faced, env.angleScale, seeded);
-  checkOffCanvas(faced, env.sceneWidth, env.sceneHeight, env.unitLabel);
+  // At the controls' DEFAULT positions: a position slider decides where its
+  // object starts, so that is the scene this config describes.
+  checkOffCanvas(
+    atControlPositions(faced, env.controls ?? [], {}),
+    env.sceneWidth,
+    env.sceneHeight,
+    env.unitLabel,
+  );
   return faced;
 }

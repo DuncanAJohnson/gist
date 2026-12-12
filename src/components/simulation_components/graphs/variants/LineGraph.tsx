@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { registerGraph } from '../registry';
 import type { DataPoint, LineGraphConfig, GraphRenderProps } from '../types';
+import { visibleLineColors } from '../../../../lib/graphLineColor';
 
 const OVERLAY_KEY = '__experimentalOverlay';
 
@@ -83,6 +84,11 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
 
   const xDomain = useMemo(() => [0, maxDuration], [maxDuration]);
 
+  // Display only: a line authored in white (or another colour too faint for
+  // the white card) is drawn in a visible one. The config keeps what was
+  // written. The legend and tooltip take their colour from the same stroke.
+  const strokes = useMemo(() => visibleLineColors(lines.map((l) => l.color)), [lines]);
+
   return (
     <div className={`bg-white rounded-lg shadow-md ${compact ? 'p-2 min-w-[280px]' : 'p-4 min-w-[400px]'}`}>
       {title && <h3 className={`m-0 text-gray-800 font-semibold text-center ${compact ? 'mb-2 text-sm' : 'mb-4 text-base'}`}>{title}</h3>}
@@ -112,7 +118,7 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
               key={index}
               type="monotone"
               dataKey={line.label}
-              stroke={line.color}
+              stroke={strokes[index]}
               strokeWidth={2}
               dot={false}
               isAnimationActive={false}

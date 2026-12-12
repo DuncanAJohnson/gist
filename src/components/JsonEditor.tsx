@@ -65,6 +65,10 @@ function JsonEditor({ initialJSON, onSave, onClose }: JsonEditorProps) {
 
           {/* Editor */}
           <div className="flex-1 overflow-hidden flex flex-col">
+            <p className="px-6 py-2 text-xs text-gray-600 bg-gray-50 border-b border-gray-200">
+              A slider on a property overrides the value written on the object: the
+              simulation starts from the slider's <code>defaultValue</code>.
+            </p>
             {error && (
               <div className="px-6 py-3 bg-red-50 border-b border-red-200">
                 <p className="text-sm text-red-800">{error}</p>

@@ -1,10 +1,11 @@
+import { useEffect } from 'react';
 import DocsLayout from './DocsLayout';
 
 // ---------------------------------------------------------------------------
 // TEACHER-FACING DRAFT (2026-12-09, Bill's request). The first page in these
 // docs written for a teacher rather than the dev team. It is a seed for an
 // eventual teacher guide, not that guide — do not grow it further without Bill.
-// It holds TWO sections, each its own topic:
+// It holds FOUR sections, each its own topic:
 //   1. Which way objects face (2026-12-09). Mechanism: Notes_on_Facing_Refactor.md
 //      and src/lib/facing.ts. If the facing rules change, change this page with them.
 //   2. Which physics engine to use (#engines, 2026-12-10; Bill asked for it here
@@ -12,7 +13,15 @@ import DocsLayout from './DocsLayout';
 //      drive 2026-12-10-rapier-vs-planck (build 5ae21c8, 480 Hz x 8), copied into
 //      Notes_on_Engine_Upgrades_Refactor.md. Re-measure before changing a number,
 //      and re-check the section on any engine bump. It does not mention rapier_wbt.
-// Keep both to what a teacher can see and change.
+//   3. Cups, hoops and other containers (#containers, 2026-12-12; Bill asked for
+//      it after #1635, where a hoop written at y 20 sat on the floor). A first
+//      draft of the wording, to be refined. It is where the `container-y-ignored`
+//      message in src/lib/containerExpansion.ts sends the reader, so change the
+//      two together.
+//   4. Starting an object on a surface (#seating, 2026-12-12; Bill asked for it
+//      alongside the information box, whose seating lines link here). First
+//      draft. Mechanism: the seating pass in src/lib/objectExpansion.ts.
+// Keep all four to what a teacher can see and change.
 // ---------------------------------------------------------------------------
 
 function Note({ title, children }: { title: string; children: React.ReactNode }) {
@@ -137,15 +146,25 @@ const neither: { title: string; body: string }[] = [
 ];
 
 function Facing() {
+  // A link from outside the page (the container notice on the canvas) arrives
+  // with a hash before the section exists, so the browser does not scroll.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   return (
     <DocsLayout
-      title="Which way objects face, and which physics engine to use"
-      subtitle="Draft for teachers. How GIST decides whether a truck, a cart or a skater points left or right, and when to switch the physics engine."
+      title="Which way objects face, which physics engine to use, containers, and seating"
+      subtitle="Draft for teachers. How GIST decides whether a truck, a cart or a skater points left or right, when to switch the physics engine, how to place a cup or a hoop, and how to start an object resting on a surface."
     >
       <Note title="Draft page">
-        This is an early, teacher-facing page about two features only: which way
-        objects face, and <a href="#engines" className="underline">which physics
-        engine to use</a>. GIST is in beta, and this page will become part of a
+        This is an early, teacher-facing page about four features only: which way
+        objects face, <a href="#engines" className="underline">which physics
+        engine to use</a>,{' '}
+        <a href="#containers" className="underline">cups, hoops and other
+        containers</a>, and{' '}
+        <a href="#seating" className="underline">starting an object on a
+        surface</a>. GIST is in beta, and this page will become part of a
         fuller teacher guide later.
       </Note>
 
@@ -328,6 +347,218 @@ function Facing() {
         each situation on both engines and comparing with the textbook answer.
         The timings came from a test machine, not a Chromebook, so expect
         slower on classroom hardware.
+      </p>
+
+      <hr />
+
+      <h1 id="containers" className="!text-2xl !mb-2 scroll-mt-24">Cups, hoops and other containers</h1>
+      <p>
+        A <strong>container</strong> is an open shape that can catch or carry
+        another object: a cup, a bucket, an open box, a wagon, a basketball
+        hoop. GIST builds it from a few measurements instead of a picture, so
+        that a ball really can drop into it.
+      </p>
+      <Note title="The rule">
+        A container sits on the floor unless you say otherwise. To put one up in
+        the air, it needs two things: <code>&quot;mode&quot;: &quot;free&quot;</code>{' '}
+        so it goes where you place it, and{' '}
+        <code>&quot;isStatic&quot;: true</code> so it stays there.
+      </Note>
+
+      <h2>What you will see</h2>
+      <ul>
+        <li>
+          A container starts resting on the floor, whatever height is written for
+          it. Changing its <code>y</code> in the JSON, or dragging it upward,
+          does not lift it.
+        </li>
+        <li>
+          When a height is written and ignored, GIST says so in an amber
+          notice at the top of the simulation. The notice names the container
+          and says its <code>y</code> is ignored.
+        </li>
+        <li>
+          A container can still be moved left and right.
+        </li>
+      </ul>
+
+      <h2>Why it works this way</h2>
+      <p>
+        Most containers in a physics lesson stand on something: a cup on the
+        floor waiting for a ball, a wagon that rolls. Working out the exact
+        height that puts a cup flush on the floor is fiddly, so GIST does it for
+        you and ignores the height in the JSON. A hoop on a wall is the less
+        common case, and you have to ask for it.
+      </p>
+
+      <h2>Putting a container up in the air</h2>
+      <p>
+        <strong>In your prompt</strong>, say where it is and that it does not
+        move, for example{' '}
+        <em>&ldquo;a hoop fixed in place 3 metres above the floor&rdquo;</em>. If
+        the hoop still lands on the floor, use Remix and ask for it directly:{' '}
+        <em>
+          &ldquo;make the hoop a free container at a height of 3 m, and make it
+          static&rdquo;
+        </em>
+        .
+      </p>
+      <p>
+        <strong>In the simulation&apos;s JSON</strong>, make two changes to the
+        container object:
+      </p>
+      <ul>
+        <li>
+          Inside <code>&quot;container&quot;</code>, add{' '}
+          <code>&quot;mode&quot;: &quot;free&quot;</code>. Now <code>y</code> is
+          used, and it is the height of the container&apos;s <em>centre</em>.
+        </li>
+        <li>
+          On the object itself, add <code>&quot;isStatic&quot;: true</code>.
+          Without it the container is an ordinary object with weight, and it
+          falls as soon as you press Play.
+        </li>
+      </ul>
+      <Snippet>{`{
+  "id": "hoop",
+  "x": 45,
+  "y": 20,
+  "container": {
+    "innerWidth": 4,
+    "wallHeight": 1,
+    "mode": "free"
+  },
+  "isStatic": true
+}`}</Snippet>
+      <p>
+        This hoop hangs with its centre 20 units above the floor and does not
+        move when the ball hits it. Take out <code>&quot;isStatic&quot;: true</code>{' '}
+        and it drops. Take out <code>&quot;mode&quot;: &quot;free&quot;</code>{' '}
+        and it sits on the floor again.
+      </p>
+      <p>
+        Where <code>&quot;mode&quot;</code> goes matters. It belongs inside the
+        braces of <code>&quot;container&quot;</code>, as in the example. Written
+        one level up, beside <code>&quot;id&quot;</code> and{' '}
+        <code>&quot;x&quot;</code>, it does nothing, and the information box
+        tells you so. <code>&quot;isStatic&quot;</code> is the other way round:
+        it goes on the object, not inside <code>&quot;container&quot;</code>.
+      </p>
+      <p>
+        Do not add <code>width</code>, <code>height</code> or <code>svg</code> to
+        a container. GIST works those out from <code>innerWidth</code> and{' '}
+        <code>wallHeight</code> and ignores anything written there.
+      </p>
+
+      <hr />
+
+      <h1 id="seating" className="!text-2xl !mb-2 scroll-mt-24">Starting an object on a surface</h1>
+      <p>
+        An object can be told to start <strong>seated</strong>: resting on the
+        floor, on a ramp, or on a table. In the JSON this is one line on the
+        object, <code>seatOn</code>. GIST then works out the height for you, and
+        on a ramp the tilt as well.
+      </p>
+      <Note title="The rule">
+        A seated object ignores its own <code>y</code>. If an object is on the
+        floor when you wanted it in the air, look for a <code>seatOn</code>{' '}
+        line and take it out.
+      </Note>
+
+      <h2>What you will see</h2>
+      <ul>
+        <li>
+          The information box at the top of the simulation lists each seated
+          object and what it sits on, for example{' '}
+          <em>&ldquo;crate&rdquo; starts sitting on the floor</em>.
+        </li>
+        <li>
+          Seating sets the <em>starting</em> position only. Once you press Play
+          the object is free: it slides, rolls, falls off the end of the table.
+        </li>
+        <li>
+          On a ramp, the object starts tilted to lie along the slope.
+        </li>
+        <li>
+          Some objects settle by a small amount in the first instant. GIST seats
+          an object by the box around its picture, and a picture with a curved
+          or uneven underside sits a little above the surface.
+        </li>
+      </ul>
+
+      <h2>Why it works this way</h2>
+      <p>
+        An object&apos;s <code>y</code> is the height of its <em>centre</em>, so{' '}
+        <code>y: 0</code> puts it half below the floor. Resting a crate exactly
+        on the floor would mean working out half its height by hand, and on a
+        ramp it would take trigonometry. <code>seatOn</code> does that
+        arithmetic.
+      </p>
+
+      <h2>The three places an object can sit</h2>
+      <ul>
+        <li>
+          <code>&quot;seatOn&quot;: &quot;ground&quot;</code>: on the floor. The
+          simulation needs a floor, which means <code>&quot;bottom&quot;</code>{' '}
+          in the environment&apos;s <code>walls</code>.
+        </li>
+        <li>
+          <code>&quot;seatOn&quot;: &quot;ramp1&quot;</code>, where{' '}
+          <code>ramp1</code> is the <code>id</code> of a ramp: on the slope, at
+          the object&apos;s <code>x</code>.
+        </li>
+        <li>
+          <code>&quot;seatOn&quot;: &quot;table&quot;</code>, where{' '}
+          <code>table</code> is the <code>id</code> of a bench or table: on its
+          top, at the object&apos;s <code>x</code>.
+        </li>
+      </ul>
+      <p>
+        If the object&apos;s <code>x</code> is past the end of the ramp or
+        table, GIST moves it to the nearest end.
+      </p>
+      <Snippet>{`{
+  "id": "crate",
+  "svg": "crate",
+  "x": 12,
+  "y": 0,
+  "width": 2,
+  "height": 2,
+  "seatOn": "ground"
+}`}</Snippet>
+      <p>
+        This crate starts resting on the floor at <code>x</code> = 12. The{' '}
+        <code>y: 0</code> is a placeholder; any number there is ignored.
+      </p>
+
+      <h2>When the object should start in the air</h2>
+      <p>
+        The AI sometimes adds <code>seatOn</code> to an object that was meant to
+        be dropped or thrown. Two ways to fix it:
+      </p>
+      <ul>
+        <li>
+          <strong>In your prompt or a Remix</strong>, give the height, for
+          example <em>&ldquo;the ball starts 10 metres above the floor&rdquo;</em>.
+        </li>
+        <li>
+          <strong>In the JSON</strong>, delete the <code>seatOn</code> line and
+          set <code>y</code> to the height of the object&apos;s centre.
+        </li>
+      </ul>
+
+      <h2>Seating and a height slider</h2>
+      <p>
+        If the simulation has a slider for the object&apos;s height, the slider
+        decides where the object starts, even when the object has a{' '}
+        <code>seatOn</code> line. The information box says so. To make the
+        object start on the surface, either set the slider there or remove the
+        slider.
+      </p>
+      <p>
+        Cups and other containers are seated on the floor without a{' '}
+        <code>seatOn</code> line. See{' '}
+        <a href="#containers">Cups, hoops and other containers</a>.
       </p>
     </DocsLayout>
   );

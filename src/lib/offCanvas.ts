@@ -36,6 +36,9 @@
  * still-PROPOSED "check the extreme combinations" rule in the BYO run log.
  */
 
+import type { ControlConfig } from '../schemas/simulation';
+import { resolveControlWrites } from './controlWrites';
+
 /** The edge an object lies beyond. */
 export type OffCanvasSide = 'left' | 'right' | 'above' | 'below';
 
@@ -79,6 +82,48 @@ export const OFF_CANVAS_SIDE_LABEL: Record<OffCanvasSide, string> = {
   above: 'above the top edge',
   below: 'below the bottom edge',
 };
+
+/**
+ * The objects at the position their CONTROLS start them at (2026-12-12).
+ *
+ * Since the first-load control pass, a `position.x` / `position.y` slider
+ * decides where its object starts, whatever `x` / `y` the object writes. So
+ * the off-canvas check must look at the slider's position: Bill authored
+ * `y: 50` under a height slider, the ball was drawn in view at the slider's
+ * value, and the notice still said it was out of view.
+ *
+ * Asks `resolveControlWrites`, the one function that decides control writes,
+ * so this cannot disagree with what Play and Reset put on the body. `values`
+ * is the live control-value map; pass `{}` to get each control's default.
+ * Objects with no position control are returned unchanged (same reference).
+ */
+export function atControlPositions<T extends BoxLike>(
+  objects: readonly T[],
+  controls: readonly ControlConfig[],
+  values: Readonly<Record<string, number | boolean | undefined>>,
+): T[] {
+  if (controls.length === 0) return objects as T[];
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  const writes = resolveControlWrites(controls, values, (id, property) => {
+    const o = byId.get(id);
+    if (!o) return undefined;
+    return property === 'position.x' ? o.x : property === 'position.y' ? o.y : undefined;
+  });
+  const moved = new Map<string, { x?: number; y?: number }>();
+  for (const w of writes) {
+    if (w.property !== 'position.x' && w.property !== 'position.y') continue;
+    if (!byId.has(w.targetObj)) continue;
+    const m = moved.get(w.targetObj) ?? {};
+    if (w.property === 'position.x') m.x = w.value;
+    else m.y = w.value;
+    moved.set(w.targetObj, m);
+  }
+  if (moved.size === 0) return objects as T[];
+  return objects.map((o) => {
+    const m = moved.get(o.id);
+    return m ? { ...o, x: m.x ?? o.x, y: m.y ?? o.y } : o;
+  });
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 

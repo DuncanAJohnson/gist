@@ -49,8 +49,8 @@ const diagrams = [
   },
   {
     to: '/docs/facing',
-    title: '10. Teachers: facing & engines',
-    blurb: 'DRAFT, written for teachers: how GIST turns a sprite (and its collision shape) to face the way it moves, which objects never turn on their own, and how to pin a facing in a prompt or in the JSON. A second section covers which physics engine to use: keep the default (Rapier), switch to Planck for collision and bounce-energy lessons, and what neither engine does well yet. The seed of a future teacher guide.',
+    title: '10. Teachers: facing, engines, containers, seating',
+    blurb: 'DRAFT, written for teachers: how GIST turns a sprite (and its collision shape) to face the way it moves, which objects never turn on their own, and how to pin a facing in a prompt or in the JSON. A second section covers which physics engine to use: keep the default (Rapier), switch to Planck for collision and bounce-energy lessons, and what neither engine does well yet. A third section covers containers (cups, hoops): they sit on the floor unless given mode "free", and need isStatic to stay in the air. A fourth covers seatOn: starting an object on the floor, a ramp or a table, and what to do when the AI seats something meant to start in the air. The seed of a future teacher guide.',
   },
 ];
 

@@ -84,6 +84,7 @@ async def remix_endpoint(request: dict):
     {
         "messages":    [{"role": "user", "content": "<edit prompt>"}],
         "parent_json": {<full SimulationConfig of the parent simulation>},
+        "app_notes":   ["<fact the app is showing the user about the parent>", ...],  // optional
         "model":       "gpt-5-mini" | "skolegpt-v3" | ...,
         "provider":    "openai" | "skolegpt"   // optional; auto-detected from model when omitted
     }
@@ -94,6 +95,7 @@ async def remix_endpoint(request: dict):
 
     messages = request.get("messages", [])
     parent_json = request.get("parent_json")
+    app_notes = request.get("app_notes")
     model = request.get("model")
     provider = request.get("provider")
 
@@ -116,7 +118,9 @@ async def remix_endpoint(request: dict):
     )
 
     return StreamingResponse(
-        run_remix_pipeline_sse(messages, parent_json, model=model, provider=provider),
+        run_remix_pipeline_sse(
+            messages, parent_json, model=model, provider=provider, app_notes=app_notes
+        ),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

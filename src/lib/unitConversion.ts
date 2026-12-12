@@ -118,6 +118,48 @@ export function isPolarVector(v: Vector2DInput): v is PolarVector2D {
 }
 
 /**
+ * A VECTOR WITH A PIECE MISSING READS THE MISSING PIECE AS 0 (2026-12-11).
+ *
+ * The small model sometimes writes `velocity: {x: 10}` with no `y`. Nothing
+ * parses the config at runtime (invariant #1), so the seam used to compute
+ * `undefined * scale`, hand the engine NaN, and the body never moved. A polar
+ * vector with one half missing fell into the cartesian branch and did the
+ * same. This is a runtime safety net, like the numeric toggle: the schema and
+ * the prompt still ask for both parts.
+ *
+ * The rules, for `velocity`, `acceleration` and `appliedForce` alike:
+ *   - a whole vector (both `x` and `y`, or both `magnitude` and `angle`) is
+ *     returned AS IS, by reference;
+ *   - a missing `x` or `y` reads as 0;
+ *   - with no `x` or `y` at all, a missing `angle` reads as 0 (along +x) and a
+ *     missing `magnitude` reads as 0 (the direction is kept);
+ *   - if the two forms are mixed and neither is whole, cartesian wins;
+ *   - an empty object is the zero vector.
+ *
+ * `missing` names the parts that were filled in, for the diagnostics bus.
+ */
+export function completeVector(
+  v: Vector2DInput | undefined | null,
+): { vector: Vector2DInput | undefined; missing: string[] } {
+  if (v === undefined || v === null) return { vector: undefined, missing: [] };
+  const raw = v as unknown as Record<string, unknown>;
+  const has = (k: string) => typeof raw[k] === 'number' && Number.isFinite(raw[k] as number);
+  const num = (k: string) => (has(k) ? (raw[k] as number) : 0);
+  const missingOf = (keys: string[]) => keys.filter((k) => !has(k));
+
+  if ((has('magnitude') && has('angle')) || (has('x') && has('y'))) {
+    return { vector: v, missing: [] };
+  }
+  if (has('x') || has('y') || !(has('magnitude') || has('angle'))) {
+    return { vector: { x: num('x'), y: num('y') }, missing: missingOf(['x', 'y']) };
+  }
+  return {
+    vector: { magnitude: num('magnitude'), angle: num('angle') },
+    missing: missingOf(['magnitude', 'angle']),
+  };
+}
+
+/**
  * An ObjectConfig whose vector fields are guaranteed cartesian — what
  * scaleObjectToSI returns. Everything below the config→SI boundary consumes
  * this, never the authoring-side polar union. Built on ExpandedObjectConfig
@@ -142,10 +184,14 @@ export type SIObjectConfig = Omit<ExpandedObjectConfig, 'velocity' | 'accelerati
  * exactly as acceleration does or F = m·a stops holding in authored numbers.
  */
 function vectorToSI(
-  v: Vector2DInput | undefined,
+  input: Vector2DInput | undefined,
   scale: number,
   angleScale: number,
 ): Vector2D | undefined {
+  // The guarantee: this seam never emits NaN for a vector with a piece
+  // missing. `expandObjects` already completes vectors (and reports them);
+  // this covers any path that reaches the seam without it.
+  const v = completeVector(input).vector;
   if (!v) return undefined;
   if (isPolarVector(v)) {
     // Defensive clamp mirrors writeVectorPolar: magnitude is ≥ 0 by contract,

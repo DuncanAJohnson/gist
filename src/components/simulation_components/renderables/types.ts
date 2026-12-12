@@ -139,6 +139,22 @@ export interface BackgroundGridVisual {
 }
 
 /**
+ * Internal corner-label visual: one line of text in a rounded box, pinned to
+ * the top-right of the visible play area. Used for the gravity readout, which
+ * sits UNDER the sprites (zIndex below 0) so objects pass over it.
+ */
+export interface CornerLabelVisual {
+  type: 'corner-label';
+  /** Small-caps caption, e.g. "GRAVITY". */
+  caption: string;
+  /** The value text, e.g. "9.8 m/s²". */
+  text: string;
+  /** Play-area dimensions in canvas pixels, anchored at the resolved position. */
+  playWidthPx: number;
+  playHeightPx: number;
+}
+
+/**
  * Internal force-loupe visual (PROTOTYPE, debug-only). A disclosed per-body
  * force rescale for bodies whose whole FBD is under the render floor. Drawn as
  * a lens containing the body-as-a-DOT (particle model — no spatial claim), its
@@ -162,6 +178,7 @@ export type PixelVisual =
   | BodyOutlineVisual
   | VectorArrowVisual
   | BackgroundGridVisual
+  | CornerLabelVisual
   | ForceLoupeVisual;
 
 /**

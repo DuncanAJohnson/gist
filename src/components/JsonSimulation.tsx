@@ -9,7 +9,9 @@ import ScaleSlider from './simulation_components/ScaleSlider';
 import SimulationHeader from './simulation_components/SimulationHeader';
 import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
-import OffCanvasNotice from './simulation_components/OffCanvasNotice';
+import SimInfoBox from './simulation_components/SimInfoBox';
+import { buildRemixNotes, findSeating } from '../lib/simInfo';
+import { findIgnoredContainerY, findMisplacedContainerMode } from '../lib/containerExpansion';
 import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
@@ -44,12 +46,13 @@ import {
   applyRampControlOverrides,
   applyBenchControlOverrides,
   checkFrictionSliderMasking,
+  checkSliderOverrides,
   checkForceControlTarget,
   checkSurfaceControlTarget,
   type RampControlParam,
   type BenchControlParam,
 } from '../lib/objectExpansion';
-import { findOffCanvasObjects } from '../lib/offCanvas';
+import { atControlPositions, findOffCanvasObjects } from '../lib/offCanvas';
 import { clearDiagnostics } from '../lib/diagnosticsBus';
 import { dedupeObjectIds } from '../lib/objectIdGuard';
 // Render Layer
@@ -69,6 +72,7 @@ import {
   synthesizeForceLoupeRenderable,
   synthesizeExperimentalRenderable,
   synthesizeGridRenderable,
+  synthesizeGravityLabelRenderable,
   synthesizeOffCanvasMarkerRenderables,
   buildExperimentalDataResolver,
 } from './simulation_components/renderables/synthesize';
@@ -479,6 +483,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         hasBottomWall: (environment.walls ?? []).includes('bottom'),
         angleScale,
         airResistanceEnabled: environment.airResistance?.enabled === true,
+        controls,
       },
     );
     // Controls-aware authoring check — lives here rather than inside the seam
@@ -488,6 +493,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     checkFrictionSliderMasking(expanded, controls);
     checkForceControlTarget(expanded, controls);
     checkSurfaceControlTarget(expanded, controls);
+    checkSliderOverrides(objects, expanded, controls, unitScale, angleScale);
     return expanded;
   }, [
     objects,
@@ -501,6 +507,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     benchOverrides,
     environment.airResistance?.enabled,
     environment.unit,
+    unitScale,
   ]);
 
   // Objects entirely outside the view. Computed ONCE here and read by both
@@ -509,8 +516,44 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // to the diagnostics bus from the same helper (`checkOffCanvas`); this is
   // the structured twin the UI needs, not a second opinion.
   const offCanvasObjects = useMemo(
-    () => findOffCanvasObjects(expandedObjects, sceneWidth, sceneHeight),
-    [expandedObjects, sceneWidth, sceneHeight],
+    // At the position sliders' LIVE values: a slider decides where its object
+    // starts, so an authored x/y it overrides must not raise the notice, and
+    // dragging the slider out of view must.
+    () => findOffCanvasObjects(
+      atControlPositions(expandedObjects, controls, controlValues),
+      sceneWidth,
+      sceneHeight,
+    ),
+    [expandedObjects, controls, controlValues, sceneWidth, sceneHeight],
+  );
+
+  // Grounded containers whose written height is ignored: the structured twin
+  // of the `container-y-ignored` bus report, for the canvas notice.
+  const ignoredContainerY = useMemo(
+    () => findIgnoredContainerY(objects, expandedObjects),
+    [objects, expandedObjects],
+  );
+
+  // Containers with `mode` written on the object, where it does nothing.
+  const misplacedContainerMode = useMemo(() => findMisplacedContainerMode(objects), [objects]);
+
+  // Who starts seated on what, for the information box.
+  const seating = useMemo(() => findSeating(objects, controls), [objects, controls]);
+
+  // The information box's content, reworded for the remix LLM and sent with a
+  // remix request, so it can act on state the JSON does not show.
+  const remixNotes = useMemo(
+    () => buildRemixNotes({
+      gravity: gravityMagnitude,
+      unitLabel: UNIT_ABBREV[environment.unit ?? 'm'],
+      seating,
+      offCanvas: offCanvasObjects,
+      ignoredContainerY,
+      misplacedContainerMode,
+      sceneWidth,
+      sceneHeight,
+    }),
+    [gravityMagnitude, environment.unit, seating, offCanvasObjects, ignoredContainerY, misplacedContainerMode, sceneWidth, sceneHeight],
   );
 
   // Dynamic bodies eligible as debug-force targets. Derived from the expanded
@@ -576,6 +619,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     const grid = showGrid
       ? [synthesizeGridRenderable(pixelsPerUnit, UNIT_ABBREV[environment.unit ?? 'm'], zoomFactor)]
       : [];
+    const gravityLabel = synthesizeGravityLabelRenderable(
+      gravityMagnitude,
+      UNIT_ABBREV[environment.unit ?? 'm'],
+      zoomFactor,
+    );
     const colliderOutlines = showColliders
       ? expandedObjects.map(synthesizeColliderDebugRenderable)
       : [];
@@ -596,10 +644,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       unitScale,
       pixelsPerMeter,
     );
-    return [...grid, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...experimental, ...colliderOutlines, ...loupes, ...offCanvasMarkers].sort(
+    return [...grid, gravityLabel, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...experimental, ...colliderOutlines, ...loupes, ...offCanvasMarkers].sort(
       (a, b) => a.zIndex - b.zIndex
     );
-  }, [expandedObjects, siObjects, environment.walls, environment.unit, experimentalData, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor, offCanvasObjects, unitScale, pixelsPerMeter]);
+  }, [expandedObjects, siObjects, environment.walls, environment.unit, experimentalData, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor, offCanvasObjects, unitScale, pixelsPerMeter, gravityMagnitude]);
 
   const dataSources = useMemo<Record<string, DataPositionResolver>>(() => {
     const sources: Record<string, DataPositionResolver> = {};
@@ -1866,6 +1914,48 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     simulationControlsRef.current?.recaptureInitialSnapshot();
   }, [siObjects, controls, controlValues, applyControlWrites]);
 
+  // FIRST-LOAD CONTROL PASS (2026-12-11, VM finding O1). Play, Reset and the
+  // post-rebuild pass above all apply the control values to the bodies; first
+  // load was the one moment that did not, so a ball with a "Drop Height 5"
+  // slider was drawn where the object was authored and jumped to 5 m at Play.
+  // Now the picture before Play is the state the run starts from: the slider
+  // is the starting setting, everywhere.
+  //
+  // Bodies do not exist on the first render (the engine and the sprite
+  // library load first, then each ObjectRenderer builds its body), so wait
+  // for every object's body, frame by frame, then run the same pass the
+  // rebuild step runs and recapture the initial snapshot so Reset returns
+  // here. Keyed on the controls handle, which is replaced whenever the
+  // adapter is (re)built. `isStatic` toggles stay out, as after a rebuild.
+  // An in-place JSON edit does not need this: it arms the deferred pass above.
+  const firstLoadPassRef = useRef({ applyControlWrites, controlValues, siObjects });
+  firstLoadPassRef.current = { applyControlWrites, controlValues, siObjects };
+  useEffect(() => {
+    if (!simulationControls) return;
+    let cancelled = false;
+    let frame = 0;
+    let tries = 0;
+    const attempt = () => {
+      if (cancelled) return;
+      const latest = firstLoadPassRef.current;
+      const bodiesReady = latest.siObjects.every((o) => objRefs.current[o.id]);
+      // ~2 s of frames, then go ahead with whatever exists: an object the
+      // seam dropped never gets a body, and must not hold the others back.
+      if (!bodiesReady && tries++ < 120) {
+        frame = requestAnimationFrame(attempt);
+        return;
+      }
+      if (isRunningRef.current || jsonModeRef.current !== 'idle') return;
+      latest.applyControlWrites(latest.controlValues, { skipBoolean: true });
+      simulationControls.recaptureInitialSnapshot();
+    };
+    frame = requestAnimationFrame(attempt);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [simulationControls]);
+
   // Debug "Import Object": inject an SVG-generator export as a new object at
   // the center of the play area, sized to ~20% of the smaller scene dimension
   // so it lands clearly grabbable (EditOverlay drag/resize) at any sim scale.
@@ -2266,6 +2356,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         description={description}
         simulationId={simulationId}
         currentJSON={editedConfig}
+        remixNotes={remixNotes}
         onEdit={canPersist ? handleEdit : undefined}
       />
 
@@ -2285,12 +2376,20 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         {/* Off-canvas notice — overlays the top of the canvas cell (col 2 /
             row 1), which is the only cell always free of a Panel, and the one
             place where it reads as attached to the view it is describing. */}
-        <OffCanvasNotice
-          offCanvas={offCanvasObjects}
-          unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
-          sceneWidth={sceneWidth}
-          sceneHeight={sceneHeight}
-        />
+        {/* pointer-events-none: the canvas under this owns click handling
+            for position-picking, so a notice must never swallow a click. */}
+        <div className="col-start-2 row-start-1 self-start justify-self-stretch z-10 m-2 md:m-3 pointer-events-none flex flex-col gap-2">
+          <SimInfoBox
+            gravity={gravityMagnitude}
+            unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
+            seating={seating}
+            offCanvas={offCanvasObjects}
+            ignoredContainerY={ignoredContainerY}
+            misplacedContainerMode={misplacedContainerMode}
+            sceneWidth={sceneWidth}
+            sceneHeight={sceneHeight}
+          />
+        </div>
 
         {/* Playback + Controls */}
         <div className="col-start-1 row-start-1 flex flex-col gap-4">

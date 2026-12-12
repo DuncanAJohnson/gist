@@ -6,4 +6,5 @@ import './BodyOutline';
 import './VectorArrow';
 import './ForceLoupe';
 import './BackgroundGrid';
+import './CornerLabel';
 import './Renderable';

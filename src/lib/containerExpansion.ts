@@ -153,6 +153,30 @@ export function expandContainerObjects(
     }
     seenIds.add(obj.id);
 
+    // A `mode` written on the object instead of inside `container` does
+    // nothing: report it. Same predicate and wording as the information box.
+    const strayMode = misplacedContainerMode(obj);
+    if (strayMode !== null) {
+      reportDiagnostic(
+        `container-mode-misplaced:${obj.id}`,
+        `${describeMisplacedContainerMode({ id: obj.id, mode: strayMode })} Move it inside ` +
+          `the braces of "container", next to "innerWidth". See /docs/facing#containers.`,
+      );
+    }
+
+    // A grounded container ignores its authored y: report it. Outside the
+    // cache, like the checks above. Same predicate and wording as the amber
+    // strip on the canvas (`findIgnoredContainerY`).
+    const ignoredY = ignoredContainerY(obj, result.object.y);
+    if (ignoredY !== null) {
+      reportDiagnostic(
+        `container-y-ignored:${obj.id}`,
+        `${describeIgnoredContainerY({ id: obj.id, y: ignoredY })} To place it at a height, ` +
+          `add "mode": "free" inside its "container" settings, and "isStatic": true on the ` +
+          `object if it should stay up instead of falling. See /docs/facing#containers.`,
+      );
+    }
+
     // Spread the authored object first so velocity, showVectors, drag fields,
     // angle, isStatic, etc. (and `container` itself) ride along; then override
     // the derived fields from the factory. `y` is the seated center when
@@ -171,5 +195,87 @@ export function expandContainerObjects(
     });
   }
 
+  return out;
+}
+
+/** A container whose written height is ignored because it is seated. */
+export interface IgnoredContainerY {
+  id: string;
+  /** The authored y, config units. */
+  y: number;
+}
+
+/**
+ * The authored `y` of a grounded container when that `y` is being ignored,
+ * else null (2026-12-12, Bill's #1635: a hoop written at y 20 sat on the floor
+ * and nothing said why). `y: 0` is the authored placeholder, and the seated
+ * centre is the value the container already has, so neither counts.
+ */
+function ignoredContainerY(obj: ObjectConfig, seatedY: number): number | null {
+  const c = obj.container;
+  if (!c || (c.mode ?? 'grounded') !== 'grounded' || !Number.isFinite(obj.y)) return null;
+  const tol = 1e-6 * Math.max(1, Math.abs(obj.y));
+  if (Math.abs(obj.y) <= tol || Math.abs(obj.y - seatedY) <= tol) return null;
+  return obj.y;
+}
+
+/** One sentence, in a teacher's register. Shared by the bus and the strip. */
+export function describeIgnoredContainerY(o: IgnoredContainerY): string {
+  return `Container "${o.id}" is seated on the floor, so its y of ` +
+    `${Math.round(o.y * 100) / 100} is ignored.`;
+}
+
+/**
+ * The structured twin of the `container-y-ignored` bus report, for the canvas
+ * notice. `expanded` supplies each container's seated centre.
+ */
+export function findIgnoredContainerY(
+  authored: readonly ObjectConfig[],
+  expanded: readonly { id: string; y: number }[],
+): IgnoredContainerY[] {
+  const seated = new Map(expanded.map((o) => [o.id, o.y]));
+  const out: IgnoredContainerY[] = [];
+  for (const obj of authored) {
+    const seatedY = seated.get(obj.id);
+    if (seatedY === undefined) continue;
+    const y = ignoredContainerY(obj, seatedY);
+    if (y !== null) out.push({ id: obj.id, y });
+  }
+  return out;
+}
+
+/** A container object carrying `mode` at the top level, where it is ignored. */
+export interface MisplacedContainerMode {
+  id: string;
+  /** The stray value, as text. */
+  mode: string;
+}
+
+/**
+ * The stray top-level `mode` on a container object, else null (2026-12-12,
+ * #1639: the hoop carried `"mode": "free"` beside `id` and `x`, stayed
+ * grounded, and nothing said why). `mode` belongs inside `container`.
+ */
+function misplacedContainerMode(obj: ObjectConfig): string | null {
+  if (!obj.container) return null;
+  const stray = (obj as unknown as { mode?: unknown }).mode;
+  return stray === undefined ? null : String(stray);
+}
+
+/** One sentence, in a teacher's register. Shared by the bus and the box. */
+export function describeMisplacedContainerMode(o: MisplacedContainerMode): string {
+  return `Container "${o.id}" has "mode": "${o.mode}" written on the object itself, ` +
+    `where it does nothing.`;
+}
+
+/** The structured twin of the `container-mode-misplaced` bus report. */
+export function findMisplacedContainerMode(
+  authored: readonly ObjectConfig[],
+): MisplacedContainerMode[] {
+  const out: MisplacedContainerMode[] = [];
+  for (const obj of authored) {
+    const mode = misplacedContainerMode(obj);
+    if (mode !== null) out.push({ id: obj.id, mode });
+  }
   return out;
 }

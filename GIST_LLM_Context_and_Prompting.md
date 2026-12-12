@@ -267,6 +267,56 @@ Dragging a slider while its toggle is off stores the slider value and leaves the
 - The default table in `controlWrites.ts` mirrors the destructuring defaults in `ObjectRenderer`. Keep the two in step.
 - A readout of `friction` does not refresh until the next Play, so between runs it shows the previous run's value.
 
+### 3.11 ✅ A vector with a missing component froze the body — found by VM drive `2026-12-12-skolegpt`, fixed at runtime 2026-12-11
+
+**The defect.** The model sometimes writes `"velocity": {"x": 10}` with no `y`. Nothing parses the config at runtime, so the seam computed `undefined * scale`, the engine got NaN, and the body never moved. Nothing was reported. Both first-pass "two carts crash into each other" sims were unusable for this reason (#1603, #1605: four partial vectors, all `velocity: {x: …}`). A polar vector with one half missing (`{magnitude: 5}`) failed the same way, because it is not recognised as polar and falls into the cartesian branch.
+
+**The rule (Bill, 2026-12-11).** A missing part of a vector counts as 0, for `velocity`, `acceleration` and `appliedForce` alike:
+- a missing `x` or `y` reads as 0;
+- with no `x` or `y` at all, a missing `angle` reads as 0 (along +x) and a missing `magnitude` reads as 0 (the direction is kept);
+- if the two forms are mixed and neither is whole, cartesian wins;
+- a whole vector is passed through untouched.
+
+**Where it lives.** `completeVector` in [`src/lib/unitConversion.ts`](src/lib/unitConversion.ts). It is applied as a first pass in `expandObjects` ([`src/lib/objectExpansion.ts`](src/lib/objectExpansion.ts)), so facing, seat seeding and the chapter-split check all see a whole vector, and again inside `vectorToSI` as the guarantee. The first pass reports `partial-vector:<id>.<field>` on the diagnostics bus, which reaches the live console. The config is not rewritten, so Tweak JSON shows what the model wrote.
+
+**One behaviour change, accepted by Bill.** A ramp rider authored with `velocity: {x: 0}` is now a whole zero vector, so it gets the down-slope direction seeding like any rider at rest. Before, it counted as having a direction.
+
+**Not advertised.** Schema and prompt still ask for both parts. This is a safety net, like the numeric toggle (3.10).
+
+**Checked.** [`scripts/controls/safety_net_check.ts`](scripts/controls/safety_net_check.ts), 50 of 50 (shared with 3.12). Driven in a production build with `?nosave=1`: in #1603 the carts collide near 1.8 s, 10 and −5 m/s become −1.15 and 6.15 m/s, momentum 25 kg·m/s before and after; #1605 moves likewise. Both carts tip after impact, which is the known head-on `dynamics_cart` behaviour on the engine guide. **Not committed or deployed as of this entry.**
+
+### 3.12 ✅ Graph lines drawn in white — same drive, fixed at draw time 2026-12-11
+
+**The defect.** 8 of 32 generations had a graph line coloured `#ffffff`, invisible on the white card: every "drop a ball" and "throw a ball" sim. One more had `#cccccc`. It also broke remix R8: the teacher asked for a height graph, the router answered "no changes needed" because the graph existed, and the teacher could not see it.
+
+**The cause is our prompt.** [`gist_instructions.py`](modal_functions/gist_instructions.py) and [`sim_pipeline/graphs_fill.py`](modal_functions/sim_pipeline/graphs_fill.py) tell the model to match each line's colour to its object, and the ball sprite is white.
+
+**The fix.** [`src/lib/graphLineColor.ts`](src/lib/graphLineColor.ts), `visibleLineColors`, used by [`LineGraph.tsx`](src/components/simulation_components/graphs/variants/LineGraph.tsx) for the stroke (the legend and tooltip take their colour from the same stroke). A colour whose contrast against white is under **2.0** (Bill, 2026-12-11) is drawn in the entry of a fixed dark palette that is furthest from the other lines in the graph. Display only: the config keeps what was written. Hex, `rgb()`/`rgba()` and a table of named colours are read; anything else is left alone.
+
+Over every line colour in the drive's 39 specimens, the rule changes `#ffffff` (1.00, 13 lines), `#cccccc` (1.61, 1 line) and the tan `#d2b48c` (1.97, 2 lines), and keeps the other twelve colours, including the orange `#f5a623` (2.03) and the house pink `#ff6bff` (2.39).
+
+**The prompt sentence stays (Bill, 2026-12-11).** Solving line colour in code is the chosen route; the "match the object's colour" sentence is not edited. If it is ever revisited, the candidate wording is "give each line a distinct dark colour, never white or a pale colour".
+
+**Checked.** The same script as 3.11. Driven in a production build: `02-P1en-a`'s white line and its legend entry are drawn in `#2563eb`; `15-B19-a`'s `#cccccc` line is drawn in `#7c3aed` beside the kept `#444444`. **Not committed or deployed as of this entry.**
+
+### 3.13 📋 Three repair proposals from the same drive — assessed 2026-12-11; three parts built, two not decided
+
+Bill's proposals for letting a teacher repair a common fault on the spot: a seating box with an on/off button, a gravity indicator with an on/off button, and drawing objects at their slider values before Play. The assessment, with what the code does today and a recommended order, is in [`Notes_on_SkoleGPT_Drive_Proposals.md`](Notes_on_SkoleGPT_Drive_Proposals.md).
+
+**Built 2026-12-11 on Bill's instruction (not committed or deployed as of this entry):**
+
+- **The slider is the starting setting from first load.** A first-load control pass in [`JsonSimulation.tsx`](src/components/JsonSimulation.tsx) waits for every object's body, applies the control values as Play, Reset and the post-rebuild pass already did, and recaptures the initial snapshot. First load had been the only moment the picture disagreed with the run (VM finding O1). Driven on `02-P1en-a` (ball seated on the ground, `position.y` slider at 25): before Play the ball is drawn and read out at 25.00 m; at 1 s it reads −9.80 m/s and 20.10 m (free fall gives 20.10); Reset returns it to 25.00 m; a second run repeats the first.
+- **A slider that disagrees with its object is reported.** `checkSliderOverrides` in [`objectExpansion.ts`](src/lib/objectExpansion.ts), bus key `slider-overrides:<id>.<property>`. Only when the object writes the property, and not for `position.*` on a seated object. Over the 19 local fixtures and the drive's 38 readable specimens it fires once, on remix R7 (ramp written at 45°, slider at 30°), which is the case it was written for. The Tweak JSON panel also now carries one sentence: a slider on a property overrides the value written on the object.
+- **Gravity indicator.** Drawn on the canvas in the upper right of the play area ([`CornerLabel.ts`](src/components/simulation_components/renderables/visuals/CornerLabel.ts), `synthesizeGravityLabelRenderable`), under the sprites so objects move over it: "9.8 m/s²", or "off (0 m/s²)" in the sim's unit, in neutral styling. Read only. It first sat under the scale readout; Bill moved it on 2026-12-12 so a teacher or student sees it.
+- **The off-canvas check follows the position slider** (2026-12-12, from Bill's test of #1632). An object written at `y: 50` under a height slider was drawn in view at the slider's value and still raised the out-of-view notice. `atControlPositions` in [`offCanvas.ts`](src/lib/offCanvas.ts) now places each object where `resolveControlWrites` starts it. The notice and edge markers use the live slider values; the bus report uses the sliders' defaults.
+- **A grounded container reports an ignored `y`** (2026-12-12, from Bill's #1635: a hoop written at `y: 20` sat on the floor). `container-y-ignored:<id>` in [`containerExpansion.ts`](src/lib/containerExpansion.ts), worded for a teacher and pointing at `/docs/facing#containers`, a new teacher section on that page (first-draft wording). Not reported for `y: 0` or for the seated centre. Bill decided the same day to show it on the canvas: `ContainerSeatedNotice.tsx`, an amber strip stacked under the off-canvas notice, from the same predicate and sentence as the bus report (`findIgnoredContainerY`). It is the second message to reach a user; the rest of the bus stays DEV-only.
+- **One information box on every sim** (2026-12-12, Bill; first draft). [`SimInfoBox.tsx`](src/components/simulation_components/SimInfoBox.tsx) replaces the two amber strips with one closable amber box at the top of the canvas: gravity, who is seated on what ([`simInfo.ts`](src/lib/simInfo.ts); a seated object with a height slider is flagged, the drive's cause 3), the off-canvas notice and the container notice. Its icon is ⓘ, or ⚠ when a notice is present. Closing leaves a small button; a new notice reopens it. The canvas gravity readout stays and shows when the box is closed. Teacher sections `#containers` and `#seating` on `/docs/facing` are linked from it. This is Proposal A's seating information in list form, without the on/off button.
+- **The remix LLM is given the same facts** (2026-12-12, Bill). Specimen: on #1639, "I want the hoop to be at 10 feet and stay there" produced #1640 with `y: 10` and `isStatic: true` and the container still grounded, so the hoop stayed on the floor. The prompt already describes `mode`; what the model lacked was the STATE, which the JSON does not show. So the frontend now sends `app_notes` with a remix request ([`buildRemixNotes`](src/lib/simInfo.ts): gravity, each seated object or grounded container with the JSON change that unseats it, each object out of view), and the OBJECTS remix stage puts them in the user message just before the edit request (`app_notes_block` in `sim_pipeline_remix/_base.py`; capped at 12 notes of 900 characters; the container note spells out the object's own `container` field rewritten with `"mode":"free"`, so the model copies the placement instead of inferring it). No sentence was added to `gist_instructions.py`. The field is optional both ways: an old backend ignores it, an old frontend omits it. **Needs a `modal deploy` of the remix app and a frontend deploy. Not tested against a model**: only the message assembly was checked. #1639's hoop also carried `"mode": "free"` on the object instead of inside `container`, where it does nothing. That is now reported: `container-mode-misplaced:<id>` on the bus, a ⚠ line in the information box, and a remix note telling the model to remove it. Seen and not acted on: "10 feet" in a metre sim became `y: 10`.
+
+**Not driven:** dragging an object that has a position slider, and an in-place Tweak JSON edit, after the first-load pass. Both are expected to work from the code (a drag already moves the slider; an in-place edit already arms the post-rebuild pass).
+
+**Not built, not decided:** the gravity button, the seating chip, and the remix-side handling of R7.
+
 ---
 
 ## 4. Improvements: prompt content

@@ -1,0 +1,241 @@
+/**
+ * Headless check of two runtime safety nets added 2026-12-11 after the VM
+ * drive of SkoleGPT sims:
+ *   1. a vector with a piece missing reads the missing piece as 0
+ *      (src/lib/unitConversion.ts `completeVector`, applied in `expandObjects`
+ *      and guaranteed again at the SI seam);
+ *   2. a graph line too faint for the white card is drawn in a visible colour
+ *      (src/lib/graphLineColor.ts `visibleLineColors`).
+ * And one diagnostic from the same drive:
+ *   3. a slider whose default disagrees with the value written on the object
+ *      is reported (src/lib/objectExpansion.ts `checkSliderOverrides`).
+ * And, 2026-12-12:
+ *   4. the off-canvas check places an object where its position slider starts
+ *      it (src/lib/offCanvas.ts `atControlPositions`).
+ *   5. a grounded container that writes a height reports that the height is
+ *      ignored (src/lib/containerExpansion.ts, `container-y-ignored`).
+ *   6. the information box's seating and gravity lines (src/lib/simInfo.ts).
+ *   7. the same facts reworded for the remix LLM (`buildRemixNotes`).
+ *   8. a container `mode` written on the object instead of inside `container`
+ *      is reported (`container-mode-misplaced`).
+ * Calls the shipped code. Run: npx tsx scripts/controls/safety_net_check.ts
+ */
+import { completeVector, scaleObjectToSI, angleUnitToRadians } from '../../src/lib/unitConversion';
+import { expandObjects, checkSliderOverrides } from '../../src/lib/objectExpansion';
+import { atControlPositions, findOffCanvasObjects } from '../../src/lib/offCanvas';
+import { findMisplacedContainerMode } from '../../src/lib/containerExpansion';
+import { findSeating, describeSeating, describeGravity, buildRemixNotes } from '../../src/lib/simInfo';
+import { clearDiagnostics, getDiagnosticsSnapshot } from '../../src/lib/diagnosticsBus';
+import { visibleLineColors, parseColorOnWhite, contrastOnWhite, MIN_CONTRAST } from '../../src/lib/graphLineColor';
+import type { ControlConfig, ExpandedObjectConfig, ObjectConfig } from '../../src/schemas/simulation';
+
+let pass = 0, fail = 0;
+function ok(label: string, got: unknown, want: unknown) {
+  const g = JSON.stringify(got), w = JSON.stringify(want);
+  if (g === w) { pass++; console.log(`  ok   ${label}  = ${g}`); }
+  else { fail++; console.log(`  FAIL ${label}\n       got  ${g}\n       want ${w}`); }
+}
+function yes(label: string, cond: boolean, detail = '') {
+  if (cond) { pass++; console.log(`  ok   ${label}${detail ? '  ' + detail : ''}`); }
+  else { fail++; console.log(`  FAIL ${label}${detail ? '  ' + detail : ''}`); }
+}
+const quiet = <T,>(fn: () => T): T => {
+  const w = console.warn; console.warn = () => {};
+  try { return fn(); } finally { console.warn = w; }
+};
+const DEG = angleUnitToRadians('deg');
+const any = (v: unknown) => v as never;
+
+console.log('\n1. completeVector');
+const whole = { x: 3, y: 4 };
+yes('whole cartesian is returned by reference', completeVector(whole).vector === whole);
+const wholePolar = { magnitude: 5, angle: 30 };
+yes('whole polar is returned by reference', completeVector(wholePolar).vector === wholePolar);
+ok('{x: 10}', completeVector(any({ x: 10 })), { vector: { x: 10, y: 0 }, missing: ['y'] });
+ok('{y: -2}', completeVector(any({ y: -2 })), { vector: { x: 0, y: -2 }, missing: ['x'] });
+ok('{magnitude: 5}', completeVector(any({ magnitude: 5 })), { vector: { magnitude: 5, angle: 0 }, missing: ['angle'] });
+ok('{angle: 30}', completeVector(any({ angle: 30 })), { vector: { magnitude: 0, angle: 30 }, missing: ['magnitude'] });
+ok('{x: 1, magnitude: 5} (mixed: cartesian wins)', completeVector(any({ x: 1, magnitude: 5 })), { vector: { x: 1, y: 0 }, missing: ['y'] });
+ok('{} is the zero vector', completeVector(any({})), { vector: { x: 0, y: 0 }, missing: ['x', 'y'] });
+ok('{x: 10, y: null}', completeVector(any({ x: 10, y: null })), { vector: { x: 10, y: 0 }, missing: ['y'] });
+ok('undefined stays undefined', completeVector(undefined), { missing: [] });
+
+console.log('\n2. the SI seam never emits NaN (cm sim, so the scale shows)');
+const base = { id: 'a', x: 0, y: 0, width: 1, height: 1, svg: 'box' };
+const si = (extra: object) => scaleObjectToSI({ ...base, ...extra } as ExpandedObjectConfig, 0.01, DEG);
+ok('velocity {x: 10} in cm', si({ velocity: { x: 10 } }).velocity, { x: 0.1, y: 0 });
+ok('acceleration {y: -5} in cm', si({ acceleration: { y: -5 } }).acceleration, { x: 0, y: -0.05 });
+ok('appliedForce {magnitude: 200} in cm', si({ appliedForce: { magnitude: 200 } }).appliedForce, { x: 2, y: 0 });
+ok('whole velocity unchanged', si({ velocity: { x: 3, y: 4 } }).velocity, { x: 0.03, y: 0.04 });
+
+console.log('\n3. expandObjects completes the vector and reports it (the #1603 carts)');
+const env = {
+  angleScale: DEG, sceneWidth: 20, sceneHeight: 15, sceneMin: 15, unitLabel: 'm',
+  hasBottomWall: true, airResistanceEnabled: false,
+} as never;
+const carts = [
+  { ...base, id: 'cart_a', x: 5, y: 1, velocity: { x: 10 } },
+  { ...base, id: 'cart_b', x: 15, y: 1, velocity: { x: -5 } },
+  { ...base, id: 'still', x: 10, y: 5, velocity: { x: 1, y: 2 } },
+] as unknown as ObjectConfig[];
+clearDiagnostics();
+const out = quiet(() => expandObjects(carts, env));
+ok('cart_a velocity', out.find((o) => o.id === 'cart_a')?.velocity, { x: 10, y: 0 });
+ok('cart_b velocity', out.find((o) => o.id === 'cart_b')?.velocity, { x: -5, y: 0 });
+yes('a whole vector keeps its reference', out.find((o) => o.id === 'still')?.velocity === (carts[2] as { velocity: unknown }).velocity);
+ok('bus keys', getDiagnosticsSnapshot().map((d) => d.key).filter((k) => k.startsWith('partial-vector')),
+  ['partial-vector:cart_a.velocity', 'partial-vector:cart_b.velocity']);
+yes('the authored config is not rewritten', JSON.stringify((carts[0] as { velocity: unknown }).velocity) === '{"x":10}');
+yes('cart_b faces left (mirrored)', out.find((o) => o.id === 'cart_b')?.mirrored === true);
+
+console.log(`\n4. graph line colours (threshold ${MIN_CONTRAST})`);
+const c = (s: string) => contrastOnWhite(parseColorOnWhite(s)!);
+// Every line colour in the 39 specimens of VM drive 2026-12-12-skolegpt.
+const DRIVE: [string, boolean][] = [
+  ['#ffffff', true], ['#cccccc', true], ['#d2b48c', true],
+  ['#f5a623', false], ['#ff6bff', false], ['#10b981', false], ['#3498db', false],
+  ['#e74c3c', false], ['#8B4513', false], ['#3b82f6', false], ['#ef4444', false],
+  ['#333333', false], ['#FF0000', false], ['#444444', false], ['#4a90e2', false],
+];
+for (const [hex, changes] of DRIVE) {
+  const drawn = visibleLineColors([hex])[0];
+  yes(`${hex} ${changes ? 'is swapped' : 'is kept'}`, changes ? drawn !== hex : drawn === hex,
+    `contrast ${c(hex).toFixed(2)}${changes ? ' -> ' + drawn : ''}`);
+}
+for (const s of ['white', 'WHITE', '#fff', 'rgb(255, 255, 255)', 'rgba(0,0,0,0.05)', 'transparent', 'yellow', '#ffffff80']) {
+  yes(`"${s}" is swapped`, visibleLineColors([s])[0] !== s, `-> ${visibleLineColors([s])[0]}`);
+}
+ok('an unreadable colour is left alone', visibleLineColors(['var(--line)', 'hsl(0 0% 100%)', undefined]), ['var(--line)', 'hsl(0 0% 100%)', null]);
+const two = visibleLineColors(['#ffffff', '#ffffff']);
+yes('two white lines get two different colours', two[0] !== two[1], JSON.stringify(two));
+const three = visibleLineColors(['#ffffff', 'white', '#fff', '#cccccc']);
+yes('four faint lines get four different colours', new Set(three).size === 4, JSON.stringify(three));
+const withBlue = visibleLineColors(['#3498db', '#ffffff']);
+yes('a white line beside a blue one is not drawn blue', withBlue[0] === '#3498db' && withBlue[1] !== '#2563eb', JSON.stringify(withBlue));
+const withRed = visibleLineColors(['#ffffff', '#e74c3c']);
+yes('a white line beside a red one is not drawn red', withRed[0] !== '#dc2626' && withRed[1] === '#e74c3c', JSON.stringify(withRed));
+yes('every replacement is itself readable', visibleLineColors(Array(6).fill('#ffffff')).every((x) => c(x!) >= 3.5));
+const input = ['#ffffff', '#3498db'];
+visibleLineColors(input);
+ok('the input array is not modified', input, ['#ffffff', '#3498db']);
+
+console.log('\n5. checkSliderOverrides (the slider wins; say so when the object disagrees)');
+const slider = (label: string, targetObj: string, property: string, defaultValue: number): ControlConfig =>
+  ({ type: 'slider', label, targetObj, property, min: 0, max: 100, step: 0.01, defaultValue });
+function overrides(objects: object[], controls: ControlConfig[], unit: 'm' | 'cm' = 'm'): string[] {
+  const authored = objects as unknown as ObjectConfig[];
+  clearDiagnostics();
+  return quiet(() => {
+    const expanded = expandObjects(authored, env);
+    checkSliderOverrides(authored, expanded, controls, unit === 'cm' ? 0.01 : 1, DEG);
+    return getDiagnosticsSnapshot().map((d) => d.key).filter((k) => k.startsWith('slider-overrides'));
+  });
+}
+const ball = { ...base, id: 'ball', x: 5, y: 3 };
+ok('position.y slider 5 on an object written at y 3', overrides([ball], [slider('Height', 'ball', 'position.y', 5)]), ['slider-overrides:ball.position.y']);
+ok('same slider agreeing with the object', overrides([ball], [slider('Height', 'ball', 'position.y', 3)]), []);
+ok('seated object: position is derived, not reported', overrides([{ ...ball, y: 0, seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 5)]), []);
+ok('friction slider, object does not write friction', overrides([ball], [slider('Mu', 'ball', 'friction', 0.3)]), []);
+ok('friction slider 0.3, object written at 0.5', overrides([{ ...ball, friction: 0.5 }], [slider('Mu', 'ball', 'friction', 0.3)]), ['slider-overrides:ball.friction']);
+ok('velocity.x slider 4, object written {x: 10, y: 0}', overrides([{ ...ball, velocity: { x: 10, y: 0 } }], [slider('Speed', 'ball', 'velocity.x', 4)]), ['slider-overrides:ball.velocity.x']);
+ok('velocity.magnitude slider 5, object written {x: 3, y: 4}', overrides([{ ...ball, velocity: { x: 3, y: 4 } }], [slider('Speed', 'ball', 'velocity.magnitude', 5)]), []);
+ok('velocity.x slider 10 in a cm sim, object written {x: 10, y: 0} (scaled once)', overrides([{ ...ball, velocity: { x: 10, y: 0 } }], [slider('Speed', 'ball', 'velocity.x', 10)], 'cm'), []);
+const ramp = { id: 'ramp', x: 5, y: 0, ramp: { angle: 45, length: 6 } };
+ok('ramp.angle slider 30, ramp written at 45 (remix R7)', overrides([ramp], [slider('Ramp Angle', 'ramp', 'ramp.angle', 30)]), ['slider-overrides:ramp.ramp.angle']);
+ok('ramp.angle slider 45, ramp written at 45', overrides([ramp], [slider('Ramp Angle', 'ramp', 'ramp.angle', 45)]), []);
+ok('ramp.height slider, ramp does not write height', overrides([ramp], [slider('Ramp Height', 'ramp', 'ramp.height', 2)]), []);
+ok('slider on an object that does not exist', overrides([ball], [slider('Height', 'nobody', 'position.y', 5)]), []);
+
+console.log('\n6. the off-canvas check uses the position slider (scene 20 x 15)');
+const offIds = (objs: object[], controls: ControlConfig[], values: Record<string, number> = {}) =>
+  findOffCanvasObjects(atControlPositions(objs as never[], controls, values), 20, 15).map((o) => o.id);
+const high = { ...base, id: 'ball', x: 5, y: 50 };
+const hSlider = slider('Height', 'ball', 'position.y', 5);
+ok('written at y 50, no slider: off canvas', offIds([high], []), ['ball']);
+ok('written at y 50, height slider default 5: in view', offIds([high], [hSlider]), []);
+ok('same, slider dragged to 40: off canvas', offIds([high], [hSlider], { Height: 40 }), ['ball']);
+ok('written at y 3, slider default 40: off canvas', offIds([{ ...high, y: 3 }], [slider('Height', 'ball', 'position.y', 40)]), ['ball']);
+ok('a slider on another property moves nothing', offIds([high], [slider('Mu', 'ball', 'friction', 0.3)]), ['ball']);
+ok('position.x slider default 30: off the right', offIds([{ ...high, y: 3 }], [slider('X', 'ball', 'position.x', 30)]), ['ball']);
+const untouched = [{ ...high, y: 3 }];
+yes('no position control: the same array comes back', atControlPositions(untouched as never[], [slider('Mu', 'ball', 'friction', 0.3)], {}) === (untouched as never));
+function offBus(objects: object[], controls: ControlConfig[]): string[] {
+  clearDiagnostics();
+  return quiet(() => {
+    expandObjects(objects as unknown as ObjectConfig[], { ...(env as object), controls } as never);
+    return getDiagnosticsSnapshot().map((d) => d.key).filter((k) => k.startsWith('off-canvas'));
+  });
+}
+ok('seam report, y 50 with no slider', offBus([high], []), ['off-canvas:ball']);
+ok('seam report, y 50 under a slider at 5', offBus([high], [hSlider]), []);
+
+console.log('\n7. a grounded container reports an ignored y (the #1635 hoop)');
+function cy(obj: object): string[] {
+  clearDiagnostics();
+  return quiet(() => {
+    expandObjects([obj] as unknown as ObjectConfig[], env);
+    return getDiagnosticsSnapshot().map((d) => d.key).filter((k) => k.startsWith('container-y-ignored'));
+  });
+}
+const hoop = { id: 'hoop', x: 10, y: 8, container: { innerWidth: 4, wallHeight: 1 } };
+ok('grounded by default, y 8', cy(hoop), ['container-y-ignored:hoop']);
+ok('grounded, y 0 placeholder', cy({ ...hoop, y: 0 }), []);
+const seatedY = quiet(() => expandObjects([{ ...hoop, y: 0 }] as unknown as ObjectConfig[], env))[0].y;
+ok('grounded, y already the seated centre', cy({ ...hoop, y: seatedY }), []);
+ok('mode free, y 8', cy({ ...hoop, container: { ...hoop.container, mode: 'free' } }), []);
+yes('mode free keeps the written y', quiet(() => expandObjects([{ ...hoop, container: { ...hoop.container, mode: 'free' } }] as unknown as ObjectConfig[], env))[0].y === 8);
+
+console.log('\n8. the information box: seating and gravity lines');
+const seats = (objs: object[], controls: ControlConfig[] = []) =>
+  findSeating(objs as unknown as ObjectConfig[], controls).map(describeSeating);
+ok('seatOn ground', seats([{ ...base, id: 'crate', seatOn: 'ground' }]), ['"crate" starts sitting on the floor.']);
+ok('seatOn a ramp id', seats([{ ...base, id: 'block', seatOn: 'ramp1' }]), ['"block" starts sitting on "ramp1".']);
+ok('no seatOn', seats([{ ...base, id: 'ball' }]), []);
+ok('seatOn ground under a height slider (drive P1)', seats([{ ...base, id: 'ball', seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 25)]),
+  ['"ball" is set to sit on the floor, but its height slider decides where it starts.']);
+ok('grounded container', seats([hoop]), ['"hoop" starts sitting on the floor.']);
+ok('free container', seats([{ ...hoop, container: { ...hoop.container, mode: 'free' } }]), []);
+ok('ramps and benches are not listed', seats([ramp, { id: 'court', x: 0, y: 0, bench: { y: 0 } }]), []);
+ok('gravity 9.8 m', describeGravity(9.8, 'm'), 'Gravity is 9.8 m/s².');
+ok('gravity 0', describeGravity(0, 'm'), 'Gravity is off (0 m/s²). Nothing falls.');
+ok('gravity 980.665 cm', describeGravity(980.665, 'cm'), 'Gravity is 980.7 cm/s².');
+
+console.log('\n9. notes sent with a remix request (the #1639 hoop)');
+const notesFor = (objs: object[], controls: ControlConfig[] = [], ignored: { id: string; y: number }[] = []) =>
+  buildRemixNotes({
+    gravity: 9.8, unitLabel: 'm', seating: findSeating(objs as unknown as ObjectConfig[], controls),
+    offCanvas: findOffCanvasObjects(objs as never[], 20, 15), ignoredContainerY: ignored, sceneWidth: 20, sceneHeight: 15,
+  });
+const hoopNotes = notesFor([hoop], [], [{ id: 'hoop', y: 8 }]);
+ok('gravity comes first', hoopNotes[0], 'environment.gravity is 9.8 m/s².');
+yes('grounded container: names mode free inside container, and isStatic',
+  hoopNotes.length === 2 && hoopNotes[1].includes('"container": {"innerWidth":4,"wallHeight":1,"mode":"free"}') && hoopNotes[1].includes('"isStatic": true directly on the object'));
+yes('grounded container: says the written y has no effect', hoopNotes[1].includes('its y of 8 has no effect'));
+yes('grounded container at y 0: same note without the y clause',
+  notesFor([{ ...hoop, y: 0 }])[1].includes('"mode":"free"') && !notesFor([{ ...hoop, y: 0 }])[1].includes('has no effect'));
+ok('free container: gravity only', notesFor([{ ...hoop, container: { ...hoop.container, mode: 'free' } }]).length, 1);
+yes('seatOn: says to remove seatOn', notesFor([{ ...base, id: 'crate', x: 5, seatOn: 'ground' }])[1].includes('remove seatOn'));
+yes('seatOn under a height slider: names the slider',
+  notesFor([{ ...base, id: 'ball', x: 5, seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 5)])[1].includes('position.y slider'));
+yes('object out of view: says to move it inside', notesFor([{ ...base, id: 'lost', x: 500, y: 5 }])[1].includes('Move it inside the scene'));
+
+console.log('\n10. a container mode written on the object (the #1639 hoop)');
+function cm(obj: object): string[] {
+  clearDiagnostics();
+  return quiet(() => {
+    expandObjects([obj] as unknown as ObjectConfig[], env);
+    return getDiagnosticsSnapshot().map((d) => d.key).filter((k) => k.startsWith('container-mode-misplaced'));
+  });
+}
+const stray = { ...hoop, mode: 'free' };
+ok('mode on the object: reported', cm(stray), ['container-mode-misplaced:hoop']);
+ok('mode inside container: not reported', cm({ ...hoop, container: { ...hoop.container, mode: 'free' } }), []);
+ok('no mode anywhere: not reported', cm(hoop), []);
+ok('mode on an ordinary object: not reported', findMisplacedContainerMode([{ ...base, mode: 'free' }] as never[]), []);
+ok('box list', findMisplacedContainerMode([stray] as never[]), [{ id: 'hoop', mode: 'free' }]);
+yes('stray mode does not unseat it: the ignored-y report still fires', cy(stray).length === 1);
+yes('remix note tells the model to remove it',
+  buildRemixNotes({ gravity: 9.8, unitLabel: 'm', seating: [], offCanvas: [], ignoredContainerY: [], misplacedContainerMode: [{ id: 'hoop', mode: 'free' }], sceneWidth: 20, sceneHeight: 15 })[1].includes('Remove it from there'));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

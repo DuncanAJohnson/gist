@@ -15,6 +15,9 @@ interface CreateSimulationProps {
   onClose: () => void;
   onJSONExtracted?: (json: any, userPrompt: string | null) => void;
   existingJSON?: any;
+  /** Facts about the parent sim's start, for the remix LLM (`buildRemixNotes`).
+   *  Sent as `app_notes`; a backend that predates it ignores the field. */
+  remixNotes?: readonly string[];
   compact?: boolean;
   // Notifies the parent when streaming starts/stops so the parent can lock
   // close-on-click-outside (or any other dismissal path) until the run ends.
@@ -32,6 +35,7 @@ function CreateSimulation({
   onClose,
   onJSONExtracted,
   existingJSON,
+  remixNotes,
   compact = false,
   onStreamingChange,
 }: CreateSimulationProps) {
@@ -302,6 +306,7 @@ function CreateSimulation({
           {
             messages: [{ role: 'user', content: userInput }],
             parent_json: existingJSON,
+            app_notes: remixNotes ?? [],
             provider: provider,
             model: getModelForProvider(provider),
           },

@@ -39,6 +39,11 @@ class RemixFillStage(JsonStage):
     # being edited IS the objects) and outputs (rarely needs full object detail).
     include_objects_context: bool = False
 
+    # Whether to show the app's notes about the parent (`scratch.meta
+    # ["app_notes"]`). True for objects only: every note so far is about an
+    # object's start (seated, ignored y, out of view).
+    include_app_notes: bool = False
+
     @property
     def stage_fragment(self) -> str:  # type: ignore[override]
         return f"{self.fill_fragment.strip()}\n\n{self.remix_fragment.strip()}"
@@ -62,6 +67,10 @@ class RemixFillStage(JsonStage):
             )
             parts.append(f"```json\n{objects_json}\n```")
 
+        notes = scratch.meta.get("app_notes") or []
+        if self.include_app_notes and notes:
+            parts.append(app_notes_block(notes))
+
         parts.append(f"User edit request:\n{edit_prompt}")
         parts.append(
             f"Emit the FULL updated `{self.parent_slice_key}` slice (not a "
@@ -70,6 +79,52 @@ class RemixFillStage(JsonStage):
         )
 
         return [{"role": "user", "content": "\n\n".join(parts)}]
+
+
+# Limits on what a client may put in front of the model.
+MAX_APP_NOTES = 12
+MAX_APP_NOTE_CHARS = 900
+
+
+def clean_app_notes(value: object) -> list[str]:
+    """Coerce the request's `app_notes` to a short list of short strings.
+
+    The field is optional (older frontends do not send it) and comes from the
+    browser, so anything that is not a non-empty string is dropped, and both the
+    count and each note's length are capped.
+    """
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            continue
+        text = " ".join(item.split())
+        if not text:
+            continue
+        out.append(text[:MAX_APP_NOTE_CHARS])
+        if len(out) >= MAX_APP_NOTES:
+            break
+    return out
+
+
+def app_notes_block(notes: list[str]) -> str:
+    """The app's notes about the parent, as a block for the user message.
+
+    These are facts the runtime derived and is showing the user in the
+    information box (2026-12-12). The JSON alone does not show them: a grounded
+    container's `y` looks like a height and is ignored. First specimen: "raise
+    the hoop to 10 feet and keep it there" set `y` and `isStatic` and left the
+    container grounded (#1639 -> #1640).
+    """
+    lines = "\n".join(f"- {n}" for n in notes)
+    return (
+        "What the app is showing the user about the CURRENT simulation (facts the "
+        "runtime derived; the JSON alone does not show them):\n"
+        f"{lines}\n"
+        "If the edit request is about one of these, make the JSON change that note "
+        "names. Otherwise leave these objects as they are."
+    )
 
 
 def _last_user_message(history: list[dict]) -> str:
@@ -195,4 +250,9 @@ def _summarize_output_group(group: dict) -> str:
     return f"\"{title}\": [{', '.join(value_strs) or '—'}]"
 
 
-__all__ = ["RemixFillStage", "parent_summary_for_router"]
+__all__ = [
+    "RemixFillStage",
+    "parent_summary_for_router",
+    "clean_app_notes",
+    "app_notes_block",
+]

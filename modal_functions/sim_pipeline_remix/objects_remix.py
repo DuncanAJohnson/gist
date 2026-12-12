@@ -18,6 +18,7 @@ class ObjectsRemixStage(RemixFillStage):
     fill_fragment = objects_fill_fragment
     remix_fragment = objects_remix_fragment
     include_objects_context = False  # the slice IS the objects array
+    include_app_notes = True
 
     def extra_blocks(self, scratch: Scratch) -> str:
         return manifest_names_block()

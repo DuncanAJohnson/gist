@@ -150,6 +150,41 @@ export function synthesizeGridRenderable(
 }
 
 /**
+ * The gravity readout (2026-12-11, Bill's proposal B, indicator half; moved
+ * onto the canvas 2026-12-12 so a teacher or student sees it). In the VM drive
+ * of 2026-12-12, 5 of 32 generated sims had `gravity: 0` that the prompt never
+ * asked for, and nothing on screen said so.
+ *
+ * Information, not a warning: a top-down sim is right to have gravity off, so
+ * the box is neutral. Read only. zIndex -5 puts it over the grid (-20) and
+ * walls (-10) and under the sprites (0), so objects move over it.
+ *
+ * `gravity` is `environment.gravity` as authored, in the sim's own length unit
+ * per s². A button to change gravity is a separate, undecided step: it must put
+ * gravity in the frame-cache key (invariant #13).
+ */
+export function synthesizeGravityLabelRenderable(
+  gravity: number,
+  unitLabel: string,
+  zoomFactor: number = 1,
+): PixelRenderable {
+  const shown = Number(gravity.toPrecision(4));
+  return {
+    id: '__gravity_label',
+    source: { type: 'fixed', x: 0, y: 0, angle: 0 },
+    visual: {
+      type: 'corner-label',
+      caption: 'Gravity',
+      text: gravity === 0 ? `off (0 ${unitLabel}/s²)` : `${shown} ${unitLabel}/s²`,
+      playWidthPx: SIMULATION_WIDTH * zoomFactor,
+      playHeightPx: SIMULATION_HEIGHT * zoomFactor,
+    },
+    opacity: 1,
+    zIndex: -5,
+  };
+}
+
+/**
  * Vector-arrow renderables for a physics object with one or more `showVectors`
  * entries. Each entry is either a shorthand kind string ("velocity",
  * "force-net", …) or a full {kind, color?, label?, …} config. Returns one

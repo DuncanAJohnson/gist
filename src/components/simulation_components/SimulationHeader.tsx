@@ -18,6 +18,8 @@ interface SimulationHeaderProps {
   onEdit?: (json: any, userPrompt: string | null) => void;
   simulationId?: number;
   currentJSON?: any;
+  /** Facts about the sim's start, sent with a remix request (`buildRemixNotes`). */
+  remixNotes?: readonly string[];
 }
 
 function SimulationHeader({
@@ -26,6 +28,7 @@ function SimulationHeader({
   onEdit,
   simulationId,
   currentJSON,
+  remixNotes,
 }: SimulationHeaderProps) {
   const { t } = useLanguage();
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -250,6 +253,7 @@ function SimulationHeader({
                 <CreateSimulation
                   isOpen={showEditPopup}
                   existingJSON={currentJSON}
+                  remixNotes={remixNotes}
                   onJSONExtracted={handleJSONExtracted}
                   onClose={() => setShowEditPopup(false)}
                   onStreamingChange={setEditPopupLocked}

@@ -40,6 +40,7 @@ from pipeline import (
     progress_event,
 )
 
+from ._base import clean_app_notes
 from .assemble import assemble_remix_config
 from .controls_remix import ControlsRemixStage
 from .graphs_remix import GraphsRemixStage
@@ -177,6 +178,7 @@ async def run_remix_pipeline(
     *,
     model: str | None = None,
     provider: str | None = None,
+    app_notes: object = None,
 ) -> dict:
     """Non-streaming convenience wrapper. Drains the SSE generator and returns
     the assembled config dict. Raises RemixFallback on a needs-skeleton verdict
@@ -186,7 +188,7 @@ async def run_remix_pipeline(
     error: str | None = None
     fallback_reason: str | None = None
     async for event in run_remix_pipeline_sse(
-        messages, parent_json, model=model, provider=provider
+        messages, parent_json, model=model, provider=provider, app_notes=app_notes
     ):
         if not event.startswith("data: "):
             continue
@@ -222,11 +224,13 @@ async def run_remix_pipeline_sse(
     *,
     model: str | None = None,
     provider: str | None = None,
+    app_notes: object = None,
 ) -> AsyncIterator[str]:
     """Yield SSE events while the remix pipeline runs."""
     scratch = Scratch()
     scratch.history = list(messages)
     scratch.meta["parent_json"] = parent_json
+    scratch.meta["app_notes"] = clean_app_notes(app_notes)
 
     pipeline_started = time.monotonic()
     logger.info(
