@@ -3,13 +3,18 @@
 Written 2026-12-11 by the GIST session, for Bill. It answers Part 2 of
 `../Handoff_Prompt_for_gist_2026-12-11_skolegpt_drive_fixes.md`.
 
-**Status, updated 2026-12-11:** on Bill's instruction, C half 1, C half 2 and
-the gravity indicator are built (record:
-`GIST_LLM_Context_and_Prompting.md` 3.13). The gravity button, the seating
-chip and the remix change are not decided. The text below is the assessment
-as written before any of it was built. Part 1 of the
-same handoff (partial vectors, white graph lines) is built and recorded in
-`GIST_LLM_Context_and_Prompting.md` 3.11 and 3.12.
+**Status, rewritten 2026-12-12.** The record of what was built is
+`GIST_LLM_Context_and_Prompting.md` 3.11 to 3.13; this file is the assessment
+as written on 2026-12-11, before any of it was built.
+
+| Proposal | Outcome |
+|---|---|
+| A: seating chip with an on/off button | The information is shipped, as lines in the information box on every sim. The on/off button is not decided. |
+| B: gravity indicator and button | The indicator is shipped: in the information box, and drawn on the canvas top right. The button is not decided. |
+| C: the slider is the visible truth | Shipped: the slider is the starting setting from first load, a disagreeing slider is reported, and the Tweak JSON panel says so. |
+| Remix side of R7 | Not built as assessed. What shipped is broader: the box's facts go to the remix model as notes, confirmed by Bill on #1639. |
+
+All of it is in commit `6ff381c`, deployed 2026-12-12.
 
 Source: VM drive `2026-12-12-skolegpt` (32 generations, 7 remixes, on live
 `b427842`), report at `../../VM_Agent_Testing_of_Gist/2026-12-12-skolegpt/`.
