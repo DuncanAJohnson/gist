@@ -6,7 +6,7 @@ How the LLM side of GIST is wired today, the latent issues in that wiring, and c
 - **Model:** SkoleGPT is Gemma 4 with thinking off, sent under the full model name, JSON mode on (1.6, 3.9, 3.10). Live.
 - **Last drive:** VM `2026-12-12-skolegpt` on live: 32 of 32 generations finished, 21 of 32 usable. Its repeated causes and what was done are in 3.11 to 3.13.
 - **Shipped from that drive** (commit `6ff381c`, deployed, frontend and remix backend): partial vectors completed (3.11); faint graph lines recoloured (3.12); a slider is the starting setting; the information box on every sim; notes about the sim's derived state sent with every remix (3.13). Bill confirmed the remix notes on #1639: the hoop request now produces `"mode": "free"` inside `container`.
-- **Beta notice** (3.14): built 2026-12-12, not yet committed or deployed. A Beta tag in the nav bar, one line in the information box, a hint by every prompt field, and `/docs/facing#beta`. The Danish is a model's draft, not checked by a Danish speaker.
+- **Beta notice** (3.14): built 2026-12-12, committed as `70bad86` and live since 2026-12-12 16:00 EST (bundle `index-ChdWeP7k.js`). A Beta tag in the nav bar, one line in the information box, a hint by every prompt field, and `/docs/facing#beta`. The Danish is a model's draft, not checked by a Danish speaker.
 - **Open:** the gravity on/off button and the seating on/off button are not decided. The information box and the teacher sections are first-draft wording. The sentence that tells the model to match a graph line to its object stays (Bill). "10 feet" in a metre sim became `y: 10`: seen once, not acted on.
 - **Standing stance:** a derived fact the JSON does not show goes to the model as per-request state (`app_notes`), not as a new sentence in `gist_instructions.py`.
 
@@ -324,7 +324,9 @@ Bill's proposals for letting a teacher repair a common fault on the spot: a seat
 **Not driven:** dragging an object that has a position slider, and an in-place Tweak JSON edit, after the first-load pass. Both are expected to work from the code (a drag already moves the slider; an in-place edit already arms the post-rebuild pass).
 
 **Not built, not decided:** the gravity button, the seating chip, and the remix-side handling of R7.
-### 3.14 ✅ The beta notice — built 2026-12-12 (working contract item Z)
+### 3.14 ✅ The beta notice — built, committed (`70bad86`) and live 2026-12-12 (working contract item Z)
+
+**Deploy state.** Live. Fetched 2026-12-12 at 16:00 EST: `gist-bill-dev.vercel.app` serves `index-ChdWeP7k.js`, the same name as a local build of `a98bfa0`, and it holds `beta-tag`, `sim-info-beta-link`, `create-beta-hint` and both languages' box line, with the Modal and Supabase hosts inlined. A first deploy did not reach production: at 15:58 the site still served the `6ff381c` build, and Bill redeployed. Not driven on live.
 
 The drive's faults that are not prevented (3.13) are covered by an honest notice. Brief: `../Handoff_Prompt_for_gist_2026-12-12_beta_notice.md`. Bill's decisions on 2026-12-12: four places; the box line on every simulation; the name is "GIST"; the information box keeps its closed state only until reload, as before.
 
