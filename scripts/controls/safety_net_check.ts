@@ -23,6 +23,8 @@
 import { completeVector, scaleObjectToSI, angleUnitToRadians } from '../../src/lib/unitConversion';
 import { expandObjects, checkSliderOverrides } from '../../src/lib/objectExpansion';
 import { atControlPositions, findOffCanvasObjects } from '../../src/lib/offCanvas';
+import { isAirSwitch, initialAirEnabled } from '../../src/lib/airSwitch';
+import { resolveControlWrites } from '../../src/lib/controlWrites';
 import { findMisplacedContainerMode } from '../../src/lib/containerExpansion';
 import { findSeating, describeSeating, describeGravity, buildRemixNotes } from '../../src/lib/simInfo';
 import { clearDiagnostics, getDiagnosticsSnapshot } from '../../src/lib/diagnosticsBus';
@@ -248,6 +250,20 @@ ok('box list', findMisplacedContainerMode([stray] as never[]), [{ id: 'hoop', mo
 yes('stray mode does not unseat it: the ignored-y report still fires', cy(stray).length === 1);
 yes('remix note tells the model to remove it',
   buildRemixNotes({ gravity: 9.8, unitLabel: 'm', seating: [], offCanvas: [], ignoredContainerY: [], misplacedContainerMode: [{ id: 'hoop', mode: 'free' }], sceneWidth: 20, sceneHeight: 15 })[1].includes('Remove it from there'));
+
+console.log('\n11. the model\'s air-resistance switch (B19, #1652)');
+const airSw = { type: 'toggle', label: 'Air Resistance', targetObj: 'environment', property: 'airResistance.enabled', defaultValue: false };
+yes('a toggle on environment / airResistance.enabled is the air switch', isAirSwitch(airSw));
+yes('a slider on the same path is not', !isAirSwitch({ ...airSw, type: 'slider' }));
+yes('a toggle on an object is not', !isAirSwitch({ ...airSw, targetObj: 'ball' }));
+yes('another environment property is not', !isAirSwitch({ ...airSw, property: 'gravity' }));
+ok('no switch: the environment decides (on)', initialAirEnabled(true, []), true);
+ok('no switch: the environment decides (unset)', initialAirEnabled(undefined, []), false);
+ok('switch off, environment on: the switch is the starting setting', initialAirEnabled(true, [airSw]), false);
+ok('switch on, environment off: the switch is the starting setting', initialAirEnabled(false, [{ ...airSw, defaultValue: true }]), true);
+yes('the switch writes nothing to a body',
+  resolveControlWrites([airSw] as unknown as ControlConfig[], { 'Air Resistance': 1 }, () => undefined).length === 0 &&
+  resolveControlWrites([airSw] as unknown as ControlConfig[], { 'Air Resistance': 0 }, () => undefined).length === 0);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

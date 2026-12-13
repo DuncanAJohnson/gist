@@ -11,6 +11,7 @@ import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
 import SimInfoBox from './simulation_components/SimInfoBox';
 import { buildRemixNotes, findSeating } from '../lib/simInfo';
+import { initialAirEnabled, isAirSwitch } from '../lib/airSwitch';
 import { findIgnoredContainerY, findMisplacedContainerMode } from '../lib/containerExpansion';
 import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
@@ -343,7 +344,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     // sim resets the toggle to whatever the new sim's environment declares.
     // Within a single sim, the user's debug-panel override persists until
     // they navigate away or reset.
-    setAirResistanceMode(config.environment.airResistance?.enabled ? 'quadratic' : 'off');
+    setAirResistanceMode(initialAirEnabled(config.environment.airResistance?.enabled, config.controls) ? 'quadratic' : 'off');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [simulationId]);
 
@@ -850,7 +851,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // diorama-scoped linear-A formulation.
   type AirResistanceMode = 'off' | 'quadratic';
   const [airResistanceMode, setAirResistanceMode] = useState<AirResistanceMode>(
-    () => (environment.airResistance?.enabled ? 'quadratic' : 'off'),
+    () => (initialAirEnabled(environment.airResistance?.enabled, controls) ? 'quadratic' : 'off'),
   );
   // Ref so handleUpdate (useCallback) reads the current mode without rebinding
   // on every toggle — same pattern as isRunningRef.
@@ -1207,12 +1208,33 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       return;
     }
 
+    // The model's air-resistance switch is aimed at the environment, not at a
+    // body: it drives the air mode (src/lib/airSwitch.ts).
+    if (isAirSwitch(control)) {
+      setAirResistanceMode(value ? 'quadratic' : 'off');
+      return;
+    }
+
     if (!control.property) return;
     applyControlWrites(
       { ...controlValues, [control.label]: value },
       { only: { targetObj: control.targetObj, property: control.property } },
     );
   }, [applyControlWrites, controlValues]);
+
+  // The Debug Mode menu and the model's switch show one setting: a change in
+  // the menu moves the switch too, so the page never shows "off" while the
+  // physics runs with air.
+  const handleAirResistanceModeChange = useCallback((mode: AirResistanceMode) => {
+    setAirResistanceMode(mode);
+    const switches = controls.filter(isAirSwitch);
+    if (switches.length === 0) return;
+    setControlValues((prev) => {
+      const next = { ...prev };
+      for (const c of switches) next[c.label] = mode === 'quadratic' ? 1 : 0;
+      return next;
+    });
+  }, [controls]);
 
   // Per-ENGINE-STEP hook (Goal-2 Phase 1). Hands every dynamic body its
   // resolved applied force before each adapter.step().
@@ -1531,7 +1553,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       // slider positions: the two modes have to agree, or the mode becomes a
       // variable in the experiment.
       setControlValues(seedControlValues(next.controls ?? []));
-      setAirResistanceMode(next.environment.airResistance?.enabled ? 'quadratic' : 'off');
+      setAirResistanceMode(initialAirEnabled(next.environment.airResistance?.enabled, next.controls) ? 'quadratic' : 'off');
       //  - `pixelsPerUnit` is the zoom slider's session state, seeded from the
       //    config at mount. The physics walls and wall renderables read
       //    `configPixelsPerUnit` STRAIGHT from the config (deliberately — so
@@ -2449,7 +2471,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             onPositionIterationsChange={setPositionIterations}
             positionIterationsDisabled={isRunning || precomputeState === 'precomputing'}
             airResistanceMode={airResistanceMode}
-            onAirResistanceModeChange={setAirResistanceMode}
+            onAirResistanceModeChange={handleAirResistanceModeChange}
             airResistanceDisabled={isRunning || precomputeState === 'precomputing'}
             debugForceN={debugForceN}
             onDebugForceChange={setDebugForceN}

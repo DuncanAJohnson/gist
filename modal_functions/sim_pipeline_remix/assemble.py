@@ -58,10 +58,16 @@ def _drop_orphaned_references(config: dict) -> None:
     valid_ids = {obj.get("id") for obj in objects if isinstance(obj, dict)}
 
     # Controls: drop entire control if its targetObj is gone.
+    # A control aimed at "environment" is kept (2026-12-13): the model writes
+    # its air-resistance switch that way, the frontend honours it
+    # (src/lib/airSwitch.ts), and before this every remix deleted it.
+    # Graph lines and outputs below are NOT given the exception: nothing reads
+    # an "environment" target there.
+    control_targets = valid_ids | {"environment"}
     controls = config.get("controls") or []
     kept_controls = []
     for ctrl in controls:
-        if isinstance(ctrl, dict) and ctrl.get("targetObj") in valid_ids:
+        if isinstance(ctrl, dict) and ctrl.get("targetObj") in control_targets:
             kept_controls.append(ctrl)
         else:
             logger.warning(

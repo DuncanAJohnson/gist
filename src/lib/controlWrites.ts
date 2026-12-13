@@ -1,5 +1,6 @@
 import type { ControlConfig } from '../schemas/simulation';
 import { unitScaleFor, type SIObjectConfig } from './unitConversion';
+import { isAirSwitch } from './airSwitch';
 
 /**
  * ONE PLACE DECIDES WHAT A CONTROL WRITES TO A BODY (2026-12-11).
@@ -52,7 +53,8 @@ export type AuthoredValueLookup = (targetObj: string, property: string) => numbe
  * One write per (targetObj, property), in order of first appearance. The order
  * of a slider and a toggle on the same property does not matter.
  *
- * Skipped: controls with no property, `ramp.*` / `bench.*` paths, and a
+ * Skipped: controls with no property, `ramp.*` / `bench.*` paths, the
+ * air-resistance switch (`airSwitch.ts`), and a
  * numeric property whose toggle is on while no slider and no authored value
  * can be found (nothing to restore, so nothing is written).
  */
@@ -73,6 +75,8 @@ export function resolveControlWrites(
   for (const c of controls) {
     if (!c.property || isExpansionControlProperty(c.property)) continue;
     if (c.type !== 'slider' && c.type !== 'toggle') continue;
+    // Aimed at the environment, not a body: it sets the air mode instead.
+    if (isAirSwitch(c)) continue;
     const key = `${c.targetObj}\u0000${c.property}`;
     let g = groups.get(key);
     if (!g) {
