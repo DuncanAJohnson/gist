@@ -214,6 +214,18 @@ yes('grounded container: says the written y has no effect', hoopNotes[1].include
 yes('grounded container at y 0: same note without the y clause',
   notesFor([{ ...hoop, y: 0 }])[1].includes('"mode":"free"') && !notesFor([{ ...hoop, y: 0 }])[1].includes('has no effect'));
 ok('free container: gravity only', notesFor([{ ...hoop, container: { ...hoop.container, mode: 'free' } }]).length, 1);
+yes('grounded container, height unknown: y is the centre, h plus half its height',
+  hoopNotes[1].includes("CENTRE, not of its bottom") && hoopNotes[1].includes('h plus half its height'));
+const hoopExpanded = quiet(() => expandObjects([hoop] as unknown as ObjectConfig[], env));
+const hoopTall = buildRemixNotes({
+  gravity: 9.8, unitLabel: 'm', seating: findSeating([hoop] as unknown as ObjectConfig[], [], hoopExpanded),
+  offCanvas: [], ignoredContainerY: [], sceneWidth: 20, sceneHeight: 15,
+})[1];
+const hoopH = hoopExpanded[0].height as number;
+yes('grounded container, height from the expansion: the note carries the half-height (VM O5)',
+  hoopH > 0 && hoopTall.includes(`set y to h + ${Math.round(hoopH * 50) / 100} `));
+const ballNote = notesFor([{ ...base, id: 'bowl', x: 5, height: 4, seatOn: 'ground' }])[1];
+yes('seatOn, 4 m tall: bottom at 3 m means y = 5', ballNote.includes('set y to h + 2 ') && ballNote.includes('means y = 5)'));
 yes('seatOn: says to remove seatOn', notesFor([{ ...base, id: 'crate', x: 5, seatOn: 'ground' }])[1].includes('remove seatOn'));
 yes('seatOn under a height slider: names the slider',
   notesFor([{ ...base, id: 'ball', x: 5, seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 5)])[1].includes('position.y slider'));

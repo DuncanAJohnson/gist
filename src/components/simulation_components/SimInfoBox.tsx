@@ -30,9 +30,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const MAX_LISTED = 3;
 
 /**
- * THE INFORMATION BOX ON THE CANVAS (2026-12-12, Bill's direction; first-draft
- * wording and layout, to be refined). One amber box at the top of every
- * simulation, closable with ×, holding what a teacher should know about the
+ * THE INFORMATION BOX (2026-12-12, Bill's direction; first-draft wording and
+ * layout, to be refined). One amber box above every simulation, holding what a teacher should know about the
  * scene's start: gravity, who is seated on what, and any notice.
  *
  * It replaces two separate strips, `OffCanvasNotice` (2026-12-04) and
@@ -49,10 +48,12 @@ const MAX_LISTED = 3;
  * the picture is probably not what was asked for and use ⚠; with any notice
  * present the box's own icon is ⚠ too.
  *
- * Closing leaves a small button in the same corner to reopen it. The box
- * reopens by itself when a NEW notice appears, so a closed box cannot hide a
- * problem introduced by a later edit. Closed state lasts until the page is
- * reloaded.
+ * PLACEMENT (2026-12-13, Bill; VM finding O1): the box is in the page flow
+ * ABOVE the simulation area and never overlays the canvas. It collapses to
+ * one line in the same place instead of closing: icon, "About this
+ * simulation", "Beta", and the number of notices. It starts open on each
+ * load and reopens by itself when a NEW notice appears, so a collapsed box
+ * cannot hide a problem introduced by a later edit.
  *
  * The off-canvas remedy text is kept from `OffCanvasNotice`: the zoom slider
  * cannot reveal these objects (it floors at the declared scale), so the only
@@ -82,21 +83,7 @@ function SimInfoBox({
   }, [noticeKey]);
 
   const icon = hasNotice ? '⚠' : 'ⓘ';
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="pointer-events-auto self-start rounded-md border border-amber-300 bg-amber-50/95 px-2 py-1 text-[13px] font-semibold text-amber-950 shadow-sm hover:bg-amber-100"
-        title="Show information about this simulation"
-        aria-label="Show information about this simulation"
-        data-testid="sim-info-open"
-      >
-        {icon}
-      </button>
-    );
-  }
+  const nNotices = offCanvas.length + ignoredContainerY.length + misplacedContainerMode.length;
 
   const listedOff = offCanvas.slice(0, MAX_LISTED);
   const hiddenOff = offCanvas.length - listedOff.length;
@@ -106,27 +93,40 @@ function SimInfoBox({
 
   return (
     <div
-      className="rounded-md border border-amber-300 bg-amber-50/95 px-3 py-2 shadow-sm"
+      className="rounded-md border border-amber-300 bg-amber-50 shadow-sm"
       role="status"
       data-testid="sim-info-box"
+      data-state={open ? 'open' : 'collapsed'}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-semibold text-amber-950 leading-snug">
+      {/* The whole header line is the collapse control. Its test id says what
+          a click does: `sim-info-close` collapses, `sim-info-open` expands. */}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 !rounded-md !bg-transparent !px-3 !py-1.5 text-left !text-[13px] !font-semibold !text-amber-950 hover:!bg-amber-100 !shadow-none !border-0"
+        aria-expanded={open}
+        title={open ? 'Collapse' : 'Show information about this simulation'}
+        data-testid={open ? 'sim-info-close' : 'sim-info-open'}
+      >
+        <span className="leading-snug">
           {icon} About this simulation
-        </p>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="pointer-events-auto -mt-0.5 rounded !bg-transparent !px-1.5 !py-0.5 !text-[16px] leading-none !text-amber-900 hover:!bg-amber-200 !shadow-none !border-0"
-          title="Close"
-          aria-label="Close information box"
-          data-testid="sim-info-close"
-        >
-          ×
-        </button>
-      </div>
+          <span className="font-normal text-amber-900">
+            {' · '}{t('beta.tag')}
+            {nNotices > 0 ? (
+              <span data-testid="sim-info-notice-count">
+                {' · '}{nNotices === 1 ? '1 notice' : `${nNotices} notices`}
+              </span>
+            ) : null}
+          </span>
+        </span>
+        <span className="shrink-0 text-[12px] font-normal text-amber-900" aria-hidden="true">
+          {open ? 'Hide ▴' : 'Show ▾'}
+        </span>
+      </button>
 
-      <ul className="mt-1 space-y-0.5 text-[12px] text-amber-900 leading-snug">
+      {open ? (
+      <div className="px-3 pb-2">
+      <ul className="space-y-0.5 text-[12px] text-amber-900 leading-snug">
         {/* The beta line is a FACT: it must never join `noticeKey` or turn
             the box's icon to ⚠. The only translated line in the box so far. */}
         <li data-testid="sim-info-beta">
@@ -135,7 +135,7 @@ function SimInfoBox({
             href="/docs/facing#beta"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline pointer-events-auto"
+            className="underline"
             data-testid="sim-info-beta-link"
           >
             {t('beta.boxLink')}
@@ -152,7 +152,7 @@ function SimInfoBox({
               href="/docs/facing#seating"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline pointer-events-auto"
+              className="underline"
             >
               More about seating
             </a>
@@ -196,7 +196,7 @@ function SimInfoBox({
               href="/docs/facing#containers"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline pointer-events-auto"
+              className="underline"
             >
               More about containers
             </a>
@@ -222,13 +222,15 @@ function SimInfoBox({
               href="/docs/facing#containers"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline pointer-events-auto"
+              className="underline"
             >
               More about containers
             </a>
           </p>
         </div>
       )}
+      </div>
+      ) : null}
     </div>
   );
 }

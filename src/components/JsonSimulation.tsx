@@ -538,7 +538,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   const misplacedContainerMode = useMemo(() => findMisplacedContainerMode(objects), [objects]);
 
   // Who starts seated on what, for the information box.
-  const seating = useMemo(() => findSeating(objects, controls), [objects, controls]);
+  const seating = useMemo(
+    () => findSeating(objects, controls, expandedObjects),
+    [objects, controls, expandedObjects],
+  );
 
   // The information box's content, reworded for the remix LLM and sent with a
   // remix request, so it can act on state the JSON does not show.
@@ -2360,6 +2363,23 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         onEdit={canPersist ? handleEdit : undefined}
       />
 
+      {/* The information box: in the page flow above the whole simulation
+          area, never over the canvas (2026-12-13, VM finding O1). The wrapper
+          repeats the grid's width and side padding in BaseSimulation so the
+          box lines up with the panels below it. */}
+      <div className="max-w-[1800px] mx-auto px-3 pt-3 md:px-5 md:pt-5 xl:px-8">
+        <SimInfoBox
+          gravity={gravityMagnitude}
+          unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
+          seating={seating}
+          offCanvas={offCanvasObjects}
+          ignoredContainerY={ignoredContainerY}
+          misplacedContainerMode={misplacedContainerMode}
+          sceneWidth={sceneWidth}
+          sceneHeight={sceneHeight}
+        />
+      </div>
+
       <BaseSimulation
         physicsEngine={activeEngine}
         precomputeTimestepSeconds={1 / precomputeTimestepHz}
@@ -2373,24 +2393,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         onCanvasClick={handleCanvasClick}
         pickingPosition={pickingPosition}
       >
-        {/* Off-canvas notice — overlays the top of the canvas cell (col 2 /
-            row 1), which is the only cell always free of a Panel, and the one
-            place where it reads as attached to the view it is describing. */}
-        {/* pointer-events-none: the canvas under this owns click handling
-            for position-picking, so a notice must never swallow a click. */}
-        <div className="col-start-2 row-start-1 self-start justify-self-stretch z-10 m-2 md:m-3 pointer-events-none flex flex-col gap-2">
-          <SimInfoBox
-            gravity={gravityMagnitude}
-            unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
-            seating={seating}
-            offCanvas={offCanvasObjects}
-            ignoredContainerY={ignoredContainerY}
-            misplacedContainerMode={misplacedContainerMode}
-            sceneWidth={sceneWidth}
-            sceneHeight={sceneHeight}
-          />
-        </div>
-
         {/* Playback + Controls */}
         <div className="col-start-1 row-start-1 flex flex-col gap-4">
           <Panel title="Playback">

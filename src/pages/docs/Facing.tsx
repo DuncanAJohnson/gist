@@ -164,13 +164,15 @@ function Facing() {
     >
       <Note title="Draft page">
         This is an early, teacher-facing page. It says what to expect from a beta,
-        and covers four features: which way
+        and covers five things: which way
         objects face, <a href="#engines" className="underline">which physics
         engine to use</a>,{' '}
         <a href="#containers" className="underline">cups, hoops and other
-        containers</a>, and{' '}
+        containers</a>,{' '}
         <a href="#seating" className="underline">starting an object on a
-        surface</a>. GIST is in beta, and this page will become part of a
+        surface</a>, and{' '}
+        <a href="#remix" className="underline">how to word a Remix
+        request</a>. GIST is in beta, and this page will become part of a
         fuller teacher guide later.
       </Note>
 
@@ -188,9 +190,9 @@ function Facing() {
         <li>
           <strong>The scene may not be the one you asked for.</strong> An object
           can start in the wrong place, out of view, or with a setting you did
-          not ask for. The amber box at the top of each simulation lists what
-          GIST can tell about the start: gravity, what is resting on what, and
-          anything out of view.
+          not ask for. The amber box above each simulation lists what GIST can
+          tell about the start: gravity, what is resting on what, and any
+          object entirely out of view.
         </li>
         <li>
           <strong>Shapes are approximate.</strong> Each picture collides as a
@@ -443,7 +445,8 @@ function Facing() {
           &ldquo;make the hoop a free container at a height of 3 m, and make it
           static&rdquo;
         </em>
-        .
+        . There are worked examples under{' '}
+        <a href="#remix" className="underline">how to word a Remix request</a>.
       </p>
       <p>
         <strong>In the simulation&apos;s JSON</strong>, make two changes to the
@@ -510,7 +513,7 @@ function Facing() {
       <h2>What you will see</h2>
       <ul>
         <li>
-          The information box at the top of the simulation lists each seated
+          The information box above the simulation lists each seated
           object and what it sits on, for example{' '}
           <em>&ldquo;crate&rdquo; starts sitting on the floor</em>.
         </li>
@@ -601,6 +604,76 @@ function Facing() {
         Cups and other containers are seated on the floor without a{' '}
         <code>seatOn</code> line. See{' '}
         <a href="#containers">Cups, hoops and other containers</a>.
+      </p>
+
+      <hr />
+
+      {/* #remix (2026-12-13, Bill): the words that cue the model. Every
+          example here was run on live; the sim numbers are in
+          GIST_LLM_Context_and_Prompting.md. Add a row only for a request
+          that has been tried, and say what it produced. */}
+      <h1 id="remix" className="!text-2xl !mb-2 scroll-mt-24">How to word a Remix request</h1>
+      <p>
+        A simulation is a small program, and Remix is how you ask an AI model
+        to edit it. The model reads your words literally and changes as little
+        as it can. Some words reliably produce the change you want and some do
+        not, so it helps to know a few of them.
+      </p>
+      <Note title="The rule">
+        Say everything the object needs in one request: which object, where it
+        goes (a number and a unit), and whether it stays there. Then read the
+        amber box above the new simulation to check what you got.
+      </Note>
+
+      <h2>Three habits</h2>
+      <ul>
+        <li>
+          <strong>Use the object&apos;s name</strong> as the amber box writes
+          it, for example <em>the cup</em> for{' '}
+          <em>&ldquo;cup&rdquo; starts sitting on the floor</em>.
+        </li>
+        <li>
+          <strong>Give a number and a unit</strong>: <em>3 metres</em>, not{' '}
+          <em>higher</em>.
+        </li>
+        <li>
+          <strong>Ask for the position and for staying there together.</strong>{' '}
+          To the model these are two separate settings. If you ask for one, it
+          may leave the other as it was, or undo it.
+        </li>
+      </ul>
+
+      <h2>Example: a cup up in the air</h2>
+      <p>
+        The starting simulation has a cup standing on the floor. The goal is a
+        cup that hangs 3 metres up and does not fall.
+      </p>
+      <ul>
+        <li>
+          <em>&ldquo;Raise the cup to 3 meters.&rdquo;</em> The cup moved up to
+          3 metres, and then fell when Play was pressed. Nothing in the request
+          said it should stay.
+        </li>
+        <li>
+          <em>&ldquo;Make sure the cup stays put.&rdquo;</em> Asked next, on its
+          own. The model made the cup immovable and also set it back on the
+          floor. It read &ldquo;stays put&rdquo; as &ldquo;resting on the
+          floor&rdquo;.
+        </li>
+        <li>
+          <em>
+            &ldquo;Lift the cup to 3 meters and make sure it stays put.&rdquo;
+          </em>{' '}
+          This worked: the cup hangs with its bottom 3 metres up and does not
+          move.
+        </li>
+      </ul>
+      <p>
+        If a request does not work after two tries, it is usually quicker to
+        make the change yourself with Tweak JSON. The sections on{' '}
+        <a href="#containers" className="underline">containers</a> and{' '}
+        <a href="#seating" className="underline">seating</a> show the lines to
+        change.
       </p>
     </DocsLayout>
   );

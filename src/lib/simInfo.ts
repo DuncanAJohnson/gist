@@ -19,6 +19,10 @@ export interface SeatingFact {
   /** For a container: its own `container` object rewritten with `mode: "free"`,
    *  as JSON text. The remix note shows it so the model copies the placement. */
   freeContainerJson?: string;
+  /** The object's height in the sim's unit, when known: a container's comes
+   *  from its expansion. The remix note uses half of it to turn "bottom at
+   *  height h" into a centre `y` (VM finding O5, 2026-12-12). */
+  height?: number;
 }
 
 /**
@@ -34,7 +38,13 @@ export interface SeatingFact {
 export function findSeating(
   objects: readonly ObjectConfig[],
   controls: readonly ControlConfig[],
+  /** The expanded objects, for heights the authored config does not carry. */
+  expanded: readonly ObjectConfig[] = [],
 ): SeatingFact[] {
+  const heightOf = (o: ObjectConfig): number | undefined => {
+    const h = expanded.find((e) => e.id === o.id)?.height ?? o.height;
+    return typeof h === 'number' && Number.isFinite(h) && h > 0 ? h : undefined;
+  };
   const hasHeightSlider = (id: string) =>
     controls.some((c) => c.type === 'slider' && c.targetObj === id && c.property === 'position.y');
   const out: SeatingFact[] = [];
@@ -56,6 +66,7 @@ export function findSeating(
         ...(o.container
           ? { freeContainerJson: JSON.stringify({ ...o.container, mode: 'free' }) }
           : {}),
+        ...(heightOf(o) !== undefined ? { height: heightOf(o) } : {}),
       });
     }
   }
@@ -75,6 +86,21 @@ export function describeGravity(gravity: number, unitLabel: string): string {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * How to turn a resting height into `y`, for the remix model. `y` is the
+ * CENTRE, so "raise the cup to 3 meters" must not become `y: 3`: that left a
+ * tall cup through its shelf (VM finding O5) and put the centre of a 4 m ball
+ * at 3 m. With the height known the note carries the number.
+ */
+function centreArithmetic(what: string, height: number | undefined, unitLabel: string): string {
+  return height !== undefined
+    ? `y is the height of the ${what}'s CENTRE, not of its bottom. It is ${r2(height)} ${unitLabel} ` +
+        `tall, so for its bottom to be at height h, set y to h + ${r2(height / 2)} ` +
+        `(for example, bottom at 3 ${unitLabel} means y = ${r2(3 + height / 2)}).`
+    : `y is the height of the ${what}'s CENTRE, not of its bottom: for its bottom to be at ` +
+        `height h, set y to h plus half its height.`;
+}
 
 export interface RemixNotesInput {
   gravity: number;
@@ -119,7 +145,7 @@ export function buildRemixNotes(i: RemixNotesInput): string[] {
           `(1) Its "container" field must become exactly: "container": ${s.freeContainerJson ?? '{..., "mode": "free"}'} ` +
           `— "mode" goes inside the braces of "container", next to "innerWidth"; a "mode" written ` +
           `directly on the object, beside "id" and "x", does nothing. ` +
-          `(2) Set the object's y to the height of the container's centre. ` +
+          `(2) Set the object's y: ${centreArithmetic('container', s.height, i.unitLabel)} ` +
           `(3) If it should stay there instead of falling, add "isStatic": true directly on the ` +
           `object, beside "id" and "x" (not inside "container").`,
       );
@@ -127,7 +153,7 @@ export function buildRemixNotes(i: RemixNotesInput): string[] {
       notes.push(
         `Object "${s.id}" has seatOn, so it starts sitting on ${s.on}: its y is derived and ` +
           `the y written on it is ignored. To start it somewhere else, remove seatOn and set ` +
-          `y to the height of its centre.` +
+          `y: ${centreArithmetic('object', s.height, i.unitLabel)}` +
           (s.sliderWins
             ? ` It also has a position.y slider, and the slider's defaultValue decides where it starts.`
             : ''),
