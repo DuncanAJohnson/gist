@@ -1183,3 +1183,16 @@ is the point. Home if it graduates: a `/about` follow-on or
 narrative spine.
 
 ---
+
+## Parked on 2026-12-13 under the park-or-do rule (M9 and M8 session)
+
+One line each, as the MVP rule asks. Evidence is in
+`GIST_LLM_Context_and_Prompting.md` (the 2026-12-13 lines) and in the two
+handoff notes of that date in the folder above.
+
+- **SkoleGPT seats dropped objects on the floor** (11 of 13 drops and throws in the VM drives; 6 of 6 single-pass runs). Two fixes proposed: one sentence of exception in the prompt and schema, or a runtime rule that trusts a `y` well above the floor over `seatOn: "ground"`. Small. Parked by Bill until after M8.
+- **A remix can drop every control**: "Scale the sim down so the hammer is 20cm" on #1669 lost all three (#1670). Cause not looked at; size unknown.
+- **Controls SkoleGPT writes that do nothing**: sliders and toggles on `dragCoefficient`, sliders on the environment's air density, `gravity` aimed at an object, a `button` type. Not driven. Only the `airResistance.enabled` switch on `environment` works.
+- **No remix note for a free, non-static container**, so "make sure the cup stays put" sent it back to the floor (#1664). A few lines in `simInfo.ts`. Taught in `/docs/facing#remix` instead.
+- **The scene-scale wording** ("fine if it pops on canvas", the 10 to 80 unit clamp) is why first passes are tens of metres wide. Deliberate; Bill may tune it before the MVP.
+- **Single prompt against six staged calls**: needs a third arm (the full production prompt in one pass) to separate "one pass" from "shorter prompt". Tool: `modal_functions/byo_single_prompt.py`. Not before the MVP.
