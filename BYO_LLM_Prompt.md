@@ -1,4 +1,49 @@
-# BYO-LLM prompt — v3 (2026-12-04; v2 2026-12-03; v1 2026-12-02)
+# BYO-LLM prompt — v4 (2026-12-13; v3 2026-12-04; v2 2026-12-03; v1 2026-12-02)
+
+**v4 (2026-12-13) asks one question: is it the small model, or is it our
+prompt?** On SkoleGPT (Gemma), every dropped-object sim of the last two VM
+drives started its objects seated on the floor (`seatOn: "ground"`, B19 4 of 4)
+and at a large scale (a 4 to 5 m ball or hammer in a 60 m scene). Bill's own
+run of the task below on SkoleGPT, sim #1669, did both: hammer 5 m wide,
+feather 2 by 4 m, both `seatOn: "ground"` with `y: 0`, scene about 67 m wide,
+air on, and no air switch. v4 gives a strong model the same ask with the same
+rules, to see which of those habits follow the rules and which follow the
+model.
+
+For that comparison to mean anything, the three rules under test are ported
+here from the production prompt (`modal_functions/gist_instructions.py`) close
+to word for word, not rewritten in this file's own voice:
+
+1. **The scene-scale rule** (SKELETON stage: the action's time budget, the
+   free-fall table, the clamp to 10 to 80 units). Production derives
+   `pixelsPerUnit` from a `scene_dimension` the model picks; here the model
+   writes `pixelsPerUnit` itself, so one sentence converts.
+2. **The floor-seating paragraph** (FILL OBJECTS: "RESTING ON THE FLOOR").
+3. **The air-resistance fields** (`environment.airResistance`,
+   `dragCoefficient`, `referenceArea`, and the `force-drag` / `force-gravity`
+   arrows and paths), which this file did not have at all.
+
+Also added: `hammer`, `feather` and `parachute` to the sprite list. The task is
+swapped to Bill's ask, verbatim as stored on #1669, typo included; the v3 task
+is archived below.
+
+**What v4 cannot tell you.** This is one prompt in one pass; production runs
+six staged calls, each seeing only its own slice of the rules and the schema.
+A strong model that avoids a habit here shows the wording CAN be read
+correctly; it does not show the staged pipeline would have done the same. And
+a control aimed at `environment` (the air switch the small model invents) is
+deliberately not described here either, as in production: watch whether the
+model invents one.
+
+**What to record in the run log:** the scene width and the objects' sizes;
+whether either object has `seatOn`, and its `y`; whether air starts on, and
+whether there is any way on the page to turn it off; whether pressing Play
+shows anything fall.
+
+---
+
+*The v3 header follows, unchanged.*
+
 
 **What this is.** A single self-contained prompt a teacher pastes into *their own*
 chat session (free ChatGPT, Claude, a school-provided model) to get valid GIST
@@ -134,6 +179,25 @@ but the content inside it must obey every rule above.
   specks. Emit a table several metres tall and a marble a few tens of
   centimetres across instead. The physics stays correct because gravity and the
   equations do not care how big the scene is.
+- **Set the scene's scale from the action's time budget, NOT from how big the
+  real-world situation is.** The goal is for the main event (drop, throw,
+  collision, push) to resolve in 2 to 6 seconds: long enough for students to
+  read what is happening, short enough to stay engaging. Pick a target action
+  time `t` (lean toward 2 to 3 s for short snappy events such as collisions and
+  brief drops, 4 to 6 s for slower events such as a parachute or a
+  terminal-velocity demo), then compute the action span from the dominant
+  motion:
+  - Free fall from rest (height): span ≈ 0.5 · g · t². So t = 2 s gives 20 m;
+    t = 3 s gives 44 m; t = 4 s gives 78 m.
+  - Vertical toss upward (height): span ≈ v0² / (2·g).
+  - Horizontal projectile (width): span ≈ v0 · t.
+  - Collision or 1D push (width): span ≈ 2 · v_avg · t.
+
+  Add 20% padding (size = span × 1.2), then clamp to between 10 and 80 units:
+  below 10 the objects become absurdly large, above 80 they shrink until they
+  cannot be read. Most well-tuned scenes come out between 20 and 60 units. Then
+  set `pixelsPerUnit` so the scene has that size: 800 / size if the action runs
+  along the width, 600 / size if it runs along the height.
 
 ## Top-level shape
 
@@ -152,6 +216,13 @@ but the content inside it must obey every rule above.
 - `angleUnit`: one of "deg","rad","rot"
 - `pixelsPerUnit`: number
 - `physicsEngine`: "rapier" or "planck" — use "rapier"
+- `airResistance`: `{ "enabled": true, "airDensity": 1.225 }`. Include the
+  block ONLY when the request is about air resistance, drag, terminal velocity,
+  parachutes, falling objects with air, or any scenario where air's effect on
+  motion is the lesson. Otherwise OMIT the field entirely (it defaults to
+  disabled). Set `airDensity` to 1.225 for Earth at sea level; 0 for vacuum;
+  0.020 for Mars; 67 for Venus. When you include the block, set
+  `dragCoefficient` (and optionally `referenceArea`) on each object, below.
 
 `objects[]` — `id`, `x`, `y` are required:
 - `id`: unique string
@@ -164,6 +235,20 @@ but the content inside it must obey every rule above.
 - `velocity`: `{"x": n, "y": n}` OR `{"magnitude": n, "angle": n}`
 - `appliedForce`: a constant force in NEWTONS, same two forms. Use this for a
   push, never `acceleration`, when the lesson is about forces.
+- `dragCoefficient`, `referenceArea`: air-resistance fields, only relevant when
+  `environment.airResistance` is included. They tune how much drag each object
+  feels. When omitted, both default to shape-based values that produce visible
+  drag in canvas-scale drops.
+  - `dragCoefficient` (Cd, no unit): defaults to 0.47 for circles (sphere),
+    1.05 for rectangles (cube broadside), 1.0 for polygons. Override with 1.5
+    for parachutes, feathers and other high-drag objects, 1.28 for flat plates,
+    0.04 for streamlined shapes. Set `"dragCoefficient": 0` to opt this object
+    OUT of air resistance entirely, which is useful when you want one object to
+    free-fall as a reference while another experiences drag.
+  - `referenceArea` (m²): defaults to the object's bounding-box `width` (a
+    stand-in for projected frontal area in vertical-motion sims, treating the
+    2D world as a slice 1 m deep). Override only when the object travels mostly
+    horizontally, or when its shape implies a different frontal area.
 - `showVectors`: array of arrow kinds, e.g.
   `["velocity", "force-friction", "force-applied", "force-net"]`. An entry may
   instead be an object asking for that vector's COMPONENTS —
@@ -171,7 +256,11 @@ but the content inside it must obey every rule above.
   parts as two separate arrows instead of one resultant. That is the canonical
   projectile-motion view (horizontal part constant, vertical part growing), and
   listing both forms — `["velocity", {"kind": "velocity", "components": true}]`
-  — shows the resultant AND its parts together
+  — shows the resultant AND its parts together. The force kinds are
+  `"force-net"`, `"force-applied"`, `"force-friction"`, `"force-normal"`,
+  `"force-drag"` (air resistance) and `"force-gravity"`: the pieces of a
+  free-body diagram. Author the ones the lesson names; a falling object with
+  air resistance wants `["force-gravity", "force-drag", "force-net"]`
 - `seatOn`: see below
 
 ## `ramp` — an inclined plane
@@ -256,6 +345,14 @@ only `x`.
   "showVectors": ["velocity"] }
 ```
 
+- **RESTING ON THE FLOOR: author `"seatOn": "ground"` with `"y": 0`.** `y` is
+  the object's CENTER, so `"y": 0` on its own puts an object HALF BELOW THE
+  FLOOR, and guessing `height/2` leaves it floating or sunk depending on the
+  sprite. `"seatOn": "ground"` is the only way that is always right: GIST
+  derives the resting y (and accounts for an authored `angle`, so a tilted box
+  rests on its corner). Use it for anything that starts at rest on the ground:
+  a crate, a sled, a cart, a box. Requires `environment.walls` to include
+  `"bottom"`.
 - A rider's `x` is clamped onto the surface it sits on — a bench's
   `[from, to]`, or the ramp's slope.
 - It is a START POSE, not an attachment. Once the sim runs the object is free:
@@ -365,8 +462,10 @@ object `"appliedForce": {"x": 0, "y": 0}` explicitly.
 ```
 Everything writable is readable too, `velocity.magnitude` included. Readable-ONLY
 paths add `force-net.magnitude`, `force-friction.x`,
-`force-applied.x`, `force-gravity.y`, `force-normal.y`. Never put a `force-*`
-path on a slider — they are read-only.
+`force-applied.x`, `force-gravity.y`, `force-normal.y`, `force-drag.y`. Never
+put a `force-*` path on a slider — they are read-only. Plotting
+`force-gravity.y` against `force-drag.y` is the terminal-velocity graph: the two
+converge to equal and opposite exactly as `velocity.y` flattens.
 
 ## `graphs[]`
 
@@ -383,37 +482,13 @@ dynamics_cart, marble, soccer_ball, baseball, basketball, football, tennis_ball,
 golf_ball, bowling_ball, cue_ball, cannonball, billiard_ball_1 ... billiard_ball_15,
 box, crate, brick_block, wooden_block, stone_block, concrete_block, sandstone_block,
 cobblestone_block, ice_block, rubber_block, foam_block, glass_block, oak_plank,
-park_bench_side, milk_carton, balloon, arrow.
+park_bench_side, milk_carton, balloon, arrow, hammer, feather, parachute.
 
 Use only these exact names. Anything else falls back to a plain rectangle.
 
 ## Your task
 
-I teach introductory high-school physics and I want a simulation for the
-tilt-until-it-slips friction demo.
-
-A block sits on a board. The board starts shallow enough that the block just
-stays put. I tilt the board up, bit by bit, in front of the class, and at some
-angle the block lets go and slides down. Here is what I want my students to be
-able to do with it:
-
-- Tilt the board while we watch, and find the angle where the block first starts
-  to slide. Finding that angle IS the measurement — it is how you get a
-  coefficient of friction out of a protractor.
-- Keep the board the same length while it tilts, so steepness is the only thing
-  changing. I do this with a real board on a real desk and the board does not
-  grow.
-- Change how rough the contact between the block and the board is, so they can
-  see the slipping angle move when the friction changes and nothing else does.
-- See an arrow for the block's velocity while it slides, and a graph of its
-  speed against time, so they can see it speeds up steadily once it goes
-  instead of sliding at some fixed speed.
-- Read the block's speed as a number too.
-
-Earth gravity, meters, degrees, and a floor for the board to stand on. Please
-size it so the whole board and the block are clearly visible on screen at once,
-with the block starting near the top of the slope and room for it to slide all
-the way down.
+My students are learning about air resistance.  I need a simulation that compares the effect of air resistsance on objects with different mass.  How about a hammer and feather?
 
 Output the JSON only, pretty-printed and comment-free.
 
@@ -671,6 +746,75 @@ sim would have rendered two dead sliders a day earlier.
 **5. 🟢 All five sprite names** (`basketball`, `bowling_ball`, `soccer_ball`,
 `baseball`, `tennis_ball`) are `approved` in the manifest — no rectangle
 fallbacks.
+
+### v4 · ChatGPT (chatgpt.com, incognito window, not signed in) · 2026-12-13 (Bill) — RAN, sim #1673
+
+Bill pasted the v4 prompt and the JSON into GIST: #1673. His verdict: "It's
+OK." Read from the saved JSON afterwards; the motion was not timed.
+
+The baseline is SkoleGPT's answer to the same ask through GIST's own pipeline,
+sim #1669 (2026-12-13).
+
+| Question | SkoleGPT, #1669 | ChatGPT with v4, #1673 |
+|---|---|---|
+| Scene width, and object sizes | 67 m; hammer 5 by 5 m, feather 2 by 4 m | 59 m (`pixelsPerUnit: 13.6364`, a 44 m height: the 3 s free-fall row of the scale rule); hammer 1.4 by 2 m, feather 0.9 by 2 m |
+| `seatOn` on the dropped objects, and their `y` | both `"ground"`, `y: 0` | none; both at `y: 16` |
+| Does anything fall on Play? | no | yes |
+| Air on at the start? A way to switch it? | on; none | on; none |
+| A control aimed at `environment`? | no (B19 runs: yes, 2 of 2) | no |
+| Controls | "Release Objects" toggle on the hammer's `isStatic`; two mass sliders | two mass sliders; two `dragCoefficient` sliders |
+
+What this run says:
+
+- **Seating is not forced by the wording.** With the production floor-seating
+  paragraph in front of it, word for word, a stronger model did not seat the
+  dropped objects. One run.
+- **The large scale IS the wording.** 44 m high is the scale rule's own
+  "t = 3 s gives 44 m" row. The objects are smaller than SkoleGPT's because
+  this file's sizing bullet says 4% to 10% of the smaller dimension and the
+  model went to the low end. Bill, 2026-12-13: the "fine if it pops on canvas"
+  wording was deliberate (an exaggerated size is acceptable when the physics
+  still makes sense); it may be tuned before the MVP, not now.
+- **A new silent no-op to check:** the two `dragCoefficient` sliders.
+  `dragCoefficient` is not in this file's list of writable paths, and the
+  runtime reads drag from a value fixed when the body is created, so these
+  sliders probably move and change nothing. Not driven.
+- Still open, as the header says: one pass here against six staged calls in
+  production.
+
+### v3 task, archived (the ask that produced the v3 runs above)
+
+v4 swapped the task section for the air-resistance ask.
+
+```
+I teach introductory high-school physics and I want a simulation for the
+tilt-until-it-slips friction demo.
+
+A block sits on a board. The board starts shallow enough that the block just
+stays put. I tilt the board up, bit by bit, in front of the class, and at some
+angle the block lets go and slides down. Here is what I want my students to be
+able to do with it:
+
+- Tilt the board while we watch, and find the angle where the block first starts
+  to slide. Finding that angle IS the measurement — it is how you get a
+  coefficient of friction out of a protractor.
+- Keep the board the same length while it tilts, so steepness is the only thing
+  changing. I do this with a real board on a real desk and the board does not
+  grow.
+- Change how rough the contact between the block and the board is, so they can
+  see the slipping angle move when the friction changes and nothing else does.
+- See an arrow for the block's velocity while it slides, and a graph of its
+  speed against time, so they can see it speeds up steadily once it goes
+  instead of sliding at some fixed speed.
+- Read the block's speed as a number too.
+
+Earth gravity, meters, degrees, and a floor for the board to stand on. Please
+size it so the whole board and the block are clearly visible on screen at once,
+with the block starting near the top of the slope and room for it to slide all
+the way down.
+
+Output the JSON only, pretty-printed and comment-free.
+```
 
 ### v2 task, archived (the ask that produced the v2 run above)
 
