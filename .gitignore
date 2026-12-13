@@ -38,3 +38,6 @@ __pycache__/
 # Vercel CLI link state (local-only, like .claude)
 .vercel
 .env*
+
+# Answers saved by modal_functions/byo_single_prompt.py (a test tool)
+byo_runs/

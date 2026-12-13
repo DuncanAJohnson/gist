@@ -172,7 +172,9 @@ function Facing() {
         <a href="#seating" className="underline">starting an object on a
         surface</a>, and{' '}
         <a href="#remix" className="underline">how to word a Remix
-        request</a>. GIST is in beta, and this page will become part of a
+        request</a>. It ends with{' '}
+        <a href="#falling" className="underline">a worked example</a>: falling
+        with and without air. GIST is in beta, and this page will become part of a
         fuller teacher guide later.
       </Note>
 
@@ -674,6 +676,113 @@ function Facing() {
         <a href="#containers" className="underline">containers</a> and{' '}
         <a href="#seating" className="underline">seating</a> show the lines to
         change.
+      </p>
+
+      <hr />
+
+      {/* #falling (2026-12-13, punch list M8): the first worked example of
+          "first pass, then tweak". Benchmark B19; every step was run on a
+          model (sims #1652 and #1668) and timed on a local build. Keep the
+          four headings: the next worked example should reuse them. */}
+      <h1 id="falling" className="!text-2xl !mb-2 scroll-mt-24">A worked example: falling with and without air</h1>
+      <p>
+        GIST rarely gets a lesson right in one go. The reliable way to work is
+        a first pass from your prompt, then a few small changes. This example
+        follows one lesson from start to finish: a heavy object and a light one
+        dropped together, first without air and then with it.
+      </p>
+      <Note title="The pattern">
+        Generate. Read the amber box. Fix the start with one Remix request.
+        Then use the controls and read the graph.
+      </Note>
+
+      <h2>1. The first pass</h2>
+      <p>
+        The prompt was:{' '}
+        <em>
+          &ldquo;Drop a bowling ball and a feather from 3 meters at the same
+          moment, first with no air and then with air resistance on. Graph the
+          speed of each one against time and show me which hits first.&rdquo;
+        </em>
+      </p>
+      <p>What came back, and what usually comes back for a dropped object:</p>
+      <ul>
+        <li>
+          <strong>Nothing falls.</strong> Both objects start on the floor. The
+          model often does this to anything that starts at rest.
+        </li>
+        <li>
+          <strong>The objects are huge</strong>: a bowling ball 4 metres
+          across. This is on purpose, so that you can see them, and it does not
+          spoil this lesson. Gravity and the motion are still correct.
+        </li>
+        <li>
+          There is a switch called <em>Air Resistance</em> and a graph of
+          speed against time. Both are what was asked for.
+        </li>
+      </ul>
+
+      <h2>2. What the amber box tells you</h2>
+      <p>
+        The box above the simulation says{' '}
+        <em>&ldquo;bowling_ball&rdquo; starts sitting on the floor</em> and the
+        same for the feather. That one line explains why pressing Play does
+        nothing, and it gives you the names to use in the next step.
+      </p>
+
+      <h2>3. One Remix request</h2>
+      <p>
+        <em>
+          &ldquo;Start the bowling ball and the feather with their bottoms 3
+          meters above the floor.&rdquo;
+        </em>
+      </p>
+      <p>
+        Say <strong>bottoms</strong>. An object&apos;s position is the position
+        of its centre, so &ldquo;start them 3 meters up&rdquo; puts both
+        centres at 3 metres. The big ball then hangs lower than the small
+        feather and lands first even with no air, which teaches the wrong
+        thing. With &ldquo;bottoms&rdquo;, both have the same distance to fall.
+      </p>
+
+      <h2>4. Use the switch and read the graph</h2>
+      <ul>
+        <li>
+          <strong>Air Resistance off, press Play.</strong> The two land
+          together, after about 0.8 seconds. On the graph the two speed lines
+          lie on top of each other and rise in a straight line.
+        </li>
+        <li>
+          <strong>Reset, Air Resistance on, press Play.</strong> The ball lands
+          at almost the same time as before. The feather takes about 5
+          seconds. On the graph the ball&apos;s line still rises steadily,
+          while the feather&apos;s line bends over and goes flat: that flat
+          part is its terminal velocity.
+        </li>
+      </ul>
+      <p>If something is missing:</p>
+      <ul>
+        <li>
+          <strong>No air switch on the page.</strong> Press the{' '}
+          <em>Debug Mode</em> button at the lower left of the page. Its{' '}
+          <em>Air resistance</em> menu does the same job on every simulation.
+        </li>
+        <li>
+          <strong>The run stops before the feather lands.</strong> A very light
+          feather can take longer than the run. Raise <em>Duration</em> in the
+          Playback panel, for example to 15 seconds.
+        </li>
+      </ul>
+
+      <h2>The finished example</h2>
+      <p>
+        The library has a hand-made version of this lesson with realistic
+        sizes and force arrows:{' '}
+        <a href="/simulation/bowling-ball-and-feather" className="underline">
+          Bowling Ball and Feather Drop
+        </a>
+        . Its description explains what to look for, and its arrows show the
+        drag on the feather growing until it cancels the weight.
       </p>
     </DocsLayout>
   );
