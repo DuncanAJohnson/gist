@@ -18,6 +18,7 @@ import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/en
 import { createSimulation, updateChangesMade } from '../lib/simulationService';
 import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { resolveControlWrites, authoredControlValue, isExpansionControlProperty } from '../lib/controlWrites';
+import { setBodyDragCoefficient } from '../lib/dragCoefficient';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
 import { WorldToCanvas } from '../lib/worldToCanvas';
 import { resolveVectorKind } from '../lib/vectorSources';
@@ -1088,6 +1089,14 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       resolveAppliedForce(obj, debugForceRef.current, debugForceTargetRef.current);
       return;
     }
+    // Not a native PhysicsBody field either: the air-resistance loop reads
+    // userData.dragCdA. Without this branch the write landed on a stray field
+    // and a drag-coefficient slider did nothing (#1702, 2026-12-14).
+    if (path === 'dragCoefficient') {
+      if (!obj?.userData) return;
+      setBodyDragCoefficient(obj, value);
+      return;
+    }
     const keys = path.split('.');
     const lastKey = keys.pop()!;
     const target = keys.reduce((current, key) => current[key], obj);
@@ -1184,7 +1193,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   ) => {
     const authored = (targetObj: string, property: string) => authoredControlValue(
       siObjects.find((o) => o.id === targetObj), property, unitScale, angleScale,
-    );
+    ) ?? (property === 'dragCoefficient'
+      // Not authored: the shape's default, as ObjectRenderer decided it.
+      ? (objRefs.current[targetObj]?.userData.dragCdInitial as number | undefined)
+      : undefined);
     resolveControlWrites(controls, values, authored).forEach((w) => {
       if (opts.skipBoolean && w.boolean) return;
       if (opts.only && (w.targetObj !== opts.only.targetObj || w.property !== opts.only.property)) return;

@@ -5,6 +5,7 @@ import type { BodyDef, PhysicsBody, ShapeDescriptor } from '../../../physics/typ
 import { getManifestItem } from '../../../lib/renderableManifest';
 import { scaleManifestColliderToShape } from '../../../physics/shapeHelpers';
 import { reportDiagnostic } from '../../../lib/diagnosticsBus';
+import { setBodyDragCoefficient } from '../../../lib/dragCoefficient';
 
 // Phase 2a air-resistance defaults. The per-frame quadratic drag model in
 // JsonSimulation reads `userData.dragCdA` (= Cd · A, factored apart from
@@ -154,7 +155,10 @@ const ObjectRenderer = forwardRef<PhysicsBody, SIObjectConfig>(function ObjectRe
     // air resistance entirely.
     const effectiveCd = dragCoefficient ?? defaultCd(shape);
     const effectiveA = referenceArea ?? width;   // linear-A default: widest horizontal extent
-    created.userData.dragCdA = effectiveCd * effectiveA;
+    setBodyDragCoefficient(created, effectiveCd, effectiveA);
+    // What a toggle on `dragCoefficient` restores when the object authors
+    // none: the shape's default, which only this site knows.
+    created.userData.dragCdInitial = effectiveCd;
 
     if (ref) {
       if (typeof ref === 'function') {

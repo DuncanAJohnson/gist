@@ -13,7 +13,7 @@ import {
  * ask, T10, for now).
  *
  * Hovering a body shows a ⇧ⓘ hint. ⇧-click PINS a box with the body's
- * material (mass, µ, e, static?) AND, since 2026-12-04, the box for whatever
+ * material (mass, µ, e, drag coefficient, static?) AND, since 2026-12-04, the box for whatever
  * that body declares it rests on (or carries) plus their interaction box — so
  * the contact µ is one click away instead of two. See `declaredContactFor`.
  * With one box pinned and ⇧ still held,
@@ -42,6 +42,10 @@ interface Material {
   mass: number | null;
   friction: number;
   restitution: number;
+  /** Drag coefficient the body is using (authored, or the shape's default),
+   *  as ObjectRenderer decided it. Null for a wall or before the body exists
+   *  with nothing authored. It acts only while air resistance is on. */
+  dragCd: number | null;
   isStatic: boolean;
   isWall: boolean;
 }
@@ -60,7 +64,7 @@ function readMaterial(
 ): Material | null {
   if (t.kind === 'wall') {
     // Explicit zero material — see RapierAdapter.createWalls.
-    return { name: WALL_NAMES[t.side], mass: null, friction: 0, restitution: 0, isStatic: true, isWall: true };
+    return { name: WALL_NAMES[t.side], mass: null, friction: 0, restitution: 0, dragCd: null, isStatic: true, isWall: true };
   }
   const cfg = objects.find((o) => o.id === t.id);
   if (!cfg) return null;
@@ -72,6 +76,7 @@ function readMaterial(
     mass: body ? body.mass : (cfg.mass ?? null),
     friction: body ? body.friction : (cfg.friction ?? 0.1),
     restitution: body ? body.restitution : (cfg.restitution ?? 0.8),
+    dragCd: (body?.userData.dragCd as number | undefined) ?? cfg.dragCoefficient ?? null,
     isStatic: body ? body.isStatic : cfg.isStatic === true,
     isWall: false,
   };
@@ -112,6 +117,12 @@ function MaterialBox({ m, accent, note }: { m: Material; accent: string; note?: 
             <td className="text-slate-500 pr-3">restitution e</td>
             <td className="text-right font-mono">{fmt(m.restitution)}</td>
           </tr>
+          {!m.isWall && (
+            <tr>
+              <td className="text-slate-500 pr-3">drag coefficient</td>
+              <td className="text-right font-mono">{m.dragCd === null ? '—' : fmt(m.dragCd)}</td>
+            </tr>
+          )}
         </tbody>
       </table>
       {m.isWall && (
