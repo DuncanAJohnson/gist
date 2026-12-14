@@ -1340,6 +1340,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
                 y: -k * speed * body.velocity.y,
               };
             } else {
+              // Clear the damping too. A drag-coefficient slider can bring a
+              // body back to 0 after a run with drag, and the body keeps its
+              // last damping value across Reset (Bill, #1708, 2026-12-14).
+              body.setLinearDamping(0);
               body.userData.dragForce = { x: 0, y: 0 };
             }
           } else {
