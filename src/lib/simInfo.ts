@@ -155,7 +155,11 @@ export function buildRemixNotes(i: RemixNotesInput): string[] {
           `the y written on it is ignored. To start it somewhere else, remove seatOn and set ` +
           `y: ${centreArithmetic('object', s.height, i.unitLabel)}` +
           (s.sliderWins
-            ? ` It also has a position.y slider, and the slider's defaultValue decides where it starts.`
+            ? // A fact, on purpose (VM finding O17): this note reaches only the
+              // objects remix stage, which cannot write `controls`, so an
+              // instruction to change the slider cannot be followed (tried
+              // 2026-12-14). Taught on /docs/facing#remix; fix in parking_lot.md.
+              ` It also has a position.y slider, and the slider's defaultValue decides where it starts.`
             : ''),
       );
     }

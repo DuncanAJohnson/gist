@@ -229,8 +229,10 @@ yes('grounded container, height from the expansion: the note carries the half-he
 const ballNote = notesFor([{ ...base, id: 'bowl', x: 5, height: 4, seatOn: 'ground' }])[1];
 yes('seatOn, 4 m tall: bottom at 3 m means y = 5', ballNote.includes('set y to h + 2 ') && ballNote.includes('means y = 5)'));
 yes('seatOn: says to remove seatOn', notesFor([{ ...base, id: 'crate', x: 5, seatOn: 'ground' }])[1].includes('remove seatOn'));
-yes('seatOn under a height slider: names the slider',
-  notesFor([{ ...base, id: 'ball', x: 5, seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 5)])[1].includes('position.y slider'));
+const sliderNote = notesFor([{ ...base, id: 'ball', x: 5, seatOn: 'ground' }], [slider('Height', 'ball', 'position.y', 5)])[1];
+yes('seatOn under a height slider: names the slider', sliderNote.includes('position.y slider'));
+yes('seatOn with no height slider: no slider sentence',
+  !notesFor([{ ...base, id: 'crate', x: 5, seatOn: 'ground' }])[1].includes('defaultValue'));
 yes('object out of view: says to move it inside', notesFor([{ ...base, id: 'lost', x: 500, y: 5 }])[1].includes('Move it inside the scene'));
 
 console.log('\n10. a container mode written on the object (the #1639 hoop)');

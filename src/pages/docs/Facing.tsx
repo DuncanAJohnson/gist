@@ -670,6 +670,29 @@ function Facing() {
           move.
         </li>
       </ul>
+
+      <h2>If the object has a height slider, use the slider</h2>
+      <p>
+        Some simulations come with a slider for an object&apos;s height. The
+        amber box then says, for example,{' '}
+        <em>
+          &ldquo;ball&rdquo; is set to sit on the floor, but its height slider
+          decides where it starts
+        </em>
+        . Set the height with that slider. A Remix request does not change the
+        slider&apos;s setting, so the object still starts where the slider
+        puts it.
+      </p>
+      <p>
+        The slider sets the height of the object&apos;s centre, not of its
+        bottom. In one test, a ball 3 metres across had a height slider at 5.
+        The request{' '}
+        <em>
+          &ldquo;Start the ball with its bottom 5 meters above the floor.&rdquo;
+        </em>{' '}
+        left the slider at 5, so the ball still started with its bottom 3.5
+        metres up. Moving the slider to 6.5 puts the bottom at 5 metres.
+      </p>
       <p>
         If a request does not work after two tries, it is usually quicker to
         make the change yourself with Tweak JSON. The sections on{' '}
@@ -682,8 +705,10 @@ function Facing() {
 
       {/* #falling (2026-12-13, punch list M8): the first worked example of
           "first pass, then tweak". Benchmark B19; every step was run on a
-          model (sims #1652 and #1668) and timed on a local build. Keep the
-          four headings: the next worked example should reuse them. */}
+          model (sims #1652 and #1668) and timed on a local build. Steps 4
+          and 5 were re-measured 2026-12-14 on #1687's JSON (0.01 kg feather;
+          VM finding O18). Keep the headings: the next worked example should
+          reuse them. */}
       <h1 id="falling" className="!text-2xl !mb-2 scroll-mt-24">A worked example: falling with and without air</h1>
       <p>
         GIST rarely gets a lesson right in one go. The reliable way to work is
@@ -753,31 +778,90 @@ function Facing() {
           lie on top of each other and rise in a straight line.
         </li>
         <li>
-          <strong>Reset, Air Resistance on, press Play.</strong> The ball lands
-          at almost the same time as before. The feather takes about 5
-          seconds. On the graph the ball&apos;s line still rises steadily,
-          while the feather&apos;s line bends over and goes flat: that flat
-          part is its terminal velocity.
+          <strong>Raise Duration to 15 seconds.</strong> It is in the Playback
+          panel. With air the feather takes several seconds to land, often
+          longer than the 10-second run: about 5 seconds for a feather of
+          0.05 kg and about 11 seconds for one of 0.01 kg. The model chooses
+          the mass, so yours may differ. If the feather is still in the air
+          when the run ends, raise Duration again.
+        </li>
+        <li>
+          <strong>Reset, Air Resistance on, press Play.</strong> The ball
+          lands a little later than before, at about 0.9 seconds, and more
+          slowly. That is fair for this ball: it is 4 metres across, so it
+          catches a lot of air. The feather drifts down at a slow, steady
+          speed.
+        </li>
+        <li>
+          <strong>Read the graph.</strong> The ball&apos;s line rises almost
+          as before, curving a little. The feather&apos;s line is flat from
+          the start, and so low that it runs along the time axis. A flat
+          speed line means a steady speed: this is the feather&apos;s
+          terminal velocity, about 0.3 metres per second for the 0.01 kg
+          feather.
         </li>
       </ul>
-      <p>If something is missing:</p>
+      <p>
+        If there is no air switch on the page, press the <em>Debug Mode</em>{' '}
+        button at the lower left of the page. Its <em>Air resistance</em> menu
+        does the same job on every simulation.
+      </p>
+
+      <h2>5. Add sliders for mass and drag</h2>
+      <p>
+        A very light feather reaches its terminal velocity in less than a
+        tenth of a second, so the graph shows only the flat part. To see the
+        whole curve, and to let students explore, ask for sliders:
+      </p>
+      <p>
+        <em>
+          &ldquo;Add sliders for the mass and the drag coefficient of the
+          bowling ball and of the feather. Let each mass go from 0.01 kg to
+          10 kg.&rdquo;
+        </em>
+      </p>
+      <p>
+        Give the range. Without one the model picks its own, and the
+        feather&apos;s mass slider may stop well below 1 kg.
+      </p>
+      <p>
+        Then set Duration to 3 seconds, so that the fall fills the graph, and
+        try these with Air Resistance on:
+      </p>
       <ul>
         <li>
-          <strong>No air switch on the page.</strong> Press the{' '}
-          <em>Debug Mode</em> button at the lower left of the page. Its{' '}
-          <em>Air resistance</em> menu does the same job on every simulation.
+          <strong>Raise the feather&apos;s mass to 1 kg.</strong> A heavier
+          object has a higher terminal velocity. The feather now lands after
+          about 1.3 seconds. Its speed line rises, bends over during the
+          first half second and goes flat at about 2.6 metres per second. The
+          ball still lands at about 0.9 seconds.
         </li>
         <li>
-          <strong>The run stops before the feather lands.</strong> A very light
-          feather can take longer than the run. Raise <em>Duration</em> in the
-          Playback panel, for example to 15 seconds.
+          <strong>Lower the feather&apos;s drag coefficient</strong> from 1.5
+          to 0.5. Less drag also means a higher terminal velocity: the 1 kg
+          feather lands after about 1.0 seconds, at about 4.4 metres per
+          second.
+        </li>
+        <li>
+          <strong>Turn Air Resistance off.</strong> The two land together
+          after about 0.8 seconds, wherever the sliders are. Without air,
+          neither mass nor drag coefficient makes a difference.
         </li>
       </ul>
+      <p>
+        To check a setting, hold Shift and click an object. A small box shows
+        the mass and the drag coefficient it has now.
+      </p>
+      <p>
+        A feather of 1 kg is not much like a feather. That is the point of
+        the comparison, not a trick. It has the same shape and size and 100
+        times the mass, and only with air does that change how it falls.
+      </p>
 
       <h2>The finished example</h2>
       <p>
-        The library has a hand-made version of this lesson with realistic
-        sizes and force arrows:{' '}
+        The library has a hand-made version of this lesson with smaller
+        objects and force arrows:{' '}
         <a href="/simulation/bowling-ball-and-feather" className="underline">
           Bowling Ball and Feather Drop
         </a>
