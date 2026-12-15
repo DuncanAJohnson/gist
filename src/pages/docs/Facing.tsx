@@ -849,9 +849,18 @@ function Facing() {
         <li>
           <strong>Turn Air Resistance off.</strong> The two land together
           after about 0.8 seconds, wherever the sliders are. Without air,
-          neither mass nor drag coefficient makes a difference.
+          mass, drag coefficient and width make no difference.
         </li>
       </ul>
+      <p>
+        Width matters too. GIST uses an object&apos;s width as a stand-in for
+        the area that faces the air as it falls. A feather with the same mass
+        and drag coefficient but half the width feels half the air resistance
+        at the same speed, so it speeds up for longer and reaches a higher
+        terminal velocity: about 0.37 metres per second for the 0.01 kg
+        feather, where the full-width one reaches about 0.26. Its height
+        makes no difference.
+      </p>
       <p>
         To check a setting, hold Shift and click an object. A small box shows
         the mass and the drag coefficient it has now.
