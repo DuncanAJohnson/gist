@@ -1201,3 +1201,14 @@ handoff notes of that date in the folder above.
 
 - **A remix sets `y` and leaves the height slider's default, and the slider wins** (VM O17, #1692 to #1693; Bill repeated it on 2026-12-14 with the note reworded as an instruction, same result). Cause: `app_notes` reach only the objects remix stage, which cannot write `controls`. Fix when wanted: a fixed rule in `sim_pipeline_remix/assemble.py`: if the objects stage changed `y` on an object with a `position.y` slider and the controls stage did not run, copy the new `y` into the slider's `defaultValue` and raise `max` if needed. About 15 lines, one Modal remix deploy. Taught in `/docs/facing#remix` instead (Bill). Also not done: after such a remix the box has no line for an unseated object whose `y` and slider default disagree; only the console says it.
 - **LaTeX in a model-written label is shown literally**: #1702's slider reads "Bowling Ball Drag Coefficient $C_d$". GIST draws control, output and graph labels as plain text and has no maths rendering. Fix when wanted: strip the `$...$` markers at draw time, one helper. Small. Parked by Bill.
+
+## Parked on 2026-12-14 (fourth VM drive, `2026-12-14-sliders-after-reset`)
+
+Evidence: `../../VM_Agent_Testing_of_GIST/2026-12-14-sliders-after-reset/findings.md` (path from `gist/`).
+
+- **Removing toggles from the schema and prompt: evaluated, not done for the MVP** (Bill). Reasons: the air switch is 12 of the 19 toggles seen in 74 VM sims and M8 rests on it; the Zod schema is also the code's type and the gate parses two library sims with toggles, so "out of the schema" needs a filter on the generated LLM schema; the output is not held to the schema, so removal guarantees nothing; and it is a prompt change that needs two Modal deploys and a regression drive.
+- **GIST draws its own Air Resistance switch** whenever a sim has air resistance. After that, toggles could be taken from the model at no cost to the falling lesson. Idea from the cross-repo session; not scoped.
+- **An air switch aimed at a made-up object renders and does nothing, with no message** (VM O22, #1712, 1 of 2 generations). `assemble.py` drops it on the next remix because its target is not a real object. Fix when wanted: a line in the information box for any control whose target does not exist. Taught in `/docs/facing#falling` instead.
+- **An object thrown with air on has no drag in its first frame** (1/60 s). The O21 fix zeroes every dynamic body's damping at frame 0 of a run, so every run matches a fresh page load; it does not compute the first frame's drag from the starting velocity. Fix when wanted: at frame 0, write the damping from the initial speed instead of 0, in `handleUpdate`. Small; not measured.
+- **After a pause, ▶ restarts the run from 0 with the new slider value** (VM O24). Low; no fix proposed.
+- **#1707 and #1708 have no floor** (VM O25). Low; no fix proposed.

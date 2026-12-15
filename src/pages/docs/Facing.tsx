@@ -802,9 +802,10 @@ function Facing() {
         </li>
       </ul>
       <p>
-        If there is no air switch on the page, press the <em>Debug Mode</em>{' '}
-        button at the lower left of the page. Its <em>Air resistance</em> menu
-        does the same job on every simulation.
+        If there is no air switch on the page, or if flipping it changes
+        nothing on the graph, scroll down to the <em>Debug Mode</em> button
+        below the simulation. Its <em>Air resistance</em> menu does the same
+        job on every simulation. Use it in step 5 as well.
       </p>
 
       <h2>5. Add sliders for mass and drag</h2>
@@ -826,11 +827,14 @@ function Facing() {
       </p>
       <p>
         Then set Duration to 3 seconds, so that the fall fills the graph, and
-        try these with Air Resistance on:
+        try these with Air Resistance on. The sliders are greyed out while a
+        run is playing. Wait for it to end, or press ⟲, before you move them.
+        With the mouse a slider moves in coarse steps. Click it and use the
+        arrow keys for an exact value.
       </p>
       <ul>
         <li>
-          <strong>Raise the feather&apos;s mass to 1 kg.</strong> A heavier
+          <strong>Raise the feather&apos;s mass to about 1 kg.</strong> A heavier
           object has a higher terminal velocity. The feather now lands after
           about 1.3 seconds. Its speed line rises, bends over during the
           first half second and goes flat at about 2.6 metres per second. The

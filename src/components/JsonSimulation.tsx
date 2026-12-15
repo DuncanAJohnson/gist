@@ -1290,6 +1290,19 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
     const deltaTime = time - prevTimeRef.current;
     const airMode = airResistanceModeRef.current;
+
+    // Frame 0 of a run. The drag write below runs only when time advances, so
+    // the first frame's substeps used the damping a body kept from the last
+    // frame of the previous run: (k/m)·|v| at its end speed, or the value
+    // before a drag-coefficient slider or the air mode was changed (VM O21,
+    // 2026-12-14: #1708's feather 9.78 m/s at 1 s instead of 9.80 after an air
+    // run). Start every run as a fresh load does, with no damping.
+    if (time === 0 && isRecording) {
+      expandedObjects.forEach((objectConfig) => {
+        const body = objRefs.current[objectConfig.id];
+        if (body && !body.isStatic) body.setLinearDamping(0);
+      });
+    }
     if (deltaTime > 0) {
       expandedObjects.forEach((objectConfig) => {
         const body = objRefs.current[objectConfig.id];
