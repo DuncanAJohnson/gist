@@ -1,12 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createSimulation } from '../lib/simulationService';
-import AiProviderSwitcher from './AiProviderSwitcher';
-import {
-  DEFAULT_PROVIDER,
-  getModelForProvider,
-  type AiProviderKind,
-} from '../config/aiProviders';
+import { AI_PROVIDER, AI_MODEL } from '../config/aiProviders';
 import { useLanguage } from '../contexts/LanguageContext';
 import { findDuplicateObjectIds } from '../lib/objectIdGuard';
 
@@ -49,7 +44,6 @@ function CreateSimulation({
   const [showJSONInput, setShowJSONInput] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
-  const [provider, setProvider] = useState<AiProviderKind>(DEFAULT_PROVIDER);
   const simulationAiUrl = (import.meta as any).env.VITE_SIMULATION_AI_URL;
   const simulationRemixUrl = (import.meta as any).env.VITE_SIMULATION_REMIX_URL;
 
@@ -307,8 +301,8 @@ function CreateSimulation({
             messages: [{ role: 'user', content: userInput }],
             parent_json: existingJSON,
             app_notes: remixNotes ?? [],
-            provider: provider,
-            model: getModelForProvider(provider),
+            provider: AI_PROVIDER,
+            model: AI_MODEL,
           },
           5
         );
@@ -330,8 +324,8 @@ function CreateSimulation({
                 },
                 { role: 'user', content: userInput },
               ],
-              provider: provider,
-              model: getModelForProvider(provider),
+              provider: AI_PROVIDER,
+              model: AI_MODEL,
             },
             GENERATE_TOTAL_STAGES
           );
@@ -345,8 +339,8 @@ function CreateSimulation({
           simulationAiUrl,
           {
             messages: [{ role: 'user', content: userInput }],
-            provider: provider,
-            model: getModelForProvider(provider),
+            provider: AI_PROVIDER,
+            model: AI_MODEL,
           },
           GENERATE_TOTAL_STAGES
         );
@@ -480,7 +474,6 @@ function CreateSimulation({
                 {t('create.generate')}
               </button>
             </div>
-            <AiProviderSwitcher value={provider} onChange={setProvider} disabled={isStreaming} />
             <p className="text-left text-xs text-gray-500 leading-snug" data-testid="create-beta-hint">
               {t('beta.createHint')}
             </p>
@@ -609,7 +602,6 @@ function CreateSimulation({
                     {t('create.generate')}
                   </button>
                 </div>
-                <AiProviderSwitcher value={provider} onChange={setProvider} disabled={isStreaming} />
                 <p className="text-xs text-gray-500 leading-snug" data-testid="create-beta-hint">
                   {t('beta.createHint')}
                 </p>
