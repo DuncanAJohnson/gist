@@ -15,7 +15,7 @@ import { initialAirEnabled, isAirSwitch } from '../lib/airSwitch';
 import { findIgnoredContainerY, findMisplacedContainerMode } from '../lib/containerExpansion';
 import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
-import { createSimulation, updateChangesMade } from '../lib/simulationService';
+import { createSimulation, StorageFullError } from '../lib/simulationService';
 import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { resolveControlWrites, authoredControlValue, isExpansionControlProperty } from '../lib/controlWrites';
 import { setBodyDragCoefficient } from '../lib/dragCoefficient';
@@ -112,10 +112,10 @@ const LOUPE_DEBUG_INITIAL =
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).has('loupe');
 
-// Database persistence of edits (2026-12-06). All three edit paths — AI remix,
-// Tweak JSON, and direct manipulation — end in `createSimulation` + navigate,
-// so a row is born on every iteration and an exhaustive test pass litters the
-// `simulations` table with one sim per keystroke-batch. This flag, ON by
+// Saving of edits (2026-12-06). All three edit paths — AI remix, Tweak JSON,
+// and direct manipulation — end in `createSimulation` + navigate, so a new
+// saved simulation is born on every iteration and an exhaustive test pass
+// fills the browser's saved list with one sim per edit. This flag, ON by
 // default so the shipped behavior is untouched, lets a tester apply edits IN
 // PLACE instead: the config goes live, physics re-precomputes from it, nothing
 // is written and the URL does not move.
@@ -124,11 +124,15 @@ const LOUPE_DEBUG_INITIAL =
 //  - It is NOT a physics input, so it must never join the frame-cache key
 //    (invariant #13). It changes what gets WRITTEN, never what gets simulated.
 //  - It does NOT gate creation (`CreateSimulation`, `Home`), only editing. A
-//    sim with no row has no `/simulation/:id` to live at, so gating birth
+//    sim that is not saved has no `/simulation/:id` to live at, so gating birth
 //    would leave nothing to iterate on; the ephemeral-sim route that would
 //    allow it is a much larger change.
 //
 // `?nosave=1` presets it off so a scripted drive can opt out from the URL,
+// Plain English like the alerts beside it: this file is not localized.
+const saveFailureMessage = (error: unknown, fallback: string) =>
+  error instanceof StorageFullError ? error.message : fallback;
+
 // the same pattern as `?colliders=1` / `?forces=1` / `?loupe=1`.
 const SAVE_TO_DB_INITIAL =
   typeof window === 'undefined' ||
@@ -310,7 +314,7 @@ function resolveAppliedForce(body: PhysicsBody, debugForceN: number, debugTarget
 
 /**
  * Control values as a fresh config declares them. Used both at mount and when a
- * config is swapped IN PLACE (debug panel → "Save edits to database" OFF):
+ * config is swapped IN PLACE (debug panel → "Save edits" OFF):
  * `controlValues` is otherwise lazy-initialised once and never re-synced, so an
  * edit that adds, removes or re-ranges a control would leave the live values
  * keyed to controls that no longer exist.
@@ -1491,17 +1495,17 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   }, [outputs, graphs, expandedObjects, readDisplayValue]);
 
   // All three save paths (AI remix, JSON tweak, direct-manipulation edits)
-  // persist via createSimulation. For a local example sim (localJsonEdit, no
-  // simulationId) the new row is a fresh root (parent_id = null); for a DB sim
-  // it's a child of the current sim. Either way we navigate to the new
-  // /simulation/:id, where the standard DB-backed affordances take over.
+  // persist via createSimulation (this browser's localStorage). For a built-in
+  // example sim (localJsonEdit, no simulationId) the new save is a fresh root
+  // (parent_id = null); for a saved sim it's a child of the current sim. Either
+  // way we navigate to the new /simulation/:id.
   const canPersist = simulationId !== undefined || !!localJsonEdit;
 
   // Apply a whole-config replacement WITHOUT persisting — the `saveToDb: false`
   // counterpart of `createSimulation` + navigate.
   //
   // THE WHOLE JOB IS TO REPLACE WHAT THE REMOUNT USED TO DO. On the saving path
-  // the new row's route rebuilds the world from scratch, so the edit always
+  // the new save's route rebuilds the world from scratch, so the edit always
   // landed on a sim sitting at t = 0. Staying put means an edit can land on a
   // PAUSED, mid-flight world, and then two things go wrong at once (both found
   // on Bill's drive, 2026-12-06: play → pause → tweak one field → save):
@@ -1597,17 +1601,16 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   const handleEdit = async (editedJSON: any, userPrompt: string | null) => {
     if (!canPersist) return;
     if (!saveToDb) {
-      // No row, so no id to hand `updateChangesMade` and nowhere to navigate.
+      // Nothing saved, so no new address to navigate to.
       applyConfigInPlace(editedJSON);
       return;
     }
     try {
       const newSimulationId = await createSimulation(editedJSON, true, simulationId ?? null, userPrompt);
-      updateChangesMade(newSimulationId);
       navigate(`/simulation/${newSimulationId}`);
     } catch (error) {
       console.error('Failed to save edited simulation:', error);
-      alert('Failed to save edited simulation. Please try again.');
+      alert(saveFailureMessage(error, 'Failed to save edited simulation. Please try again.'));
     }
   };
 
@@ -1628,12 +1631,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       // ids are unique, so no sanitize pass is needed.
       // Manual JSON edits have no natural-language prompt.
       const newSimulationId = await createSimulation(tweakedJSON, false, simulationId ?? null, null);
-      updateChangesMade(newSimulationId);
       setShowJsonEditor(false);
       navigate(`/simulation/${newSimulationId}`);
     } catch (error) {
       console.error('Failed to save tweaked simulation:', error);
-      alert('Failed to save tweaked simulation. Please try again.');
+      alert(saveFailureMessage(error, 'Failed to save tweaked simulation. Please try again.'));
     }
   };
 
@@ -2117,7 +2119,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       navigate(`/simulation/${newSimulationId}`);
     } catch (error) {
       console.error('Failed to save edited simulation:', error);
-      alert('Failed to save edited simulation. Please try again.');
+      alert(saveFailureMessage(error, 'Failed to save edited simulation. Please try again.'));
     } finally {
       setIsSaving(false);
     }

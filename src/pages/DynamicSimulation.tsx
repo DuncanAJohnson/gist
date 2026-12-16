@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import JsonSimulation from '../components/JsonSimulation';
-import { getSimulation } from '../lib/simulationService';
+import { getSimulation, SimulationNotFoundError } from '../lib/simulationService';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface SimulationConfig {
@@ -40,7 +40,11 @@ function DynamicSimulation() {
       setConfig(simulationConfig);
     } catch (err) {
       console.error('Failed to load simulation:', err);
-      setError(err instanceof Error ? err.message : 'Failed to load simulation');
+      setError(
+        err instanceof SimulationNotFoundError
+          ? t('dynamic.notSavedHere')
+          : err instanceof Error ? err.message : 'Failed to load simulation',
+      );
     } finally {
       setLoading(false);
     }

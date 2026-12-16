@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Navigation from './components/Navigation'
 import Home from './pages/Home'
-import Library from './pages/Library'
+import NotFound from './pages/NotFound'
 import TwoBoxesSimulation from './simulations/TwoBoxesSimulation'
 import TossBallSimulation from './simulations/TossBallSimulation'
 import BallIntoCupDropSimulation from './simulations/BallIntoCupDropSimulation'
@@ -56,7 +56,6 @@ function AppContent() {
       <Navigation />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/library" element={<Library />} />
         <Route path="/simulation/two-boxes" element={<TwoBoxesSimulation />} />
         <Route path="/simulation/toss-ball" element={<TossBallSimulation />} />
         <Route path="/simulation/ball-into-cup-drop" element={<BallIntoCupDropSimulation />} />
@@ -125,6 +124,7 @@ function AppContent() {
           path="/docs/facing"
           element={<Suspense fallback={<DocsFallback />}><Facing /></Suspense>}
         />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   )

@@ -48,9 +48,9 @@ interface AdvancedDebugPanelProps {
   showLoupe: boolean;
   onShowLoupeChange: (v: boolean) => void;
   /**
-   * Persist edits to the database. ON by default, so shipped behavior is
-   * unchanged; OFF applies every edit IN PLACE instead, writing no row and
-   * leaving the URL where it is. A testing-hygiene control, not a physics one
+   * Save edits (to this browser's localStorage). ON by default, so shipped
+   * behavior is unchanged; OFF applies every edit IN PLACE instead, saving
+   * nothing and leaving the URL where it is. A testing-hygiene control, not a physics one
    * — see JsonSimulation's SAVE_TO_DB_INITIAL.
    */
   saveToDb: boolean;
@@ -369,9 +369,9 @@ function AdvancedDebugPanel({
             <div className="flex items-center justify-between gap-3">
               <span
                 className="text-xs text-gray-600"
-                title="Save edits to the database. ON (the shipped behavior): every edit — AI remix, Tweak JSON, or a direct move/resize — inserts a NEW simulations row and navigates to it, so one test pass leaves one row per iteration. OFF: the edit applies IN PLACE, physics re-precomputes from it, and nothing is written — the URL stays put and a reload discards the edit. Also available as ?nosave=1."
+                title="Save edits in this browser. ON (the shipped behavior): every edit — AI remix, Tweak JSON, or a direct move/resize — saves a NEW simulation and navigates to it, so one test pass leaves one saved simulation per iteration. OFF: the edit applies IN PLACE, physics re-precomputes from it, and nothing is saved — the URL stays put and a reload discards the edit. Also available as ?nosave=1."
               >
-                Save edits to database
+                Save edits
               </span>
               <input
                 type="checkbox"
@@ -382,8 +382,8 @@ function AdvancedDebugPanel({
             </div>
             {!saveToDb && (
               <p className="mt-1 text-[11px] leading-snug text-amber-700">
-                Edits apply in place and are <strong>not</strong> written to the database. A
-                reload discards them.
+                Edits apply in place and are <strong>not</strong> saved. A reload discards
+                them.
               </p>
             )}
           </div>

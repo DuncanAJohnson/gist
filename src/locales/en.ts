@@ -1,27 +1,16 @@
 export const en = {
   // Navigation
   'nav.appTitle': 'Generative Interactive Simulations for Teaching',
-  'nav.libraryLink': 'Simulation Library',
   'nav.createButton': 'Create New Simulation',
 
   // Home page
   'home.heroPrompt': 'What physics concept do you want to simulate today?',
-  'home.topThisWeek': 'Top Endorsed This Week',
-  'home.browseAll': 'Browse all published simulations →',
   'home.loading': 'Loading...',
-  'home.emptyTopWeek': 'No endorsed simulations yet this week. Create one and endorse it to get started!',
+  'home.mySimulations': 'My simulations',
+  'home.mySimulationsNote': 'Saved in this browser only. They do not appear on another computer, and clearing the browser\'s data removes them.',
+  'home.emptyMine': 'No saved simulations yet. Type a prompt above to make one.',
   'home.saveFailed': 'Failed to save simulation. Please try again.',
-
-  // Library page
-  'library.heading': 'Simulation Library',
-  'library.sortLabel': 'Sort:',
-  'library.sortMostEndorsed': 'Most Endorsed',
-  'library.sortRecent': 'Recent',
-  'library.windowLabel': 'Window:',
-  'library.windowThisWeek': 'This Week',
-  'library.windowAllTime': 'All Time',
-  'library.loading': 'Loading simulations...',
-  'library.empty': 'No published simulations yet.',
+  'storage.full': 'Browser storage is full. Delete saved simulations on the home page and try again.',
 
   // Create simulation modal
   'create.modalTitle': 'Create New Simulation',
@@ -59,14 +48,17 @@ export const en = {
   'dynamic.noSimulationHeading': 'No Simulation Loaded',
   'dynamic.noSimulationBody': 'No simulation configuration was provided. Please create a new simulation or upload a JSON file.',
   'dynamic.goHome': 'Go Home',
+  'dynamic.notSavedHere': 'This simulation is not saved in this browser. Simulations are saved only in the browser that made them.',
+  'dynamic.notFoundHeading': 'Page not found',
+  'dynamic.notFoundBody': 'There is no page at this address.',
 
   // Simulation list item
   'list.untitled': 'Untitled Simulation',
   'list.noDescription': 'No description',
   'list.newSimulation': 'New Simulation',
   'list.remixedFrom': 'Remixed from Simulation {id}',
-  'list.endorse': 'Endorse',
-  'list.removeEndorsement': 'Remove endorsement',
+  'list.delete': 'Delete',
+  'list.deleteConfirm': 'Delete "{title}" from this browser? This cannot be undone.',
 
   // Relative time
   'time.justNow': 'just now',
@@ -84,10 +76,6 @@ export const en = {
   'time.yrsAgo': '{n} yrs ago',
 
   // Simulation header
-  'header.publish': 'Publish',
-  'header.published': 'Published ✓',
-  'header.publishedTooltip': 'Only the publisher can unpublish this simulation',
-  'header.giveFeedback': 'Give Feedback',
   'header.remix': 'Remix',
 
   // Beta notice (contract item Z). The tag is in the nav bar on every page;

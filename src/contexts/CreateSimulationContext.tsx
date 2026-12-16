@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CreateSimulation from '../components/CreateSimulation';
-import { createSimulation } from '../lib/simulationService';
+import { createSimulation, StorageFullError } from '../lib/simulationService';
+import { useLanguage } from './LanguageContext';
 
 interface CreateSimulationContextType {
   isOpen: boolean;
@@ -14,6 +15,7 @@ const CreateSimulationContext = createContext<CreateSimulationContextType | unde
 export function CreateSimulationProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const openModal = () => setIsOpen(true);
   const closeModal = () => setIsOpen(false);
@@ -25,7 +27,7 @@ export function CreateSimulationProvider({ children }: { children: ReactNode }) 
       navigate(`/simulation/${simulationId}`);
     } catch (error) {
       console.error('Failed to save simulation:', error);
-      alert('Failed to save simulation. Please try again.');
+      alert(error instanceof StorageFullError ? t('storage.full') : t('home.saveFailed'));
     }
   };
 

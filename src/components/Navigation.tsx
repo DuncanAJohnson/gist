@@ -31,12 +31,6 @@ function Navigation() {
           </Link>
         </div>
         <div className="flex gap-6 items-center">
-          <Link
-            to="/library"
-            className="text-white no-underline font-medium transition-colors duration-200 px-4 py-2 rounded hover:bg-white/10"
-          >
-            {t('nav.libraryLink')}
-          </Link>
           <button
             onClick={openModal}
             className="text-white no-underline font-medium transition-colors duration-200 px-4 py-2 rounded hover:bg-white/10"

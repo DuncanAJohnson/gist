@@ -1,5 +1,21 @@
-import { supabase } from './supabase';
-import { DEFAULT_PROVIDER, getModelForProvider } from '../config/aiProviders';
+/**
+ * Saved simulations, kept in this browser's localStorage.
+ *
+ * The MVP has no simulation database. Every generated, remixed, tweaked or
+ * hand-edited simulation is written here under a number, and
+ * `/simulation/<number>` reads it back. A saved simulation therefore exists
+ * only in the browser that made it: its address does not open on another
+ * computer, and clearing the site's data removes it.
+ *
+ * Layout, three kinds of key:
+ *  - `gist.sim.<id>`     one full record (`SimulationRecord`)
+ *  - `gist.sims.index`   the list shown on the home page (`SimulationListItem[]`)
+ *  - `gist.sims.nextId`  the next number to hand out. It only goes up, so a
+ *                        deleted simulation's address is never given to another.
+ *
+ * The functions are async and keep the signatures of the database version they
+ * replaced, so their callers did not have to change.
+ */
 
 export interface SimulationRecord {
   id: number;
@@ -9,7 +25,6 @@ export interface SimulationRecord {
   parent_id: number | null;
   title: string | null;
   description: string | null;
-  changes_made: string | null;
   user_prompt: string | null;
 }
 
@@ -18,300 +33,134 @@ export interface SimulationListItem {
   title: string | null;
   description: string | null;
   created_at: string;
-  published_at: string | null;
   parent_id: number | null;
-  changes_made: string | null;
-  published: boolean;
-  endorsement_count: number;
-  week_endorsement_count: number;
 }
 
-export type SortOption = 'recent' | 'endorsed';
-export type WindowOption = 'week' | 'all';
+const INDEX_KEY = 'gist.sims.index';
+const NEXT_ID_KEY = 'gist.sims.nextId';
+const simKey = (id: number) => `gist.sim.${id}`;
+
+/** The browser refused the write because its storage for this site is full. */
+export class StorageFullError extends Error {
+  constructor() {
+    super('Browser storage is full. Delete saved simulations on the home page and try again.');
+    this.name = 'StorageFullError';
+  }
+}
+
+/** No simulation with this number is saved in this browser. */
+export class SimulationNotFoundError extends Error {
+  constructor(id: number) {
+    super(`Simulation ${id} is not saved in this browser.`);
+    this.name = 'SimulationNotFoundError';
+  }
+}
+
+function isQuotaError(e: unknown): boolean {
+  const err = e as { name?: string; code?: number } | null;
+  return (
+    !!err &&
+    (err.name === 'QuotaExceededError' ||
+      err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 ||
+      err.code === 1014)
+  );
+}
+
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    if (isQuotaError(e)) throw new StorageFullError();
+    throw new Error(
+      `This browser did not let GIST save the simulation: ${e instanceof Error ? e.message : String(e)}`,
+    );
+  }
+}
+
+function readIndex(): SimulationListItem[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(INDEX_KEY) ?? '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    // An unreadable index is treated as empty. The records themselves are
+    // untouched and still open by address.
+    return [];
+  }
+}
+
+function nextId(index: SimulationListItem[]): number {
+  const stored = parseInt(localStorage.getItem(NEXT_ID_KEY) ?? '', 10);
+  const highest = index.reduce((m, s) => Math.max(m, s.id), 0);
+  return Math.max(Number.isFinite(stored) ? stored : 1, highest + 1);
+}
 
 /**
- * Creates a new simulation in the database
+ * Saves a new simulation and returns its number.
  * @param json - The simulation JSON configuration
  * @param fromAI - Whether this simulation was created by AI
- * @param parentId - The ID of the parent simulation (null for new simulations)
- * @param userPrompt - The natural-language prompt the user typed to generate
- *   this simulation (null when there is no prompt, e.g. manual JSON paste/tweak)
- * @returns The ID of the created simulation
+ * @param parentId - The simulation this one was made from (null for a new one)
+ * @param userPrompt - The prompt the user typed (null for pasted or tweaked JSON)
  */
 export async function createSimulation(
   json: any,
   fromAI: boolean,
   parentId: number | null,
-  userPrompt: string | null
+  userPrompt: string | null,
 ): Promise<number> {
-  // Extract title and description from JSON
-  const title = json.title || null;
-  const description = json.description || null;
-
-  const { data, error } = await supabase
-    .from('simulations')
-    .insert({
-      json: json,
-      from_AI: fromAI,
-      parent_id: parentId,
-      title: title,
-      description: description,
-      user_prompt: userPrompt,
-    })
-    .select('id')
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to create simulation: ${error.message}`);
-  }
-
-  return data.id;
-}
-
-/**
- * Fetches a simulation by ID from the database
- * @param id - The simulation ID
- * @returns The simulation JSON configuration
- */
-export async function getSimulation(id: number): Promise<any> {
-  const { data, error } = await supabase
-    .from('simulations')
-    .select('json')
-    .eq('id', id)
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to fetch simulation: ${error.message}`);
-  }
-
-  return data.json;
-}
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * Fetches published simulations with both all-time and past-7-day endorsement
- * counts. Sort uses the count matching opts.window.
- */
-export async function getPublishedSimulations(opts: {
-  sort: SortOption;
-  window: WindowOption;
-}): Promise<SimulationListItem[]> {
-  const weekAgo = new Date(Date.now() - WEEK_MS).toISOString();
-
-  let allTimeQuery = supabase
-    .from('simulations')
-    .select(
-      'id, title, description, created_at, published_at, parent_id, changes_made, published, simulation_endorsements(count)'
-    )
-    .eq('published', true);
-  let weekQuery = supabase
-    .from('simulations')
-    .select('id, simulation_endorsements(count)')
-    .eq('published', true)
-    .gte('simulation_endorsements.created_at', weekAgo);
-
-  if (opts.window === 'week') {
-    allTimeQuery = allTimeQuery.gte('published_at', weekAgo);
-    weekQuery = weekQuery.gte('published_at', weekAgo);
-  }
-
-  const [allTimeRes, weekRes] = await Promise.all([allTimeQuery, weekQuery]);
-
-  if (allTimeRes.error) {
-    throw new Error(`Failed to fetch simulations: ${allTimeRes.error.message}`);
-  }
-  if (weekRes.error) {
-    throw new Error(`Failed to fetch week counts: ${weekRes.error.message}`);
-  }
-
-  const weekCountById = new Map<number, number>();
-  for (const row of weekRes.data || []) {
-    weekCountById.set(row.id, (row as any).simulation_endorsements?.[0]?.count ?? 0);
-  }
-
-  const items: SimulationListItem[] = (allTimeRes.data || []).map((row: any) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    created_at: row.created_at,
-    published_at: row.published_at ?? null,
-    parent_id: row.parent_id,
-    changes_made: row.changes_made,
-    published: !!row.published,
-    endorsement_count: row.simulation_endorsements?.[0]?.count ?? 0,
-    week_endorsement_count: weekCountById.get(row.id) ?? 0,
-  }));
-
-  const primaryCount = (s: SimulationListItem) =>
-    opts.window === 'week' ? s.week_endorsement_count : s.endorsement_count;
-  const altCount = (s: SimulationListItem) =>
-    opts.window === 'week' ? s.endorsement_count : s.week_endorsement_count;
-
-  if (opts.sort === 'recent') {
-    items.sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
-  } else {
-    items.sort((a, b) => {
-      const primaryDiff = primaryCount(b) - primaryCount(a);
-      if (primaryDiff !== 0) return primaryDiff;
-      const altDiff = altCount(b) - altCount(a);
-      if (altDiff !== 0) return altDiff;
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-  }
-
-  return items;
-}
-
-/**
- * Convenience: top N published simulations by endorsement count in the past week.
- */
-export async function getTopEndorsedThisWeek(limit = 3): Promise<SimulationListItem[]> {
-  const items = await getPublishedSimulations({ sort: 'endorsed', window: 'week' });
-  return items.slice(0, limit);
-}
-
-/**
- * Fetches metadata for a single simulation (published state, total endorsement count).
- */
-export async function getSimulationMeta(
-  id: number
-): Promise<{ published: boolean; published_by: string | null; endorsement_count: number }> {
-  const { data, error } = await supabase
-    .from('simulations')
-    .select('published, published_by, simulation_endorsements(count)')
-    .eq('id', id)
-    .single();
-
-  if (error) {
-    throw new Error(`Failed to fetch simulation meta: ${error.message}`);
-  }
-
-  return {
-    published: !!data.published,
-    published_by: data.published_by ?? null,
-    endorsement_count: data.simulation_endorsements?.[0]?.count ?? 0,
+  const index = readIndex();
+  const id = nextId(index);
+  const record: SimulationRecord = {
+    id,
+    created_at: new Date().toISOString(),
+    json,
+    from_AI: fromAI,
+    parent_id: parentId,
+    title: json?.title || null,
+    description: json?.description || null,
+    user_prompt: userPrompt,
   };
+  const item: SimulationListItem = {
+    id,
+    title: record.title,
+    description: record.description,
+    created_at: record.created_at,
+    parent_id: parentId,
+  };
+
+  write(simKey(id), JSON.stringify(record));
+  try {
+    write(INDEX_KEY, JSON.stringify([...index, item]));
+    write(NEXT_ID_KEY, String(id + 1));
+  } catch (e) {
+    // Do not leave a record the list does not know about.
+    localStorage.removeItem(simKey(id));
+    throw e;
+  }
+  return id;
 }
 
-export async function publishSimulation(id: number, browserId: string): Promise<void> {
-  const { error } = await supabase
-    .from('simulations')
-    .update({
-      published: true,
-      published_at: new Date().toISOString(),
-      published_by: browserId,
-    })
-    .eq('id', id);
-  if (error) {
-    throw new Error(`Failed to publish simulation: ${error.message}`);
+/** Returns the simulation JSON saved under this number. */
+export async function getSimulation(id: number): Promise<any> {
+  const raw = Number.isFinite(id) ? localStorage.getItem(simKey(id)) : null;
+  if (raw === null) throw new SimulationNotFoundError(id);
+  try {
+    return (JSON.parse(raw) as SimulationRecord).json;
+  } catch {
+    throw new SimulationNotFoundError(id);
   }
 }
 
-export async function unpublishSimulation(id: number, browserId: string): Promise<void> {
-  // Only update when published_by matches. Rows with NULL published_by (legacy
-  // publishes) never match, so they can't be unpublished from the client.
-  const { data, error } = await supabase
-    .from('simulations')
-    .update({ published: false, published_at: null, published_by: null })
-    .eq('id', id)
-    .eq('published_by', browserId)
-    .select('id');
-  if (error) {
-    throw new Error(`Failed to unpublish simulation: ${error.message}`);
-  }
-  if (!data || data.length === 0) {
-    throw new Error('Only the publisher can unpublish this simulation.');
-  }
+/** Every simulation saved in this browser, newest first. */
+export async function listSimulations(): Promise<SimulationListItem[]> {
+  return readIndex().sort((a, b) => b.id - a.id);
 }
 
-export async function endorseSimulation(
-  simulationId: number,
-  browserId: string
-): Promise<void> {
-  const { error } = await supabase
-    .from('simulation_endorsements')
-    .insert({ simulation_id: simulationId, browser_id: browserId });
-  // 23505 = unique_violation; endorsement already exists, treat as success
-  if (error && (error as any).code !== '23505') {
-    throw new Error(`Failed to endorse simulation: ${error.message}`);
-  }
+/** Removes one saved simulation. Its number is not reused. */
+export async function deleteSimulation(id: number): Promise<void> {
+  const index = readIndex();
+  // Pin the counter before the index shrinks, so the number cannot come back.
+  write(NEXT_ID_KEY, String(nextId(index)));
+  localStorage.removeItem(simKey(id));
+  write(INDEX_KEY, JSON.stringify(index.filter((s) => s.id !== id)));
 }
-
-export async function unendorseSimulation(
-  simulationId: number,
-  browserId: string
-): Promise<void> {
-  const { error } = await supabase
-    .from('simulation_endorsements')
-    .delete()
-    .eq('simulation_id', simulationId)
-    .eq('browser_id', browserId);
-  if (error) {
-    throw new Error(`Failed to unendorse simulation: ${error.message}`);
-  }
-}
-
-export async function getEndorsedSimulationIds(browserId: string): Promise<Set<number>> {
-  const { data, error } = await supabase
-    .from('simulation_endorsements')
-    .select('simulation_id')
-    .eq('browser_id', browserId);
-  if (error) {
-    throw new Error(`Failed to fetch endorsements: ${error.message}`);
-  }
-  return new Set((data || []).map((r: any) => r.simulation_id));
-}
-
-/**
- * Triggers a server-side update of the changes_made column for a simulation.
- * This is a fire-and-forget call that happens asynchronously on the server.
- * @param simulationId - The ID of the simulation to update
- */
-export async function updateChangesMade(simulationId: number): Promise<void> {
-  // Fire-and-forget: don't wait for the response or throw errors
-  // This ensures the update happens server-side even if the user closes the tab
-  const updateChangesMadeModalUrl = (import.meta as any).env.VITE_UPDATE_CHANGES_MADE_MODAL_URL;
-  if (!updateChangesMadeModalUrl) {
-    console.error('Missing env.VITE_UPDATE_CHANGES_MADE_MODAL_URL');
-    return;
-  }
-  fetch(updateChangesMadeModalUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      simulation_id: simulationId,
-      provider: DEFAULT_PROVIDER,
-      model: getModelForProvider(DEFAULT_PROVIDER),
-    }),
-  }).catch((error) => {
-    // Silently fail - this is a background operation
-    console.error('Failed to trigger changes_made update:', error);
-  });
-}
-
-/**
- * Creates feedback for a simulation in the database
- * @param simulationId - The ID of the simulation to provide feedback for
- * @param feedback - The feedback text
- */
-export async function createSimulationFeedback(
-  simulationId: number,
-  feedback: string
-): Promise<void> {
-  const { error } = await supabase
-    .from('simulation_feedback')
-    .insert({
-      simulation_id: simulationId,
-      feedback: feedback,
-    });
-
-  if (error) {
-    throw new Error(`Failed to create feedback: ${error.message}`);
-  }
-}
-

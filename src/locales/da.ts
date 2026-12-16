@@ -3,27 +3,16 @@ import type { TranslationKey } from './en';
 export const da: Record<TranslationKey, string> = {
   // Navigation
   'nav.appTitle': 'Generative Interaktive Simuleringer til Undervisning',
-  'nav.libraryLink': 'Simuleringsbibliotek',
   'nav.createButton': 'Opret Ny Simulering',
 
   // Home page
   'home.heroPrompt': 'Hvilket fysisk begreb vil du simulere i dag?',
-  'home.topThisWeek': 'Mest Anbefalede Denne Uge',
-  'home.browseAll': 'Gennemse alle publicerede simuleringer →',
   'home.loading': 'Indlæser...',
-  'home.emptyTopWeek': 'Ingen anbefalede simuleringer endnu denne uge. Opret en og anbefal den for at komme i gang!',
+  'home.mySimulations': 'Mine simuleringer',
+  'home.mySimulationsNote': 'Gemt kun i denne browser. De vises ikke på en anden computer, og de forsvinder, hvis browserens data ryddes.',
+  'home.emptyMine': 'Ingen gemte simuleringer endnu. Skriv en prompt ovenfor for at lave en.',
   'home.saveFailed': 'Kunne ikke gemme simuleringen. Prøv venligst igen.',
-
-  // Library page
-  'library.heading': 'Simuleringsbibliotek',
-  'library.sortLabel': 'Sortér:',
-  'library.sortMostEndorsed': 'Mest Anbefalede',
-  'library.sortRecent': 'Nyeste',
-  'library.windowLabel': 'Periode:',
-  'library.windowThisWeek': 'Denne Uge',
-  'library.windowAllTime': 'Hele Tiden',
-  'library.loading': 'Indlæser simuleringer...',
-  'library.empty': 'Ingen publicerede simuleringer endnu.',
+  'storage.full': 'Browserens lager er fuldt. Slet gemte simuleringer på forsiden, og prøv igen.',
 
   // Create simulation modal
   'create.modalTitle': 'Opret Ny Simulering',
@@ -61,14 +50,17 @@ export const da: Record<TranslationKey, string> = {
   'dynamic.noSimulationHeading': 'Ingen Simulering Indlæst',
   'dynamic.noSimulationBody': 'Ingen simuleringskonfiguration blev angivet. Opret venligst en ny simulering eller upload en JSON-fil.',
   'dynamic.goHome': 'Gå til Forsiden',
+  'dynamic.notSavedHere': 'Denne simulering er ikke gemt i denne browser. Simuleringer gemmes kun i den browser, der lavede dem.',
+  'dynamic.notFoundHeading': 'Siden blev ikke fundet',
+  'dynamic.notFoundBody': 'Der er ingen side på denne adresse.',
 
   // Simulation list item
   'list.untitled': 'Unavngivet Simulering',
   'list.noDescription': 'Ingen beskrivelse',
   'list.newSimulation': 'Ny Simulering',
   'list.remixedFrom': 'Remixet fra Simulering {id}',
-  'list.endorse': 'Anbefal',
-  'list.removeEndorsement': 'Fjern anbefaling',
+  'list.delete': 'Slet',
+  'list.deleteConfirm': 'Slet "{title}" fra denne browser? Det kan ikke fortrydes.',
 
   // Relative time
   'time.justNow': 'lige nu',
@@ -86,10 +78,6 @@ export const da: Record<TranslationKey, string> = {
   'time.yrsAgo': '{n} år siden',
 
   // Simulation header
-  'header.publish': 'Publicér',
-  'header.published': 'Publiceret ✓',
-  'header.publishedTooltip': 'Kun udgiveren kan afpublicere denne simulering',
-  'header.giveFeedback': 'Giv Feedback',
   'header.remix': 'Remix',
 
   // Beta notice. DRAFT Danish written by a model (2026-12-12), not yet

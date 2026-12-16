@@ -1,41 +1,32 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import CreateSimulation from '../components/CreateSimulation';
 import {
-  getTopEndorsedThisWeek,
   createSimulation,
-  endorseSimulation,
-  unendorseSimulation,
-  getEndorsedSimulationIds,
+  deleteSimulation,
+  listSimulations,
+  StorageFullError,
   SimulationListItem,
 } from '../lib/simulationService';
 import SimulationListItemComponent from '../components/SimulationListItem';
-import { getBrowserId } from '../lib/browserId';
 import { useLanguage } from '../contexts/LanguageContext';
 
 function Home() {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const [topSimulations, setTopSimulations] = useState<SimulationListItem[]>([]);
-  const [endorsedIds, setEndorsedIds] = useState<Set<number>>(new Set());
+  const [mySimulations, setMySimulations] = useState<SimulationListItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadTop();
+    loadMine();
   }, []);
 
-  const loadTop = async () => {
+  const loadMine = async () => {
     try {
       setLoading(true);
-      const browserId = getBrowserId();
-      const [sims, endorsed] = await Promise.all([
-        getTopEndorsedThisWeek(3),
-        getEndorsedSimulationIds(browserId),
-      ]);
-      setTopSimulations(sims);
-      setEndorsedIds(endorsed);
+      setMySimulations(await listSimulations());
     } catch (error) {
-      console.error('Failed to load top simulations:', error);
+      console.error('Failed to load saved simulations:', error);
     } finally {
       setLoading(false);
     }
@@ -47,42 +38,20 @@ function Home() {
       navigate(`/simulation/${simulationId}`);
     } catch (error) {
       console.error('Failed to save simulation:', error);
-      alert(t('home.saveFailed'));
+      alert(error instanceof StorageFullError ? t('storage.full') : t('home.saveFailed'));
     }
   };
 
-  const handleToggleEndorse = async (simulationId: number, nowEndorsed: boolean) => {
-    const browserId = getBrowserId();
-    // Optimistic update
-    setEndorsedIds((prev) => {
-      const next = new Set(prev);
-      if (nowEndorsed) next.add(simulationId);
-      else next.delete(simulationId);
-      return next;
-    });
-    setTopSimulations((prev) =>
-      prev.map((s) =>
-        s.id === simulationId
-          ? {
-              ...s,
-              endorsement_count: s.endorsement_count + (nowEndorsed ? 1 : -1),
-              week_endorsement_count:
-                s.week_endorsement_count + (nowEndorsed ? 1 : -1),
-            }
-          : s
-      )
-    );
+  const handleDelete = async (simulationId: number) => {
+    const sim = mySimulations.find((s) => s.id === simulationId);
+    const title = `${sim?.title || t('list.untitled')} - #${simulationId}`;
+    if (!window.confirm(t('list.deleteConfirm', { title }))) return;
     try {
-      if (nowEndorsed) {
-        await endorseSimulation(simulationId, browserId);
-      } else {
-        await unendorseSimulation(simulationId, browserId);
-      }
+      await deleteSimulation(simulationId);
     } catch (error) {
-      console.error('Failed to toggle endorsement:', error);
-      // Revert on failure
-      loadTop();
+      console.error('Failed to delete simulation:', error);
     }
+    loadMine();
   };
 
   return (
@@ -102,34 +71,27 @@ function Home() {
         </div>
       </div>
 
-      {/* Top 3 This Week */}
-      <div className="mt-16">
-        <div className="flex items-baseline justify-between mb-4">
+      {/* Simulations saved in this browser */}
+      <div className="mt-16" data-testid="my-simulations">
+        <div className="mb-4">
           <h2 className="text-2xl font-semibold text-gray-800">
-            {t('home.topThisWeek')}
+            {t('home.mySimulations')}
           </h2>
-          <Link
-            to="/library"
-            className="text-primary hover:underline text-sm font-medium"
-          >
-            {t('home.browseAll')}
-          </Link>
+          <p className="mt-1 text-sm text-gray-500">{t('home.mySimulationsNote')}</p>
         </div>
         {loading ? (
           <div className="text-center text-gray-500 py-8">{t('home.loading')}</div>
-        ) : topSimulations.length === 0 ? (
+        ) : mySimulations.length === 0 ? (
           <div className="text-center text-gray-500 py-8 bg-white rounded-lg border border-gray-200">
-            {t('home.emptyTopWeek')}
+            {t('home.emptyMine')}
           </div>
         ) : (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
-            {topSimulations.map((sim) => (
+            {mySimulations.map((sim) => (
               <SimulationListItemComponent
                 key={sim.id}
                 simulation={sim}
-                endorsed={endorsedIds.has(sim.id)}
-                onToggleEndorse={handleToggleEndorse}
-                showProvenance={false}
+                onDelete={handleDelete}
                 descriptionPreviewLength={220}
               />
             ))}

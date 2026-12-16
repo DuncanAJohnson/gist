@@ -8,8 +8,8 @@ import type { TranslationKey } from '../locales';
 interface SimulationListItemProps {
   simulation: SimulationListItemType;
   descriptionPreviewLength?: number;
-  endorsed?: boolean;
-  onToggleEndorse?: (simulationId: number, nowEndorsed: boolean) => void;
+  /** Shown as a Delete button when given. The parent asks for confirmation. */
+  onDelete?: (simulationId: number) => void;
   showProvenance?: boolean;
 }
 
@@ -35,13 +35,12 @@ function formatRelativeTime(from: Date, now: number, t: Translator): string {
 function SimulationListItem({
   simulation,
   descriptionPreviewLength = 100,
-  endorsed = false,
-  onToggleEndorse,
+  onDelete,
   showProvenance = true,
 }: SimulationListItemProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const date = new Date(simulation.published_at ?? simulation.created_at);
+  const date = new Date(simulation.created_at);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -53,12 +52,10 @@ function SimulationListItem({
     ? simulation.description.substring(0, descriptionPreviewLength) + (simulation.description.length > descriptionPreviewLength ? '...' : '')
     : t('list.noDescription');
 
-  const handleEndorseClick = (e: React.MouseEvent) => {
+  const handleDeleteClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onToggleEndorse && typeof simulation.id === 'number') {
-      onToggleEndorse(simulation.id, !endorsed);
-    }
+    if (onDelete) onDelete(simulation.id);
   };
 
   const [previewPos, setPreviewPos] = useState<{ top: number; left: number } | null>(null);
@@ -116,6 +113,7 @@ function SimulationListItem({
             </span>
             <h3 className="text-lg font-semibold text-gray-800 truncate">
               {simulation.title || t('list.untitled')}
+              <span className="text-gray-400 font-normal"> - #{simulation.id}</span>
             </h3>
           </div>
           <p className="text-gray-600 text-sm mb-2 line-clamp-2">
@@ -137,20 +135,20 @@ function SimulationListItem({
                   >
                     {t('list.remixedFrom', { id: simulation.parent_id })}
                   </button>
-                  {simulation.changes_made && simulation.changes_made !== 'Loading...' && (
-                    <>: {simulation.changes_made}</>
-                  )}
                 </span>
               )}
             </div>
           )}
         </div>
-        {onToggleEndorse && renderEndorsement({
-          endorsed,
-          total: simulation.endorsement_count,
-          onClick: handleEndorseClick,
-          t,
-        })}
+        {onDelete && (
+          <button
+            onClick={handleDeleteClick}
+            className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors border bg-gray-50 text-gray-600 border-gray-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+            data-testid="saved-sim-delete"
+          >
+            {t('list.delete')}
+          </button>
+        )}
       </div>
       {previewPos && (
         <div
@@ -161,30 +159,6 @@ function SimulationListItem({
         </div>
       )}
     </Link>
-  );
-}
-
-interface RenderEndorsementArgs {
-  endorsed: boolean;
-  total: number;
-  onClick: (e: React.MouseEvent) => void;
-  t: Translator;
-}
-
-function renderEndorsement({ endorsed, total, onClick, t }: RenderEndorsementArgs) {
-  const buttonBase =
-    'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors border';
-  const buttonColors = endorsed
-    ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100'
-    : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100';
-  const ariaLabel = endorsed ? t('list.removeEndorsement') : t('list.endorse');
-  const heart = endorsed ? '♥' : '♡';
-
-  return (
-    <button onClick={onClick} className={`${buttonBase} ${buttonColors}`} aria-label={ariaLabel}>
-      <span aria-hidden>{heart}</span>
-      <span>{total}</span>
-    </button>
   );
 }
 
