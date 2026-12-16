@@ -1,6 +1,6 @@
 {
   "title": "Sprite Facing — Ramp Pair",
-  "description": "Facing direction test with trucks as SVG on ramps. Turn off save to database in debug window to experiment with mutliple 'facing' scenerios.",
+  "description": "Facing direction test with trucks as SVG on ramps. Turn off Save edits in Debug Mode to experiment with multiple 'facing' scenarios.",
   "environment": {
     "gravity": 9.81,
     "pixelsPerUnit": 16,
