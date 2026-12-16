@@ -41,3 +41,7 @@ __pycache__/
 
 # Answers saved by modal_functions/byo_single_prompt.py (a test tool)
 byo_runs/
+
+# WordPress plugin build output (npm run build:wordpress)
+wordpress-plugin/build
+dist-wordpress

@@ -60,6 +60,33 @@ hand in a browser, the demo set included.
 - **Checks:** `scripts/check.ts` runs the instruments in `scripts/facing/`,
   `scripts/controls/` and `scripts/mvp/`, then the type check and the build.
 
+## WordPress plugin
+
+The same site also ships as a WordPress plugin that uses SkoleGPT through the
+SkoleGPT proxy plugin, like CodeRobots and SkoleGPT Activities. No Modal and
+no credentials in the plugin.
+
+```bash
+npm run build:wordpress   # → dist-wordpress/gist.zip (needs python3)
+```
+
+- `wordpress-plugin/gist/`: the PHP plugin. It serves the app at `/gist/`
+  (all addresses below it) with `window.GIST_CONFIG` injected, which
+  `src/config/runtime.ts` reads: REST endpoints, nonce, asset base, router
+  base. Without it the site uses `.env.local` as before.
+- `includes/class-gist-pipeline.php` ports the generate and remix pipelines
+  from `modal_functions/` with the same stages, parsing and SSE events. The
+  stages run one after another (about 20 s for a generation). The prompts
+  are not copied: `wordpress-plugin/tools/export_prompts.py` exports them
+  from `modal_functions/` at build time, so **change prompts there** and
+  both back ends get them.
+- `wordpress-plugin/gist/readme.txt` covers installation and hosting.
+- Deploy to the dev WordPress on the VM:
+  `sudo rm -rf /var/www/wordpress/wp-content/plugins/gist && sudo cp -r dist-wordpress/gist /var/www/wordpress/wp-content/plugins/ && sudo chown -R www-data:www-data /var/www/wordpress/wp-content/plugins/gist`
+- `scripts/mvp/browser_smoke.mjs` assumes the site root. Under the plugin
+  (`GIST_URL=https://<site>/gist`), its checks of `/simulation/<n>` and
+  `/docs/` addresses must expect the `/gist` prefix.
+
 ## License
 
 This project is licensed under the GNU Affero General Public License v3.0

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getSimulation } from '../lib/simulationService';
 import type { ObjectConfig } from '../schemas/simulation';
 import { angleUnitToRadians } from '../lib/unitConversion';
+import { publicAsset } from '../config/runtime';
 
 interface Props {
   simulationId: number;
@@ -90,7 +91,7 @@ function SimulationPreview({ simulationId, width = 240, height = 180 }: Props) {
           return (
             <image
               key={obj.id ?? `obj-${i}`}
-              href={`/renderables/${obj.svg}.svg`}
+              href={publicAsset(`/renderables/${obj.svg}.svg`)}
               x={cx - w / 2}
               y={cy - h / 2}
               width={w}

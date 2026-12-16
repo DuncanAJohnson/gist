@@ -14,6 +14,8 @@
  * the collider out of the manifest and scale it to the object's bounding box.
  */
 
+import { publicAsset } from '../config/runtime';
+
 export const MANIFEST_VIEWBOX = 64;
 
 export type ManifestCollider =
@@ -60,7 +62,7 @@ let manifestCache: Map<string, ManifestItem> | null = null;
  */
 export function loadManifest(): Promise<Map<string, ManifestItem>> {
   if (manifestPromise) return manifestPromise;
-  manifestPromise = fetch('/renderables/manifest.json')
+  manifestPromise = fetch(publicAsset('/renderables/manifest.json'))
     .then((r) => r.json())
     .then(async (data: { items: ManifestItem[] }) => {
       const map = new Map<string, ManifestItem>();
@@ -198,7 +200,7 @@ export function getManifestItem(name: string): ManifestItem | null {
  * runtime-imported entries this is a session-local blob URL.
  */
 export function getRenderablePath(name: string): string {
-  return importedUrls.get(name) ?? `/renderables/${name}.svg`;
+  return importedUrls.get(name) ?? publicAsset(`/renderables/${name}.svg`);
 }
 
 // Eager-fetch on module import so the manifest is usually populated before

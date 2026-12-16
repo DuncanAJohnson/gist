@@ -30,6 +30,8 @@ import { DEMO_SIMULATIONS, type DemoSimulationId } from './simulations/demoSimul
 import DynamicSimulation from './pages/DynamicSimulation'
 import { CreateSimulationProvider } from './contexts/CreateSimulationContext'
 import { LanguageProvider } from './contexts/LanguageContext'
+import HostedLinks from './components/HostedLinks'
+import { routerBase } from './config/runtime'
 
 // Docs pages are lazy-loaded — mermaid is a chunky dep we don't want in the main bundle.
 const DocsIndex = lazy(() => import('./pages/docs/DocsIndex'))
@@ -97,7 +99,8 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
+    <Router basename={routerBase || undefined}>
+      <HostedLinks />
       <LanguageProvider>
         <CreateSimulationProvider>
           <div className="min-h-screen bg-gray-100">

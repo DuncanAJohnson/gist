@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createSimulation } from '../lib/simulationService';
 import { AI_PROVIDER, AI_MODEL } from '../config/aiProviders';
+import { generateUrl, remixUrl, requestHeaders } from '../config/runtime';
 import { useLanguage } from '../contexts/LanguageContext';
 import { findDuplicateObjectIds } from '../lib/objectIdGuard';
 
@@ -44,8 +45,9 @@ function CreateSimulation({
   const [showJSONInput, setShowJSONInput] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
-  const simulationAiUrl = (import.meta as any).env.VITE_SIMULATION_AI_URL;
-  const simulationRemixUrl = (import.meta as any).env.VITE_SIMULATION_REMIX_URL;
+  // Modal addresses from .env.local, or the WordPress plugin's REST routes.
+  const simulationAiUrl = generateUrl ?? '';
+  const simulationRemixUrl = remixUrl ?? '';
 
   // Reset state when modal closes
   useEffect(() => {
@@ -183,12 +185,22 @@ function CreateSimulation({
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'text/event-stream',
+        ...requestHeaders,
       },
       body: JSON.stringify(body),
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      // The WordPress routes answer a refused request (expired page, rate
+      // limit, too large) with JSON `{message}` meant for the user.
+      let message = '';
+      try {
+        const data = await response.json();
+        if (data && typeof data.message === 'string') message = data.message;
+      } catch {
+        // not JSON
+      }
+      throw new Error(message || `HTTP error! status: ${response.status}`);
     }
     if (!response.body) {
       throw new Error('Response has no body — streaming not supported by this transport.');

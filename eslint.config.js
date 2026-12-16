@@ -15,6 +15,8 @@ export default defineConfig([
   // it is project code; none of it should ever be linted.
   globalIgnores([
     'dist',
+    'dist-wordpress',
+    'wordpress-plugin/build',
     'Input_docs_for_local_testing_eval_brainstorming_etc',
     'user_exhibits_for_dev_and_debugging',
     'Decision_Console_2026-12-06',

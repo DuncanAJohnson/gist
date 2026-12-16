@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { dictionaries, Lang, TranslationKey } from '../locales';
+import { defaultLocale } from '../config/runtime';
 
 const STORAGE_KEY = 'gist_language';
 
 function detectInitialLang(): Lang {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved === 'en' || saved === 'da') return saved;
+  if (defaultLocale) return defaultLocale;
   if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('da')) {
     return 'da';
   }
