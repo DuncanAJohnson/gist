@@ -1,57 +1,61 @@
-# Generative (Physics) Simulations
+# GIST, MVP branch
 
-Enter in a prompt and an interactive simulation with controls, objects, outputs, and graphs will appear! Currently, only very basic simulations are possible, and our goal is to expand the possibilities.
+GIST turns a prompt into an interactive physics simulation with controls,
+readouts and graphs. This branch, `mvp_handoff`, is `bill_dev` at `b9bc403`
+(2026-12-15) trimmed down for the MVP handoff. Development continues on
+`bill_dev`.
 
-We run physics through a `PhysicsAdapter` abstraction (`src/physics/`) with two engines behind it: [Rapier](https://rapier.rs/) (WASM, SI-native, deterministic — default) and [Planck.js](https://piqnt.com/planck.js/) (pure-JS port of Box2D). [Matter.js](https://brm.io/matter-js/) was used as an early exploration and removed in May 2026.
+## What this branch is
 
-We use [Recharts](https://recharts.github.io/) for graphing output.
+- One AI: SkoleGPT (Gemma 4). The OpenAI option is removed from the site.
+- No simulation database. Simulations are saved in the browser's
+  localStorage and listed on the home page under "My simulations".
+- No library page, no Publish, no endorsements, no Give Feedback, no Import
+  Experimental Data.
+- Two docs pages: the teacher guide (`/docs/facing`) and the JSON authoring
+  guide (`/docs/authoring-json`), both as they were on `bill_dev`.
+- Debug Mode (`?simdebug=1`) and the diagnostics bus are kept.
+- The development notes and the engine-upgrade and resting-contact
+  instruments are removed. They are on `bill_dev`. Code comments that cite a
+  `Notes_on_*.md` file or `scripts/engine_upgrade/` refer to that branch.
 
-## External API calls with Modal
+## Run it
 
-We use [Modal](https://modal.com/) for server-less functions (mostly just calling to AI). All Modal functions are specified [here](https://github.com/DuncanAJohnson/gist/tree/main/modal_functions).
+```bash
+npm ci
+npm run dev        # the site, normally http://localhost:5173
+npm run check      # the gate: 9 steps, about 15 seconds
+```
 
-## Deployments
+`.env.local` must define two addresses. They are inlined when the site is
+built, and the build does not fail if one is missing; `npm run check` does.
 
-Two independent deployments, split by branch. **They do not share a backend** —
-each front end points at the Modal account named below, so a sim generated on one
-is not exercising the other's endpoints or budget.
+```
+VITE_SIMULATION_AI_URL=...      # Modal generate endpoint
+VITE_SIMULATION_REMIX_URL=...   # Modal remix endpoint
+```
 
-| branch | front end | generate / remix backend |
-|---|---|---|
-| `main` | Duncan's Vercel project (Git-connected — pushes auto-build) | Duncan's Modal |
-| `bill_dev` | <https://gist-bill-dev.vercel.app> (CLI snapshot deploys) | Bill's Modal |
+`MVP_TEST_PLAN.md` says what the gate proves and lists the checks to do by
+hand in a browser, the demo set included.
 
-`update-changes` is on Duncan's Modal account for both, since the `gist-supabase`
-secret lives there.
+## How it fits together
 
-The `bill_dev` deployment exists so others can try in-progress work without
-building it locally. It is published by running `vercel --prod` from Bill's
-working tree rather than from a git push, which means:
-
-- **It is a snapshot of a working tree, not of a commit.** It tracks
-  `origin/bill_dev` by commit hygiene, not by any mechanism, so it can be
-  slightly ahead of or behind what is on GitHub. Deployments are stamped with the
-  commit they were built from.
-- **Only Bill can publish it.** Deliberate, so there is no deploy branch to keep
-  in sync and nothing auto-builds off shared branches. If someone else ever needs
-  to publish, that is the point to switch it to a Git connection.
-- The production URL is public and has no password, so it can be forwarded
-  freely.
-
-Endpoint URLs are read from env (`VITE_SIMULATION_AI_URL`,
-`VITE_SIMULATION_REMIX_URL`, `VITE_UPDATE_CHANGES_MADE_MODAL_URL`), never
-hardcoded. Note they are inlined at **build** time — changing one requires a
-rebuild, and Vite will not fail the build if a value is missing, so a green build
-does not prove the env is correct.
-
-## AI Priming
-
-Our LLM priming can be found [here](https://github.com/DuncanAJohnson/gist/blob/main/modal_functions/gist_instructions.py). If you would like, you can take this prompt and put it into your LLM of choice, generate json, and paste the json into the simulation.
-
-## [Simulation Components](https://github.com/DuncanAJohnson/gist/tree/main/src/components/simulation_components)
-
-An upcoming task is adding new Simulation Components. A few ideas we have:
-- Composite bodies made up of more than one object
-- Friction/air resistance (likely will just edit [Object.tsx](https://github.com/DuncanAJohnson/gist/blob/main/src/components/simulation_components/Object.tsx))
-- A grid for showing units
-
+- **Front end:** Vite, React 19 and TypeScript in `src/`. Physics runs behind
+  a `PhysicsAdapter` (`src/physics/`) on [Rapier](https://rapier.rs/) (the
+  default) or [Planck.js](https://piqnt.com/planck.js/). Graphs use
+  [Recharts](https://recharts.github.io/).
+- **Schema:** `src/schemas/simulation.ts` is the contract for simulation
+  JSON. `npm run generate:schema` writes `modal_functions/simulation_schema.json`.
+- **Saving:** `src/lib/simulationService.ts`. Each save is a numbered record
+  in localStorage, opened at `/simulation/<number>`. Numbers are per browser.
+- **Built-in simulations:** `src/simulations/*.json`, each at a fixed
+  address. `demo<number>.json` are the eight fallbacks of the demo set, served
+  at `/simulation/demo-<number>`.
+- **Sprites and colliders:** `public/renderables/` with `manifest.json`.
+- **Back end:** Python [Modal](https://modal.com/) functions in
+  `modal_functions/`. **Unchanged on this branch and not deployed from it.**
+  The site calls the generate and remix endpoints with provider `skolegpt`.
+  The folder still holds the OpenAI path and the change-log function
+  (`update_changes_made.py`), which the site no longer calls.
+- **Checks:** `scripts/check.ts` runs the instruments in `scripts/facing/`,
+  `scripts/controls/` and `scripts/mvp/`, then the type check and the build.

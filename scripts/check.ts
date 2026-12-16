@@ -2,15 +2,15 @@
  * `npm run check` — the one gate to run before every deploy and every handoff
  * note (cross-repo punch list M2, 2026-12-12).
  *
- * It runs the fast instruments, the type check and the production build, one
- * after another, prints one line per step, and ends with a single PASSED or
+ * It runs the fast instruments, the type check, the production build and the
+ * MVP trim check, one after another, prints one line per step, and ends with a single PASSED or
  * FAILED line and a non-zero exit on failure. `vite build` does not
  * type-check, so before this a type error never blocked a deploy.
  *
  * Deliberately left out: `facing/mirror_stability.ts --sweep` (about 2
- * minutes), `facing/regress.ts`, the `engine_upgrade/` dossier (run on an
- * engine bump) and `npm run lint` (known react-refresh errors). Run those by
- * hand when the work touches them.
+ * minutes), `facing/regress.ts` and `npm run lint` (known react-refresh
+ * errors). Run those by hand when the work touches them. The engine-upgrade
+ * and resting-contact dossiers are not on this branch; they are on `bill_dev`.
  *
  * Paths are resolved from this file, never the cwd, so it runs from anywhere.
  */
@@ -63,6 +63,7 @@ const steps: Step[] = [
   { name: 'facing seam', cmd: ['npx', 'tsx', 'scripts/facing/verify.ts'], judge: passedCount },
   { name: 'toggle writes', cmd: ['npx', 'tsx', 'scripts/controls/toggle_check.ts'], judge: passedCount },
   { name: 'control safety net', cmd: ['npx', 'tsx', 'scripts/controls/safety_net_check.ts'], judge: passedCount },
+  { name: 'browser saves', cmd: ['npx', 'tsx', 'scripts/mvp/local_store_check.ts'], judge: passedCount },
   {
     name: 'collider hash',
     cmd: ['npx', 'tsx', 'scripts/facing/overcap_split.ts'],
@@ -80,6 +81,8 @@ const steps: Step[] = [
   },
   { name: 'type check', cmd: ['npx', 'tsc', '--noEmit'], judge: () => 'no errors' },
   { name: 'production build', cmd: ['npx', 'vite', 'build'], judge: () => 'built' },
+  // Reads dist/, so it must follow the build.
+  { name: 'MVP trim', cmd: ['npx', 'tsx', 'scripts/mvp/trim_check.ts'], judge: passedCount },
 ];
 
 /**
