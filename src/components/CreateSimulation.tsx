@@ -139,10 +139,9 @@ function CreateSimulation({
       // prompt, so user_prompt is null.
       const simulationId = await createSimulation(parsed, false, null, null);
 
-      if (onJSONExtracted) {
-        onJSONExtracted(parsed, null);
-      }
-
+      // `onJSONExtracted` is not called here: this path has already saved the
+      // simulation, and every caller's handler saves what it is given, which
+      // made two saved simulations out of one paste.
       onClose();
       navigate(`/simulation/${simulationId}`);
     } catch (error) {
