@@ -25,6 +25,8 @@ import AristotleBenchesSimulation from './simulations/AristotleBenchesSimulation
 import MarbleOffTableSimulation from './simulations/MarbleOffTableSimulation'
 import OffCanvasDemoSimulation from './simulations/OffCanvasDemoSimulation'
 import FacingRampsSimulation from './simulations/FacingRampsSimulation'
+import DemoSimulation from './simulations/DemoSimulation'
+import { DEMO_SIMULATIONS, type DemoSimulationId } from './simulations/demoSimulations'
 import DynamicSimulation from './pages/DynamicSimulation'
 import { CreateSimulationProvider } from './contexts/CreateSimulationContext'
 import { LanguageProvider } from './contexts/LanguageContext'
@@ -70,6 +72,9 @@ function AppContent() {
         <Route path="/simulation/marble-off-table" element={<MarbleOffTableSimulation />} />
         <Route path="/simulation/off-canvas-demo" element={<OffCanvasDemoSimulation />} />
         <Route path="/simulation/facing-ramps" element={<FacingRampsSimulation />} />
+        {(Object.keys(DEMO_SIMULATIONS) as DemoSimulationId[]).map((id) => (
+          <Route key={id} path={`/simulation/demo-${id}`} element={<DemoSimulation id={id} />} />
+        ))}
         <Route path="/simulation/dynamic" element={<DynamicSimulation />} />
         <Route path="/simulation/:id" element={<DynamicSimulation />} />
         <Route

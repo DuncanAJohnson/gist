@@ -1,0 +1,107 @@
+{
+  "title": "Gravity vs. Air Resistance",
+  "description": "Compare how a heavy bowling ball and a light feather fall in a vacuum versus in air. Observe how air resistance affects the feather's acceleration and terminal velocity.",
+  "environment": {
+    "walls": [
+      "bottom"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 15,
+    "physicsEngine": "rapier",
+    "airResistance": {
+      "enabled": false,
+      "airDensity": 1.225
+    }
+  },
+  "objects": [
+    {
+      "id": "bowling_ball",
+      "x": 30,
+      "y": 5,
+      "width": 4,
+      "height": 4,
+      "svg": "bowling_ball",
+      "mass": 5,
+      "restitution": 0.3,
+      "dragCoefficient": 0.47,
+      "showVectors": [
+        "velocity",
+        "acceleration",
+        "force-gravity",
+        "force-drag",
+        "force-net"
+      ]
+    },
+    {
+      "id": "feather",
+      "x": 50,
+      "y": 3.8,
+      "width": 1.6,
+      "height": 1.6,
+      "svg": "feather",
+      "mass": 0.01,
+      "restitution": 0.1,
+      "dragCoefficient": 1.5,
+      "showVectors": [
+        "velocity",
+        "acceleration",
+        "force-gravity",
+        "force-drag",
+        "force-net"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "type": "toggle",
+      "label": "Air Resistance",
+      "targetObj": "environment",
+      "property": "airResistance.enabled",
+      "defaultValue": false
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Impact Status",
+      "values": [
+        {
+          "label": "Ball Height",
+          "targetObj": "bowling_ball",
+          "property": "position.y"
+        },
+        {
+          "label": "Feather Height",
+          "targetObj": "feather",
+          "property": "position.y"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Speed vs Time",
+      "yAxisRange": {
+        "min": 0,
+        "max": 15
+      },
+      "yAxisLabel": "Speed (m/s)",
+      "lines": [
+        {
+          "label": "Bowling Ball",
+          "color": "#333333",
+          "targetObj": "bowling_ball",
+          "property": "velocity.magnitude"
+        },
+        {
+          "label": "Feather",
+          "color": "#ff6bff",
+          "targetObj": "feather",
+          "property": "velocity.magnitude"
+        }
+      ]
+    }
+  ]
+}

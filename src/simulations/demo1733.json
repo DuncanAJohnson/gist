@@ -1,0 +1,149 @@
+{
+  "title": "Cart Collision",
+  "description": "Observe how momentum is transferred during a head-on collision between two carts.",
+  "environment": {
+    "walls": [
+      "bottom",
+      "left",
+      "right"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 16,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "cart_a",
+      "x": 10,
+      "y": 0,
+      "width": 3.75,
+      "height": 2,
+      "svg": "dynamics_cart",
+      "velocity": {
+        "x": 10,
+        "y": 0
+      },
+      "mass": 5,
+      "restitution": 0.5,
+      "seatOn": "ground",
+      "showVectors": [
+        "velocity",
+        "force-net"
+      ]
+    },
+    {
+      "id": "cart_b",
+      "x": 40,
+      "y": 0,
+      "width": 3.75,
+      "height": 2,
+      "svg": "dynamics_cart",
+      "velocity": {
+        "x": -10,
+        "y": 0
+      },
+      "mass": 5,
+      "restitution": 0.5,
+      "seatOn": "ground",
+      "showVectors": [
+        "velocity",
+        "force-net"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Initial Velocity Cart A (m/s)",
+      "targetObj": "cart_a",
+      "property": "velocity.x",
+      "min": -30,
+      "max": 30,
+      "step": 0.1,
+      "defaultValue": 10
+    },
+    {
+      "type": "slider",
+      "label": "Initial Velocity Cart B (m/s)",
+      "targetObj": "cart_b",
+      "property": "velocity.x",
+      "min": -30,
+      "max": 30,
+      "step": 0.1,
+      "defaultValue": -10
+    },
+    {
+      "type": "slider",
+      "label": "Coefficient of Restitution",
+      "targetObj": "cart_a",
+      "property": "restitution",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "defaultValue": 0.5
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Cart A state",
+      "values": [
+        {
+          "label": "Velocity X",
+          "targetObj": "cart_a",
+          "property": "velocity.x",
+          "unit": "m/s"
+        },
+        {
+          "label": "Position X",
+          "targetObj": "cart_a",
+          "property": "position.x",
+          "unit": "m"
+        }
+      ]
+    },
+    {
+      "title": "Cart B state",
+      "values": [
+        {
+          "label": "Velocity X",
+          "targetObj": "cart_b",
+          "property": "velocity.x",
+          "unit": "m/s"
+        },
+        {
+          "label": "Position X",
+          "targetObj": "cart_b",
+          "property": "position.x",
+          "unit": "m"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Velocity vs Time",
+      "yAxisRange": {
+        "min": -20,
+        "max": 20
+      },
+      "yAxisLabel": "Velocity (m/s)",
+      "lines": [
+        {
+          "label": "Cart A Velocity",
+          "color": "#3498db",
+          "targetObj": "cart_a",
+          "property": "velocity.x"
+        },
+        {
+          "label": "Cart B Velocity",
+          "color": "#e74c3c",
+          "targetObj": "cart_b",
+          "property": "velocity.x"
+        }
+      ]
+    }
+  ]
+}

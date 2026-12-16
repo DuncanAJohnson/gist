@@ -1,0 +1,119 @@
+{
+  "title": "Projectile Motion",
+  "description": "Launch a ball at different speeds and angles to observe the parabolic trajectory of projectile motion.",
+  "environment": {
+    "walls": [
+      "bottom"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 13.333333333333334,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "ball",
+      "x": 5,
+      "y": 2,
+      "width": 4.5,
+      "height": 4.5,
+      "svg": "soccer_ball",
+      "velocity": {
+        "magnitude": 20,
+        "angle": 45
+      },
+      "mass": 0.45,
+      "restitution": 0.8,
+      "showVectors": [
+        "velocity",
+        {
+          "kind": "velocity",
+          "components": true
+        },
+        "acceleration"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Initial Speed (m/s)",
+      "targetObj": "ball",
+      "property": "velocity.magnitude",
+      "min": 0,
+      "max": 40,
+      "step": 0.1,
+      "defaultValue": 20
+    },
+    {
+      "type": "slider",
+      "label": "Launch Angle (deg)",
+      "targetObj": "ball",
+      "property": "velocity.angle",
+      "min": 0,
+      "max": 90,
+      "step": 1,
+      "defaultValue": 45
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Ball flight data",
+      "values": [
+        {
+          "label": "Horizontal Position",
+          "targetObj": "ball",
+          "property": "position.x"
+        },
+        {
+          "label": "Vertical Position",
+          "targetObj": "ball",
+          "property": "position.y"
+        },
+        {
+          "label": "Speed",
+          "targetObj": "ball",
+          "property": "velocity.magnitude",
+          "unit": "m/s"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Height of Ball vs Time",
+      "yAxisRange": {
+        "min": 0,
+        "max": 30
+      },
+      "yAxisLabel": "Height (m)",
+      "lines": [
+        {
+          "label": "Ball Height",
+          "color": "#ffffff",
+          "targetObj": "ball",
+          "property": "position.y"
+        }
+      ]
+    },
+    {
+      "type": "line",
+      "title": "Vertical Velocity vs Time",
+      "yAxisRange": {
+        "min": -30,
+        "max": 30
+      },
+      "yAxisLabel": "Vertical Velocity (m/s)",
+      "lines": [
+        {
+          "label": "Vertical Velocity",
+          "color": "#ffffff",
+          "targetObj": "ball",
+          "property": "velocity.y"
+        }
+      ]
+    }
+  ]
+}

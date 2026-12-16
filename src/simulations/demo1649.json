@@ -1,0 +1,87 @@
+{
+  "title": "Kasse på rampe",
+  "description": "Undersøg hvordan vinklen på en rampe påvirker accelerationen af en kasse, der glider nedad.",
+  "environment": {
+    "walls": [
+      "bottom"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 16,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "crate",
+      "x": 10,
+      "y": 0,
+      "seatOn": "ramp",
+      "width": 3.75,
+      "height": 3.75,
+      "svg": "crate",
+      "mass": 5,
+      "friction": 0.1
+    },
+    {
+      "id": "ramp",
+      "x": 25,
+      "y": 0,
+      "ramp": {
+        "angle": 30,
+        "rise": 15
+      },
+      "friction": 0
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Ramp Angle",
+      "targetObj": "ramp",
+      "property": "ramp.angle",
+      "min": 5,
+      "max": 80,
+      "step": 1,
+      "defaultValue": 30
+    }
+  ],
+  "outputs": [
+    {
+      "title": "crate properties",
+      "values": [
+        {
+          "label": "Speed",
+          "targetObj": "crate",
+          "property": "velocity.magnitude",
+          "unit": "m/s"
+        },
+        {
+          "label": "Acceleration",
+          "targetObj": "crate",
+          "property": "acceleration.magnitude",
+          "unit": "m/s²"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Velocity of Crate vs Time",
+      "yAxisRange": {
+        "min": 0,
+        "max": 15
+      },
+      "yAxisLabel": "Speed (m/s)",
+      "lines": [
+        {
+          "label": "Crate Speed",
+          "color": "#8B4513",
+          "targetObj": "crate",
+          "property": "velocity.magnitude"
+        }
+      ]
+    }
+  ]
+}

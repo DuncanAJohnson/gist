@@ -1,0 +1,109 @@
+{
+  "title": "Box on an Incline",
+  "description": "Observe how the angle of a ramp affects the acceleration of a sliding box. Explore the relationship between gravity, friction, and the incline angle.",
+  "environment": {
+    "walls": [
+      "bottom"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 16,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "box",
+      "x": 10,
+      "y": 0,
+      "seatOn": "incline",
+      "width": 3.75,
+      "height": 3.75,
+      "svg": "box",
+      "mass": 2,
+      "friction": 0.3,
+      "restitution": 0.2,
+      "showVectors": [
+        "velocity",
+        "acceleration",
+        "force-net"
+      ]
+    },
+    {
+      "id": "incline",
+      "x": 25,
+      "y": 0,
+      "ramp": {
+        "angle": 30,
+        "rise": 15
+      },
+      "friction": 0
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Ramp Angle",
+      "targetObj": "incline",
+      "property": "ramp.angle",
+      "min": 5,
+      "max": 80,
+      "step": 1,
+      "defaultValue": 30
+    },
+    {
+      "type": "slider",
+      "label": "Coefficient of Friction µ",
+      "targetObj": "box",
+      "property": "friction",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "defaultValue": 0.3
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Box Motion Data",
+      "values": [
+        {
+          "label": "Speed",
+          "targetObj": "box",
+          "property": "velocity.magnitude",
+          "unit": "m/s"
+        },
+        {
+          "label": "Acceleration Magnitude",
+          "targetObj": "box",
+          "property": "acceleration.magnitude",
+          "unit": "m/s²"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Velocity of Box vs Time",
+      "yAxisRange": {
+        "min": -15,
+        "max": 15
+      },
+      "yAxisLabel": "Velocity (m/s)",
+      "lines": [
+        {
+          "label": "Velocity X",
+          "color": "#4a90e2",
+          "targetObj": "box",
+          "property": "velocity.x"
+        },
+        {
+          "label": "Velocity Y",
+          "color": "#f5a623",
+          "targetObj": "box",
+          "property": "velocity.y"
+        }
+      ]
+    }
+  ]
+}
