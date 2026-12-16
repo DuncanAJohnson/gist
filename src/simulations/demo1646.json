@@ -1,6 +1,6 @@
 {
   "title": "To vogne støder sammen",
-  "description": "Undersøg elastiske og uelastiske sammenstød ved at ændre hastighed og masse på to vogne.",
+  "description": "Undersøg elastiske og uelastiske sammenstød ved at ændre hastighed og masse på to vogne. Denne simulering kører på fysikmotoren Planck, som giver lærebogens hastigheder efter sammenstødet. Vil du se, hvor meget fysikmotoren betyder, så åbn Debug Mode, skift Engine til Rapier, og afspil igen.",
   "environment": {
     "walls": [
       "bottom",
@@ -11,7 +11,7 @@
     "unit": "m",
     "angleUnit": "deg",
     "pixelsPerUnit": 16,
-    "physicsEngine": "rapier"
+    "physicsEngine": "planck"
   },
   "objects": [
     {

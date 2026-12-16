@@ -1,6 +1,6 @@
 {
   "title": "Cart Collision",
-  "description": "Observe how momentum is transferred during a head-on collision between two carts.",
+  "description": "Observe how momentum is transferred during a head-on collision between two carts. This simulation runs on the Planck physics engine, which gives the textbook speeds after the crash. To see how much the engine matters, open Debug Mode, change Engine to Rapier and play it again.",
   "environment": {
     "walls": [
       "bottom",
@@ -11,7 +11,7 @@
     "unit": "m",
     "angleUnit": "deg",
     "pixelsPerUnit": 16,
-    "physicsEngine": "rapier"
+    "physicsEngine": "planck"
   },
   "objects": [
     {
