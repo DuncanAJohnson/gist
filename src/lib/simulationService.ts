@@ -130,8 +130,10 @@ export async function createSimulation(
 
   write(simKey(id), JSON.stringify(record));
   try {
-    write(INDEX_KEY, JSON.stringify([...index, item]));
+    // Counter before list: if the counter is the write that does not fit, the
+    // list must not already name a record that is about to be removed.
     write(NEXT_ID_KEY, String(id + 1));
+    write(INDEX_KEY, JSON.stringify([...index, item]));
   } catch (e) {
     // Do not leave a record the list does not know about.
     localStorage.removeItem(simKey(id));

@@ -117,6 +117,24 @@ console.log('\n== a full browser store ==');
   ok('the message tells the teacher what to do', new StorageFullError().message.includes('Delete saved simulations'), true);
 }
 
+console.log('\n== full at every possible moment ==');
+{
+  // The store can run out at any of the three writes of a save. One case is
+  // easy to miss: the counter going from 9 to 10 needs one more character.
+  let listedButGone = 0, lostEarlier = 0;
+  for (let limit = 300; limit <= 6000; limit++) {
+    fresh(limit);
+    const saved: number[] = [];
+    try { for (let i = 0; i < 14; i++) saved.push(await createSimulation(sim('S'), true, null, null)); }
+    catch { /* full: expected at most limits */ }
+    const listed = (await listSimulations()).map((x) => x.id);
+    for (const id of listed) if ((await thrown(() => getSimulation(id))) !== 'nothing') listedButGone++;
+    for (const id of saved) if (!listed.includes(id)) lostEarlier++;
+  }
+  ok('at no store size does the list name a simulation that will not open', listedButGone, 0);
+  ok('at no store size does a finished save drop out of the list', lostEarlier, 0);
+}
+
 console.log('\n== a damaged list ==');
 {
   const s = fresh();

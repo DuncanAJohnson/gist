@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createSimulation } from '../lib/simulationService';
+import { createSimulation, StorageFullError } from '../lib/simulationService';
 import { AI_PROVIDER, AI_MODEL } from '../config/aiProviders';
 import { useLanguage } from '../contexts/LanguageContext';
 import { findDuplicateObjectIds } from '../lib/objectIdGuard';
@@ -145,6 +145,10 @@ function CreateSimulation({
       onClose();
       navigate(`/simulation/${simulationId}`);
     } catch (error) {
+      if (error instanceof StorageFullError) {
+        setJsonError(t('storage.full'));
+        return;
+      }
       setJsonError(t('create.invalidJson', { message: error instanceof Error ? error.message : t('create.unknownError') }));
     }
   };
