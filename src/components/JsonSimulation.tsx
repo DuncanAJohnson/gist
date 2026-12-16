@@ -2567,7 +2567,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
         {/* Graphs */}
         {graphs.length > 0 && (
-          <Panel className="col-start-3 row-start-1">
+          <div className="col-start-3 row-start-1">
             <div className={`grid gap-3 md:gap-5 xl:gap-8 ${
               graphs.length <= 2 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
             }`}>
@@ -2595,7 +2595,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
                 );
               })}
             </div>
-          </Panel>
+          </div>
         )}
 
         {/* Outputs */}

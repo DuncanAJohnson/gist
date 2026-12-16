@@ -37,6 +37,24 @@ does today, and how to tell when it is done.
 > ONE ring, and most of this doc collapses to "match it", which is a far easier
 > thing to ask of the other repo than "reproduce our transform pipeline."
 >
+> ## 2026-12-15: four entries copied by hand from the generator's database (Bill)
+>
+> Bill edited four sprites in the generator, where they are saved in its
+> Supabase database, then downloaded the SVGs and colliders and inserted them
+> by hand into gist's `public/renderables/`. No export was run. So the
+> generator already holds these changes, and the next export should carry them:
+> - `box`, `car`, `dynamics_cart`: polygon collider replaced by a `box`
+>   collider (`center`, `width`, `height`).
+> - `skier_side_view`: 11 fewer outline vertices.
+> - `box.svg` redrawn; `car.svg` has its cabin moved back.
+>
+> gist's collider hash is now `4ad1febd88b95b23` (was `0d81875d80b49297`), and
+> `npm run check` passes: largest part 12, no cell without a collider.
+> **To check at the next export:** these four entries come out the same as the
+> hand copies. If the hash moves, compare them first. Not checked from gist:
+> the generator's database itself, and whether `exported_at` and the entries'
+> `version` numbers in gist's manifest match it.
+>
 > ## ✅ HANDOFF CLOSED — SG1 + SG2 reported back and CONFIRMED from gist (2026-12-08)
 >
 > **The report is `../physics_sim_icon_dev/SG_Response_for_GIST.md`** (generator
@@ -278,6 +296,12 @@ sweep returns 0 zero-part results.
 > arrows and clock faces "are left alone"; after the change, arrows keep today's
 > behaviour (never auto-flip, flip when pinned), and the 18 numbered or lettered
 > sprites never flip at all, pinned or not).
+> **2026-12-15:** `NON_FLIPPING_SPRITES` now holds exactly the 18 names, copied
+> by hand, so the billiard balls and `milk_carton` no longer auto-flip. `arrow`
+> was taken off the list the same day (Bill): it auto-flips with its motion.
+> `verify.ts` fails if the list and the manifest's `mirrorable: false` names
+> differ in either direction. Reading the field, and the hard override of an explicit `facing`, are
+> still owed.
 
 gist's facing feature mirrors a sprite **and its collider** together from one
 derived boolean. Three sprites must never mirror because mirroring is not merely

@@ -1,14 +1,15 @@
 <svg viewBox="0 0 64 40.6154" version="1.1" id="svg5" xmlns="http://www.w3.org/2000/svg">
-  <defs id="defs5"></defs>
   
+  <defs id="defs5"></defs>
   <g transform="matrix(1.2308,0,0,1.2308,-7.3848,-19.6925)" id="g4">
     <rect x="6" y="28" width="52" height="14" rx="3" fill="#3b82f6" id="rect1"></rect>
-    <path d="m 15.860173,28.279654 7.232226,-11.580519 h 24.10742 l 7.232226,11.580519" fill="#60a5fa" id="path1" style="fill:#3b82f6;fill-opacity:1;stroke-width:1.07853"></path>
-    <path d="m 16.766684,28.086618 6.865179,-10.601729 h 22.883935 l 6.865177,10.601729" fill="#60a5fa" id="path1-5" style="fill:#5e9dff;fill-opacity:1;stroke-width:1.00543"></path>
+    <path d="M 9.3603366,28.279654 16.592563,16.699135 h 24.10742 l 7.232226,11.580519" fill="#60a5fa" id="path1" style="fill:#3b82f6;fill-opacity:1;stroke-width:1.07853"></path>
+    <path d="m 10.266848,28.086618 6.865179,-10.601729 h 22.883935 l 6.865177,10.601729" fill="#60a5fa" id="path1-5" style="fill:#5e9dff;fill-opacity:1;stroke-width:1.00543"></path>
     <circle cx="18" cy="44" r="5" fill="#1e293b" id="circle1"></circle>
     <circle cx="46" cy="44" r="5" fill="#1e293b" id="circle2"></circle>
     <circle cx="18" cy="44" r="2" fill="#94a3b8" id="circle3"></circle>
     <circle cx="46" cy="44" r="2" fill="#94a3b8" id="circle4"></circle>
     <rect style="fill:#3b82f6;fill-opacity:1;stroke:none;stroke-width:0.351803" id="rect5" width="0.83896238" height="11.745472" x="32.846794" y="16.978546"></rect>
+    <rect style="fill:#3b82f6;fill-opacity:1;stroke:none;stroke-width:0.351803" id="rect5-1" width="0.83896238" height="11.745472" x="16.553223" y="16.978546"></rect>
   </g>
 </svg>

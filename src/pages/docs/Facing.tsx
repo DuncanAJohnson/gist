@@ -272,8 +272,9 @@ function Facing() {
           one around yourself (see below).
         </li>
         <li>
-          <strong>Arrows and clock faces</strong> are left alone, because turning
-          them would change their meaning or write their numbers backwards.
+          <strong>Clock faces, billiard balls and the milk carton</strong> are
+          left alone, because turning them would write their numbers and
+          letters backwards.
         </li>
         <li>
           <strong>Balls, blocks and other symmetrical objects</strong> look the

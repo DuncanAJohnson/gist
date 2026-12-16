@@ -1,12 +1,32 @@
-<svg viewBox="0 0 64 58.1818" version="1.1" id="svg3" xmlns="http://www.w3.org/2000/svg">
-  <defs id="defs3"></defs>
+<svg viewBox="0 0 64 58.1818" version="1.1" id="svg3" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg">
   
+  <defs id="defs3">
+    <linearGradient id="linearGradient6">
+      <stop style="stop-color:#6a5643;stop-opacity:0.81016397;" offset="0" id="stop6"></stop>
+      <stop style="stop-color:#5a4b3d;stop-opacity:0;" offset="1" id="stop7"></stop>
+    </linearGradient>
+    <linearGradient id="linearGradient4">
+      <stop style="stop-color:#9e7860;stop-opacity:0.81016397;" offset="0" id="stop4"></stop>
+      <stop style="stop-color:#685242;stop-opacity:0;" offset="1" id="stop5"></stop>
+    </linearGradient>
+    <linearGradient id="linearGradient2">
+      <stop style="stop-color:#6e583f;stop-opacity:0.67862499;" offset="0" id="stop2"></stop>
+      <stop style="stop-color:#725a46;stop-opacity:0;" offset="1" id="stop3"></stop>
+    </linearGradient>
+    
+    <linearGradient xlink:href="#linearGradient2" id="linearGradient3" x1="18.458664" y1="29.111171" x2="45.518501" y2="29.111171" gradientUnits="userSpaceOnUse"></linearGradient>
+    <linearGradient xlink:href="#linearGradient4" id="linearGradient5" x1="44.923956" y1="29.618749" x2="63.016326" y2="29.618749" gradientUnits="userSpaceOnUse"></linearGradient>
+    <linearGradient xlink:href="#linearGradient6" id="linearGradient7" x1="0.17553082" y1="10.520869" x2="63.806466" y2="10.520869" gradientUnits="userSpaceOnUse"></linearGradient>
+  </defs>
   <g transform="matrix(1.3130197,0,0,1.3130197,-15.464322,-12.721263)" id="g3-9">
-    <rect x="14" y="22" width="32" height="32" fill="#94a3b8" id="rect1-3" style="fill:#a3836a;fill-opacity:1"></rect>
-    <polygon points="58,10 46,22 14,22 26,10" fill="#cbd5e1" id="polygon1-8" style="fill:#c4a882;fill-opacity:1"></polygon>
-    <polygon points="58,42 46,54 46,22 58,10" fill="#64748b" id="polygon2" style="fill:#a3836a;fill-opacity:1"></polygon>
-    <line x1="14" y1="22.503889" x2="46" y2="22.503889" stroke="#475569" stroke-width="0.999998" id="line2-0" style="fill:#78350f;fill-opacity:1;stroke:#78350f;stroke-opacity:1"></line>
-    <line x1="45.5" y1="22.503889" x2="45.5" y2="54" stroke="#475569" stroke-width="0.992095" id="line3" style="fill:#78350f;fill-opacity:1;stroke:#78350f;stroke-opacity:1"></line>
+    <rect x="12.263353" y="9.9675226" width="47.75386" height="43.784386" fill="#94a3b8" id="rect1-3" style="fill:#a3836a;fill-opacity:1;stroke-width:1.42894"></rect>
+    <rect x="12.525387" y="10.207774" width="47.229794" height="43.303883" fill="#94a3b8" id="rect1-3-6" style="fill:none;fill-opacity:1;stroke:#64584e;stroke-width:1.41326;stroke-opacity:1"></rect>
   </g>
-  <rect style="fill:#725a46;fill-opacity:1;stroke:none;stroke-width:0.838243;stroke-opacity:1" id="rect3" width="17.287334" height="11.222432" x="15.282601" y="31.562269"></rect>
+  <rect style="fill:url(#linearGradient3);fill-opacity:0.678625;stroke:none;stroke-width:1.31241;stroke-opacity:1" id="rect3" width="27.059837" height="17.57456" x="18.458664" y="20.323891"></rect>
+  <path style="fill:#5e493a;fill-opacity:0.810164;stroke:#64584e;stroke-width:0.5;stroke-opacity:1" d="M 0.81437526,56.843393 18.404881,37.816652 V 20.446606 L 0.97725031,0.81437526 Z" id="path1"></path>
+  <path style="fill:url(#linearGradient5);fill-opacity:0.81016397;stroke:#64584e;stroke-width:0.5;stroke-opacity:1" d="M 62.764462,1.5965593 45.173956,20.6233 v 17.370046 l 17.427631,19.632232 z" id="path1-1"></path>
+  <path style="fill:url(#linearGradient7);fill-opacity:0.810164;stroke:#64584e;stroke-width:0.5;stroke-opacity:1" d="M 0.74151028,0.74151028 18.529228,20.23257 45.295617,20.376608 63.240166,0.66522702 Z" id="path2"></path>
+  <path style="fill:#6a5643;fill-opacity:0.810164;stroke:#64584e;stroke-width:0.5;stroke-opacity:1" d="M 63.156334,57.438456 45.368616,37.947397 18.602227,37.803359 0.65767782,57.514739 Z" id="path2-0"></path>
+  <path id="rect2-3" style="fill:#a39e6c;fill-opacity:0.50138146;stroke:#64584e;stroke-width:0.212486;stroke-opacity:1" d="M 7.3395895,7.7237591 V 9.6076335 H 7.4688233 V 15.357096 H 10.050581 V 9.6076335 h 7.733611 V 7.7237591 Z"></path>
+  <path id="rect2-3-0" style="fill:#888354;fill-opacity:0.50138265;stroke:#64584e;stroke-width:0.212486;stroke-opacity:1" d="m 12.020215,12.697596 v 1.883874 h 0.129233 v 5.749462 h 2.581758 V 14.58147 h 7.733611 v -1.883874 z"></path>
 </svg>

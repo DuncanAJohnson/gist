@@ -76,26 +76,31 @@ export type Facing = 'auto' | 'left' | 'right';
 export const NATIVE_FACING: Facing = 'right';
 
 /**
- * Sprites that must never AUTO-flip, because their horizontal orientation is
- * semantic rather than a facing.
+ * Sprites that must never AUTO-flip, because a mirror writes their numerals or
+ * letters backwards.
  *
- * This is the library layer, and it is a GIST-side list rather than a manifest
- * field on purpose: the manifest is generated upstream
- * (physics_sim_icon_dev), so a new field there would have to be authored 246
- * times to be trustworthy, and the cross-repo vocabulary seam is already a
- * known friction point. An explicit `facing` on the object still overrides
- * this — an author who writes `facing: "left"` on an arrow means it.
+ * These are the manifest's `mirrorable: false` entries as of manifest v3 (18
+ * names), COPIED BY HAND on 2026-12-15. GIST does not read the field yet:
+ * that, and making it a hard override of an explicit `facing`, is SG3 in
+ * `SVG_Generator_Open_Items.md`, planned for after the MVP. Until then an
+ * explicit `facing` on the object still overrides this list, and
+ * `scripts/facing/verify.ts` fails when the list and the manifest's
+ * `mirrorable: false` names differ in either direction.
+ *
+ * `arrow` was here until 2026-12-15 and is not now (Bill): it is
+ * `mirrorable: true`, and an arrow shot to the left should point left. With
+ * no motion to read it still faces right, like every sprite.
  *
  * Chirally NEUTRAL sprites (balls, boxes, blocks) are deliberately absent:
  * mirroring them is invisible, so they need no opt-out. Only sprites where a
  * mirror would be actively WRONG belong here.
  */
 export const NON_FLIPPING_SPRITES: ReadonlySet<string> = new Set([
-  // Direction IS the meaning — mirroring inverts what it says.
-  'arrow',
-  // Glyph-bearing: a mirrored clock face shows mirrored numerals.
   'alarm_clock',
   'large_analog_clock_face',
+  'milk_carton',
+  // billiard_ball_1 to billiard_ball_15
+  ...Array.from({ length: 15 }, (_, i) => `billiard_ball_${i + 1}`),
 ]);
 
 /** Below this, a heading is treated as carrying no horizontal intent. */

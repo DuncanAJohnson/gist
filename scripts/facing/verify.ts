@@ -3,6 +3,7 @@
  * Numbers are written RE-DERIVABLE: every expectation states the geometry it
  * comes from, so the harness can be rebuilt from this file alone.
  */
+import fs from 'node:fs';
 import { authoredHeadingX, resolveMirrored, NON_FLIPPING_SPRITES } from '../../src/lib/facing';
 import { expandObjects } from '../../src/lib/objectExpansion';
 import { scaleManifestColliderToShape } from '../../src/physics/shapeHelpers';
@@ -53,10 +54,30 @@ ok('appliedForce -x used when velocity silent', T({ svg: 'truck', velocity: { x:
 ok('acceleration -x used when both silent', T({ svg: 'truck', acceleration: { x: -3, y: 0 } }), true);
 ok('velocity OUTRANKS appliedForce', T({ svg: 'truck', velocity: { x: 5, y: 0 }, appliedForce: { x: -50, y: 0 } }), false);
 ok('appliedForce OUTRANKS acceleration', T({ svg: 'truck', appliedForce: { x: 50, y: 0 }, acceleration: { x: -3, y: 0 } }), false);
-ok('arrow NEVER auto-flips', T({ svg: 'arrow', velocity: { x: -9, y: 0 } }), false);
-ok('arrow explicit facing left STILL wins', T({ svg: 'arrow', velocity: { x: 9, y: 0 }, facing: 'left' }), true);
+ok('arrow moving left auto-flips (off the opt-out list since 2026-12-15)', T({ svg: 'arrow', velocity: { x: -9, y: 0 } }), true);
+ok('arrow with no motion faces right', T({ svg: 'arrow' }), false);
+ok('arrow explicit facing left wins over +x velocity', T({ svg: 'arrow', velocity: { x: 9, y: 0 }, facing: 'left' }), true);
+ok('clock explicit facing left STILL wins (until SG3)', T({ svg: 'alarm_clock', velocity: { x: 9, y: 0 }, facing: 'left' }), true);
+ok('arrow not in opt-out set', NON_FLIPPING_SPRITES.has('arrow'), false);
 ok('clock in opt-out set', NON_FLIPPING_SPRITES.has('alarm_clock'), true);
 ok('ball not in opt-out set', NON_FLIPPING_SPRITES.has('soccer_ball'), false);
+ok('billiard ball in opt-out set', NON_FLIPPING_SPRITES.has('billiard_ball_10'), true);
+ok('milk carton in opt-out set', NON_FLIPPING_SPRITES.has('milk_carton'), true);
+ok('billiard ball moving left is NOT mirrored', T({ svg: 'billiard_ball_10', velocity: { x: -3, y: 0 } }), false);
+ok('cart moving left IS mirrored', T({ svg: 'dynamics_cart', velocity: { x: -3, y: 0 } }), true);
+// The set is a hand copy of the manifest's `mirrorable: false` entries (SG3).
+// An export that adds one must fail here until the name is added to the set.
+{
+  const manifest = JSON.parse(
+    fs.readFileSync(new URL('../../public/renderables/manifest.json', import.meta.url), 'utf8'),
+  ) as { items: { name: string; mirrorable?: boolean }[] };
+  const missing = manifest.items
+    .filter((item) => item.mirrorable === false && !NON_FLIPPING_SPRITES.has(item.name))
+    .map((item) => item.name);
+  ok('every manifest mirrorable:false name is in the opt-out set', missing, []);
+  const notFalse = new Set(manifest.items.filter((item) => item.mirrorable === false).map((item) => item.name));
+  ok('every opt-out name is mirrorable:false in the manifest', [...NON_FLIPPING_SPRITES].filter((n) => !notFalse.has(n)), []);
+}
 
 // ---------------------------------------------- collider mirror invariants
 console.log('\n== collider mirror: isometry + AABB + vertex-count invariants ==');

@@ -1212,3 +1212,9 @@ Evidence: `../../VM_Agent_Testing_of_GIST/2026-12-14-sliders-after-reset/finding
 - **An object thrown with air on has no drag in its first frame** (1/60 s). The O21 fix zeroes every dynamic body's damping at frame 0 of a run, so every run matches a fresh page load; it does not compute the first frame's drag from the starting velocity. Fix when wanted: at frame 0, write the damping from the initial speed instead of 0, in `handleUpdate`. Small; not measured.
 - **After a pause, ▶ restarts the run from 0 with the new slider value** (VM O24). Low; no fix proposed.
 - **#1707 and #1708 have no floor** (VM O25). Low; no fix proposed.
+
+## Parked on 2026-12-15 under the park-or-do rule (graphs wrapper session)
+
+Evidence: `../Handoff_Note_from_gist_2026-12-15_no_mirror_list.md` and the screenshot folder beside it.
+
+- **Graph cards are wider than their column, and with three graphs the top two overlap.** A card's minimum width is 400 px (one graph) or 280 px (several); the column is 163, 179 and 296 px wide in 1024, 1280 and 1600 px windows. One or two graphs run off the right edge and the page scrolls sideways (two fit at 1600 px); three or more overlap at all three widths. There before the outer box was removed. Not O2, which is below 1024 px. Fix not sized. **Parked by Bill, 2026-12-15:** one or two graphs is the typical case and is acceptable; three graphs waits until after the MVP.

@@ -123,6 +123,7 @@ Baseline, 2026-12-08:
 | library | hash | cells over 12 | largest part |
 |---|---|---|---|
 | shipped, 189 entries, 199,962 cells | `0d81875d80b49297` (same before and after the split) | 0 | 12 |
+| shipped since 2026-12-15, 186 entries, 196,788 cells | `4ad1febd88b95b23` | 0 | 12 |
 | pre-swap, 175 entries, 185,150 cells | `cd32f1fe84f8903e` → `1de5c4e8058c151c` | 2,178 → **0** | 13 → **12** |
 
 Non-CCW and non-convex parts: 0 in both. The pre-swap library reports 336 cells
@@ -131,6 +132,13 @@ where part area differs from outline area; those are the hull-fallback cells
 the same before and after. **The shipped hash is the regression check**: it
 changes if any collider in the library changes at any swept size, so expect it
 to move on a library swap and not otherwise.
+
+The 2026-12-15 row is four entries Bill changed in the generator and copied by
+hand from its database into `public/renderables/manifest.json`, without an
+export: `box`, `car` and `dynamics_cart` went from
+a polygon to a `box` collider (so the sweep covers three fewer entries), and
+`skier_side_view` lost 11 outline vertices. `EXPECTED_COLLIDER_HASH` in
+`scripts/check.ts` holds the current value.
 
 ## A/B against pre-fix code
 
@@ -144,10 +152,10 @@ dumping per-part vertex lists, and diffing:
   drive-2 finding 6 and naming the same specimens (`open_umbrella`, `arrow`,
   `runner`, `fire_truck`, `helicopter`, `ambulance`, `wooden_bucket`).
 
-## `verify.ts` — the seam track (77 checks since 2026-12-09; 47 before)
+## `verify.ts` — the seam track (86 checks since 2026-12-15; 77 since 2026-12-09; 47 before)
 
 ```bash
-npx tsx scripts/facing/verify.ts        # 77 passed, 0 failed
+npx tsx scripts/facing/verify.ts        # 86 passed, 0 failed
 ```
 
 Headings, the full inference ladder, collider isometry, and the ramp pair.

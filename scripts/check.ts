@@ -26,7 +26,7 @@ import { fileURLToPath } from 'url';
  * this constant by hand in the same commit. Never update it to make the check
  * pass without knowing why it moved.
  */
-const EXPECTED_COLLIDER_HASH = '0d81875d80b49297';
+const EXPECTED_COLLIDER_HASH = '4ad1febd88b95b23';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 

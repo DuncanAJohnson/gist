@@ -135,8 +135,8 @@ See `scripts/facing/README.md`. The drive fixture is
 |---|---|---|---|---|
 | F1 | 1. explicit pin | `facing: "right"` + `velocity.x: -6` | faces **right** while moving left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F2 | 1. explicit pin | `facing: "left"` + `velocity.x: +6` | faces **left** while moving right | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
-| F3 | 2. opt-out list | `arrow`, auto, moving left | **never** flips | ✅ |
-| F4 | 2. opt-out override | `arrow` + explicit `facing: "left"` | author wins, flips | ✅ |
+| F3 | 2. opt-out list | `arrow`, auto, moving left | ~~**never** flips~~ **flips** since 2026-12-15 (`arrow` left the list; see "LANDED 2026-12-15") | ✅ |
+| F4 | 2. opt-out override | `alarm_clock` + explicit `facing: "left"` (was `arrow` until 2026-12-15) | author wins, flips | ✅ |
 | F5 | 2. opt-out | `alarm_clock` / `large_analog_clock_face` in set; `ball` not | set membership | ✅ |
 | F6 | 3. velocity | cartesian `x: -6` | faces left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
 | F7 | 3. velocity | polar `angle: 180` | faces left | ✅ · 🔁 re-confirmed on live, drive 3 (2026-12-08) |
@@ -677,6 +677,54 @@ copy of the ladder.
 **Still open on this track:** `mirrorable` (SG3, the generator's), F28's badge
 staleness above, D5, O9, live flip-on-reversal (open question 1), and a benchmark
 home (open question 3).
+
+## LANDED 2026-12-15 — the opt-out list covers every `mirrorable: false` name, by hand
+
+**What was decided (Bill).** `NON_FLIPPING_SPRITES` in `src/lib/facing.ts` now
+holds `milk_carton` and `billiard_ball_1` to `billiard_ball_15` as well as
+the two clocks: 18 names, the manifest's `mirrorable: false` set exactly. The cause was #1762 on live, where a
+10 ball moving left was drawn with its numeral backwards. This is the small
+fix, chosen over the full SG3 (read `mirrorable` from the manifest, as a hard
+override of an explicit `facing`), which stays after the MVP. The rungs are
+unchanged: an explicit `facing: "left"` still mirrors a listed sprite.
+
+**`arrow` left the list the same day (Bill).** It is `mirrorable: true`, and
+the sprite is an archery arrow: shot to the left, it should point left. On
+the list it flew tail-first unless the author pinned it, and the prompt tells
+the model never to pin an arrow. This is where the 2026-12-06 decisions
+pointed (decision 4 above and A2: `arrow` "needs no opt-out"). What changes:
+an `arrow` with a leftward velocity, applied force or acceleration now
+mirrors at t = 0; with no motion it faces right as before; an explicit
+`facing` still wins. What is lost: an arrow used as a still pointer that also
+carries a leftward motion cue now turns; the author pins it with
+`facing: "right"`. **The prompt lost one sentence to match (Bill):** "Never set it on an
+`arrow` — the runtime already refuses to auto-flip sprites whose left/right
+orientation carries meaning" is deleted from `gist_instructions.py`. Nothing
+replaces it: the runtime handles the 18 without the model's help. It takes
+effect at the next Modal deploy of generate and remix; until then the
+deployed prompt still carries the sentence, which only stops the model
+pinning an arrow. **Why the rule existed:** both reasons recorded on
+2026-12-06 ("direction is the meaning", "has no motion to infer from")
+describe a pointing arrow. The sprite is an archery arrow, a projectile. The
+name was most likely read without the picture. Vector arrows (`showVectors`)
+are unrelated: they have no sprite and no `facing`. Not driven in a browser.
+
+**What keeps the hand copy honest.** `verify.ts` (86 checks, was 77) reads
+`public/renderables/manifest.json` and fails if the set and the manifest's
+`mirrorable: false` names differ in either direction. So a library export that adds one fails
+`npm run check` until the name is added.
+
+**Audiences.** Contract: unaffected. LLM: one sentence about `arrow` deleted from the
+prompt (below); the model's `facing` field means what it did. Dev
+team: this entry, the comment on the set, and the SG3 entry in
+`SVG_Generator_Open_Items.md`. Teacher: `/docs/facing` now names clock
+faces, billiard balls and the milk carton as left alone (Bill said yes the
+same day). Student: the numerals now read correctly.
+
+**Seen and not seen.** On a local build a 3 ball moving right and a 10 ball
+moving left both read the right way round. No fixture uses any of the sixteen
+names. Planck and a saved live sim were not driven. Pictures and method:
+`../Handoff_Note_from_gist_2026-12-15_no_mirror_list.md`.
 
 ## Open questions
 
