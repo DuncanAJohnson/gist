@@ -3,16 +3,8 @@ import type { ReactNode } from 'react';
 
 const sections = [
   { to: '/docs', label: 'Index', end: true },
-  { to: '/docs/app-overview', label: '1. App overview' },
-  { to: '/docs/physics-stack', label: '2. Physics stack' },
-  { to: '/docs/runtime-loop', label: '3. Runtime loop' },
-  { to: '/docs/llm-pipeline', label: '4. LLM pipeline' },
-  { to: '/docs/refactor-roadmap', label: '5. Refactor roadmap' },
-  { to: '/docs/vector-arrows', label: '6. Vector arrows' },
-  { to: '/docs/recordings-and-cameras', label: '7. Recordings & cameras' },
-  { to: '/docs/design-philosophy', label: '8. Design philosophy' },
-  { to: '/docs/authoring-json', label: '9. Authoring sim JSON' },
-  { to: '/docs/facing', label: '10. Teachers: facing, engines, containers, seating' },
+  { to: '/docs/authoring-json', label: 'Authoring sim JSON' },
+  { to: '/docs/facing', label: 'Teachers: facing, engines, containers, seating' },
 ];
 
 interface DocsLayoutProps {
@@ -25,7 +17,7 @@ function DocsLayout({ title, subtitle, children }: DocsLayoutProps) {
   return (
     <div className="max-w-7xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8">
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="text-xs uppercase tracking-wider text-gray-500 mb-3">System docs</div>
+        <div className="text-xs uppercase tracking-wider text-gray-500 mb-3">Docs</div>
         <nav className="flex flex-col gap-1">
           {sections.map((s) => (
             <NavLink
