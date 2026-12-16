@@ -38,7 +38,8 @@ ws.onmessage = (m) => {
   if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); return; }
   if (msg.method === 'Runtime.exceptionThrown') errors.push('EXCEPTION ' + (msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text).slice(0, 300));
   if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push('console.error ' + msg.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 300));
-  if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') errors.push('log ' + msg.params.entry.text.slice(0, 200) + ' ' + (msg.params.entry.url ?? ''));
+  // A new browser profile asks for /favicon.ico, which the site does not have.
+  if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error' && !/favicon\.ico/.test(msg.params.entry.url ?? '')) errors.push('log ' + msg.params.entry.text.slice(0, 200) + ' ' + (msg.params.entry.url ?? ''));
 };
 const send = (method, params = {}) => new Promise((res) => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
 await send('Runtime.enable'); await send('Page.enable'); await send('Log.enable');
@@ -99,7 +100,7 @@ if (mode === 'offline') {
   ok('Remix is there; Publish, Give Feedback and Import Experimental Data are not', b.includes('Remix') && !b.some((x) => /Publish|Feedback|Experimental|♡|♥/.test(x)), b.join(' / '));
   ok('localStorage holds the record', await js('!!localStorage.getItem("gist.sim.1") && JSON.parse(localStorage.getItem("gist.sims.index")).length === 1'));
   await js('document.querySelector(\'button[title="Play"]\').click()'); await sleep(3000);
-  ok('it plays with no page error', takeErrors().length === 0, errors.join(' | '));
+  { const e = takeErrors(); ok('it plays with no page error', e.length === 0, e.join(' | ')); }
   await shot('saved_sim_1_playing');
   await send('Page.reload'); await sleep(800);
   ok('after a reload it still opens', await waitFor('document.body.innerText.includes("Cart Collision") && !!document.querySelector(\'button[title="Play"]\')', 20000));
@@ -156,7 +157,7 @@ if (mode === 'offline') {
     await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
     console.log('       title:', (await js('document.querySelector("h1")?.innerText')).replace(/\n/g, ' '));
     await js('document.querySelector(\'button[title="Play"]\').click()'); await sleep(4000);
-    ok('it plays with no page error', takeErrors().length === 0, errors.join(' | '));
+    { const e = takeErrors(); ok('it plays with no page error', e.length === 0, e.join(' | ')); }
     await shot('live_generated');
     const first = await js('location.pathname');
     await clickText('Remix'); await sleep(400);

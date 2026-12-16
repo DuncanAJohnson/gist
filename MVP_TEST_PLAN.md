@@ -27,7 +27,7 @@ Run it before every deploy and every handoff. It ends with one line,
 | fixtures parse | All 27 built-in simulation files match the schema, the eight demo simulations included |
 | facing seam | 86 checks on which way sprites and their colliders face |
 | toggle writes, control safety net | 32 and 114 checks on what sliders and switches write |
-| browser saves | 29 checks on saving, opening, listing and deleting, including a full browser store |
+| browser saves | 31 checks on saving, opening, listing and deleting, including a browser store that fills up at any moment |
 | collider hash | No collision shape changed at any size (`4ad1febd88b95b23`) |
 | type check, production build | The code compiles and the site builds |
 | MVP trim | 30 checks on the built site and the source: nothing of the removed features is left, the two docs pages are byte-for-byte what they were on `bill_dev`, Debug Mode is still there, the demo set's files and addresses exist, and the build contains the two Modal addresses |
@@ -54,7 +54,9 @@ the physics it shows. That is Part B.
 ## Part B. By hand
 
 Start the site with `npm run dev` and open the address it prints (normally
-`http://localhost:5173`). Use a window at least 1024 px wide.
+`http://localhost:5173`). Use a window at least 1024 px wide. On a 1280 x 800
+screen set the browser zoom to 80%: at 100% the floor and half the graph are
+below the bottom of the window.
 
 ### B1. What is and is not on the site (5 minutes)
 
@@ -90,8 +92,8 @@ takes about 20 seconds. Write what happened beside any box you cannot tick.
 **Three prompts.** Type each exactly. Do the "before Play" step.
 
 - [ ] "A box sliding down a ramp. Let me change the angle of the ramp." Before Play, set Duration to 4 seconds. The box slides down and stays in view.
-- [ ] "Throw a ball at an angle and let me change the speed and the angle." Before Play, set Duration to 3.5 seconds. At 20 m/s and 45 degrees the ball lands 40.5 m away. If nothing moves, the sliders started at 0.
-- [ ] "Two carts crash into each other. Show their speeds before and after." Pause right after the crash and read the speeds. The carts spinning afterwards is the known fault (9 of 10 runs), not a new one.
+- [ ] "Throw a ball at an angle and let me change the speed and the angle." Before Play, set Duration to 3.5 seconds. At 20 m/s and 45 degrees the ball lands at about 2.9 s, 40.5 m from where it started. The position readout counts from the left wall, so subtract the ball's starting x (5 m in `demo-1650`). If nothing moves, the sliders started at 0.
+- [ ] "Two carts crash into each other. Show their speeds before and after." Pause right after the crash and read the speeds. They read 2 to 5% too high, because a new simulation runs on Rapier; choose Planck in the Debug Mode engine menu for exact speeds. The carts turn slowly afterwards (6 to 10 degrees a second in two runs). That is the known fault; they tumbled on the old cart shape.
 - [ ] One of the three again in Danish: "En kasse glider ned ad en rampe. Lad mig ændre rampens vinkel."
 
 **The falling lesson**
@@ -103,12 +105,12 @@ database. Here they are built in. Each should open and play.
 
 | Was | Address now | What it is |
 |---|---|---|
-| #1611 | `/simulation/demo-1611` | Ramp, English. The box stops in view. |
+| #1611 | `/simulation/demo-1611` | Ramp, English. The box ends at the right edge of the picture (50 m). Set Duration to 7 s to stop it before that. |
 | #1649 | `/simulation/demo-1649` | Ramp, Danish. The box leaves the picture. |
 | #1650 | `/simulation/demo-1650` | Throw, English. |
 | #1651 | `/simulation/demo-1651` | Throw, Danish prompt. It came out in English. |
-| #1733 | `/simulation/demo-1733` | Collision, English. Gravity on, carts on the floor, no spin. |
-| #1646 | `/simulation/demo-1646` | Collision, Danish. Right numbers; the carts spin. |
+| #1733 | `/simulation/demo-1733` | Collision, English. Gravity on, carts on the floor. Runs on Planck: 5.00 m/s each after the crash, no spin. On Rapier it reads 5.41. |
+| #1646 | `/simulation/demo-1646` | Collision, Danish. Runs on Planck: -3.50 and 8.50 m/s after the crash, no spin. On Rapier it reads -3.63 and 8.63 and the carts turn. |
 | #1710 | `/simulation/demo-1710` | Falling lesson after step 3. |
 | #1711 | `/simulation/demo-1711` | Falling lesson after step 5, with four sliders. |
 
@@ -143,12 +145,14 @@ identical there. The addresses, each after `/simulation/`:
 | | Part B1 | Not run by a person. The smoke drive covers every line of it except the Remix and Create dialogs having no AI menu, which it checks on Home only. |
 | | Part B2 | Not run by a person. The smoke drive covers save, reload, list, remix and delete; not "Save now" after dragging, and not a private window. |
 | | Part B3 | Not run. The smoke drive only shows that the ten simulations open and play. |
-| | Part B4 | Not started |
+| 2026-12-16 | VM drive on https://gistmvp.vercel.app (`ba68392`), 12 LLM runs | Ready to hand over, with changes. Parts B1 to B3 carried out by a test agent, not a person. The trim broke nothing: ten demo simulations gave the same data as on `bill_dev`; no request went to Supabase or OpenAI; no save damaged another. Six of six prompts usable; the falling lesson matched every number. |
+| 2026-12-16 | After that drive | The two collisions set to Planck; a misleading full-storage message and a rare list fault fixed, with a check that fails without the fix; three lines of B3 corrected. |
+| | Part B4 | Not started. A second VM prompt covers it; no report yet. |
 
 ## Known and accepted on this branch
 
-- **No person has driven this branch in a browser yet.** A script has (see
-  Results). Part B is still to do, B3 above all.
+- **No person has driven this branch in a browser yet.** A script and a
+  test agent have (see Results).
 - **Pasting JSON used to save two simulations.** The Create dialog saved the
   pasted simulation and then its caller saved it again. With a database
   nobody saw the second row; here it would be a second entry in the list.
@@ -158,14 +162,19 @@ identical there. The addresses, each after `/simulation/`:
 - **Every edit saves a new simulation**, as it did with the database, so the
   list grows quickly while someone is dragging objects. When the browser's
   store is full the site says so and asks the teacher to delete some.
-- **The "Authoring sim JSON" page is kept as written**, so it still has five
-  links to docs pages that are gone (they show "Page not found"), mentions
+- **The "Authoring sim JSON" page is kept as written**, so it still has six
+  links to four docs pages that are gone (they show "Page not found"), mentions
   Supabase twice, and points at `Local_Sim_Workflow.md`. The teacher guide
   says "the library has a hand-made version of this lesson" above a link that
   still works.
-- **The eight demo simulations were measured on the live site before the
-  box, car and cart collision shapes changed on 2026-12-15.** Here they run
-  on today's shapes. #1611, #1646 and #1733 use those sprites.
+- **Rapier, the default engine, gets the bounce between two flat-sided
+  bodies wrong, by an amount set by their shape.** At bounciness 0.5 the
+  cart shape bounces at 0.54, a 1 x 1 m block at 0.44 and a 2 x 3.75 m
+  block at 0.36. Planck is exact. The carts joined this class when their
+  collision shape became a rectangle on 2026-12-15. The two saved
+  collisions are set to Planck; a new one from a prompt is not.
+- **Unsaved changes are dropped without a warning** on Back, reload or any
+  link. Press "Save now" first. `bill_dev` does the same.
 - **The Danish text for the new strings** (My simulations, Delete, the
   storage messages, Page not found) is a model's draft, like the beta
   strings.
