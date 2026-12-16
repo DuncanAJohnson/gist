@@ -1,11 +1,13 @@
 {
   "name": "gist",
   "private": true,
+  "license": "AGPL-3.0-only",
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wordpress": "vite build -c wordpress-plugin/vite.config.ts && node wordpress-plugin/tools/package.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "generate:schema": "npx tsx scripts/generate-schema.ts",

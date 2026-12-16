@@ -59,3 +59,8 @@ hand in a browser, the demo set included.
   (`update_changes_made.py`), which the site no longer calls.
 - **Checks:** `scripts/check.ts` runs the instruments in `scripts/facing/`,
   `scripts/controls/` and `scripts/mvp/`, then the type check and the build.
+
+## License
+
+This project is licensed under the GNU Affero General Public License v3.0.
+See [LICENSE](LICENSE).
