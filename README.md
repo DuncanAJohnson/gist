@@ -62,5 +62,6 @@ hand in a browser, the demo set included.
 
 ## License
 
-This project is licensed under the GNU Affero General Public License v3.0.
+This project is licensed under the GNU Affero General Public License v3.0
+or (at your option) any later version.
 See [LICENSE](LICENSE).
