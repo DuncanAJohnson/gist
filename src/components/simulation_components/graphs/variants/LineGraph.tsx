@@ -14,9 +14,7 @@ import { registerGraph } from '../registry';
 import type { DataPoint, LineGraphConfig, GraphRenderProps } from '../types';
 import { visibleLineColors } from '../../../../lib/graphLineColor';
 
-const OVERLAY_KEY = '__experimentalOverlay';
-
-function LineGraph({ config, data, compact = false, maxDuration, overlayData, overlayColor }: GraphRenderProps<LineGraphConfig>) {
+function LineGraph({ config, data, compact = false, maxDuration }: GraphRenderProps<LineGraphConfig>) {
   const { title, yAxisRange, yAxisLabel, lines } = config;
 
   // Keep the furthest-extent history we've seen. Scrubbing back leaves the
@@ -40,37 +38,24 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
     return { displayData: out, currentTime: currT, isReplaying: currT < outMaxT };
   }, [data]);
 
-  // Merge overlay points into the chart data (sparse — simulation keys will be undefined for overlay rows)
-  const combinedData = useMemo(() => {
-    if (!overlayData || overlayData.length === 0) return displayData;
-    const overlayPoints = overlayData.map(p => ({ time: p.time, [OVERLAY_KEY]: p.value }));
-    return [...displayData, ...overlayPoints].sort((a, b) => a.time - b.time);
-  }, [displayData, overlayData]);
-
   // Calculate actual y-axis domain (extend beyond initial range if needed)
   const yDomain = useMemo(() => {
-    if (combinedData.length === 0) {
+    if (displayData.length === 0) {
       return [yAxisRange.min, yAxisRange.max];
     }
 
     let minValue = yAxisRange.min;
     let maxValue = yAxisRange.max;
 
-    combinedData.forEach((point) => {
+    displayData.forEach((point) => {
       lines.forEach((line) => {
-        // combinedData is a union of point shapes; dynamic-string indexing needs
-        // a common index signature. Missing keys yield undefined, guarded below.
+        // Missing keys yield undefined, guarded below.
         const value = (point as Record<string, number | undefined>)[line.label];
         if (value !== undefined) {
           if (value < minValue) minValue = value;
           if (value > maxValue) maxValue = value;
         }
       });
-      const overlayVal = point[OVERLAY_KEY];
-      if (overlayVal !== undefined) {
-        if (overlayVal < minValue) minValue = overlayVal;
-        if (overlayVal > maxValue) maxValue = overlayVal;
-      }
     });
 
     // Add some padding if we extended
@@ -80,7 +65,7 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
     }
 
     return [yAxisRange.min, yAxisRange.max];
-  }, [combinedData, yAxisRange, lines]);
+  }, [displayData, yAxisRange, lines]);
 
   const xDomain = useMemo(() => [0, maxDuration], [maxDuration]);
 
@@ -93,7 +78,7 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
     <div className={`bg-white rounded-lg shadow-md ${compact ? 'p-2 min-w-[280px]' : 'p-4 min-w-[400px]'}`}>
       {title && <h3 className={`m-0 text-gray-800 font-semibold text-center ${compact ? 'mb-2 text-sm' : 'mb-4 text-base'}`}>{title}</h3>}
       <ResponsiveContainer width="100%" height={compact ? 250 : 400}>
-        <LineChart data={combinedData} margin={{ top: 5, right: 20, left: 0, bottom: 20 }}>
+        <LineChart data={displayData} margin={{ top: 5, right: 20, left: 0, bottom: 20 }}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis
             dataKey="time"
@@ -131,19 +116,6 @@ function LineGraph({ config, data, compact = false, maxDuration, overlayData, ov
               strokeWidth={1.5}
               strokeDasharray="4 4"
               ifOverflow="extendDomain"
-            />
-          )}
-          {overlayData && overlayData.length > 0 && (
-            <Line
-              type="monotone"
-              dataKey={OVERLAY_KEY}
-              name="Experimental"
-              stroke={overlayColor ?? '#ff6bff'}
-              strokeWidth={0}
-              dot={{ r: 4, fill: overlayColor ?? '#ff6bff', strokeWidth: 0 }}
-              activeDot={{ r: 5 }}
-              isAnimationActive={false}
-              connectNulls={false}
             />
           )}
         </LineChart>

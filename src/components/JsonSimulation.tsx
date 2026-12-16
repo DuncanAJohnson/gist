@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BaseSimulation, { type SimulationControls as BaseSimulationControls, CANVAS_HEIGHT, WALL_THICKNESS, SIMULATION_WIDTH, SIMULATION_HEIGHT } from './BaseSimulation';
+import BaseSimulation, { type SimulationControls as BaseSimulationControls, SIMULATION_WIDTH, SIMULATION_HEIGHT } from './BaseSimulation';
 import type { PhysicsAdapter, PhysicsBody, Vec2 } from '../physics/types';
 import SimulationControls, { type PrecomputeState, type PrecomputeProgress } from './simulation_components/SimulationControls';
 import Environment from './simulation_components/Environment';
@@ -20,7 +20,6 @@ import type { UnitType, AngleUnit } from '../lib/unitConversion';
 import { resolveControlWrites, authoredControlValue, isExpansionControlProperty } from '../lib/controlWrites';
 import { setBodyDragCoefficient } from '../lib/dragCoefficient';
 import { UNIT_ABBREV, unitToMeters, scaleObjectToSI, unitScaleFor, angleUnitToRadians, isPolarVector } from '../lib/unitConversion';
-import { WorldToCanvas } from '../lib/worldToCanvas';
 import { resolveVectorKind } from '../lib/vectorSources';
 import { VECTOR_KINDS, READ_ONLY_VECTOR_KINDS, type VectorKind } from './simulation_components/renderables/vectorTheme';
 // Controls
@@ -37,8 +36,6 @@ import { OutputGroup } from './simulation_components/Output';
 import type { OutputGroupConfig } from '../schemas/simulation';
 // Data Download
 import DataDownload from './simulation_components/DataDownload';
-// Experimental Data
-import ExperimentalDataModal, { type ExperimentalDataConfig, type ModalFormState, DEFAULT_MODAL_FORM_STATE } from './simulation_components/ExperimentalDataModal';
 // Debug "Import Object" (test SVG-generator exports in a live sim)
 import ImportObjectModal, { type ImportCandidate, type ImportControlPreset } from './simulation_components/ImportObjectModal';
 import { registerImportedRenderable, MANIFEST_VIEWBOX } from '../lib/renderableManifest';
@@ -72,13 +69,11 @@ import {
   synthesizeVectorArrowRenderables,
   synthesizeForceDebugRenderables,
   synthesizeForceLoupeRenderable,
-  synthesizeExperimentalRenderable,
   synthesizeGridRenderable,
   synthesizeGravityLabelRenderable,
   synthesizeOffCanvasMarkerRenderables,
-  buildExperimentalDataResolver,
 } from './simulation_components/renderables/synthesize';
-import type { PixelRenderable, DataPositionResolver } from './simulation_components/renderables/types';
+import type { PixelRenderable } from './simulation_components/renderables/types';
 
 // Collider observation overlay: draws every body's engine-truth collider
 // geometry — the decomposed compound, for concave manifest colliders — with
@@ -129,14 +124,14 @@ const LOUPE_DEBUG_INITIAL =
 //    allow it is a much larger change.
 //
 // `?nosave=1` presets it off so a scripted drive can opt out from the URL,
-// Plain English like the alerts beside it: this file is not localized.
-const saveFailureMessage = (error: unknown, fallback: string) =>
-  error instanceof StorageFullError ? error.message : fallback;
-
 // the same pattern as `?colliders=1` / `?forces=1` / `?loupe=1`.
 const SAVE_TO_DB_INITIAL =
   typeof window === 'undefined' ||
   !new URLSearchParams(window.location.search).has('nosave');
+
+// Plain English like the alerts beside it: this file is not localized.
+const saveFailureMessage = (error: unknown, fallback: string) =>
+  error instanceof StorageFullError ? error.message : fallback;
 
 export interface SimulationConfig {
   title?: string;
@@ -598,17 +593,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   const [showLoupe, setShowLoupe] = useState<boolean>(LOUPE_DEBUG_INITIAL);
   const [saveToDb, setSaveToDb] = useState<boolean>(SAVE_TO_DB_INITIAL);
 
-  // Experimental data overlay state
-  const [showExperimentalModal, setShowExperimentalModal] = useState(false);
-  const [experimentalData, setExperimentalData] = useState<ExperimentalDataConfig | null>(null);
-  const [pickingPosition, setPickingPosition] = useState(false);
-  const [pickedPosition, setPickedPosition] = useState<{ x: number; y: number } | null>(null);
-  const [modalFormState, setModalFormState] = useState<ModalFormState>(DEFAULT_MODAL_FORM_STATE);
-  const simulationTimeRef = useRef(0);
   const [canvasContainer, setCanvasContainer] = useState<HTMLDivElement | null>(null);
 
   // Compose renderables in SI — every object emits one SVG renderable from
-  // its `svg` field, plus walls, vector arrows, and any experimental overlay.
+  // its `svg` field, plus walls and vector arrows.
   // Declared above pixelRenderables because the force-loupe renderable is
   // paused-only and therefore reads isRunning inside that memo.
   const [isRunning, setIsRunning] = useState(false);
@@ -620,9 +608,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     const sprites = siObjects.map(synthesizeBodyRenderable);
     const vectorArrows = expandedObjects.flatMap(synthesizeVectorArrowRenderables);
     const walls = synthesizeWallRenderables(environment.walls ?? [], configPixelsPerMeter);
-    const experimental = experimentalData
-      ? [synthesizeExperimentalRenderable(experimentalData)]
-      : [];
     // Grid uses the user-unit pixelsPerUnit (not pixelsPerMeter) so labels
     // read in the sim's configured unit. zIndex (-20) sorts it under walls.
     const grid = showGrid
@@ -653,19 +638,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       unitScale,
       pixelsPerMeter,
     );
-    return [...grid, gravityLabel, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...experimental, ...colliderOutlines, ...loupes, ...offCanvasMarkers].sort(
+    return [...grid, gravityLabel, ...walls, ...sprites, ...vectorArrows, ...forceArrows, ...colliderOutlines, ...loupes, ...offCanvasMarkers].sort(
       (a, b) => a.zIndex - b.zIndex
     );
-  }, [expandedObjects, siObjects, environment.walls, environment.unit, experimentalData, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor, offCanvasObjects, unitScale, pixelsPerMeter, gravityMagnitude]);
-
-  const dataSources = useMemo<Record<string, DataPositionResolver>>(() => {
-    const sources: Record<string, DataPositionResolver> = {};
-    const resolver = experimentalData
-      ? buildExperimentalDataResolver(experimentalData, unitScale)
-      : null;
-    if (resolver) sources.experimental = resolver;
-    return sources;
-  }, [experimentalData, unitScale]);
+  }, [expandedObjects, siObjects, environment.walls, environment.unit, configPixelsPerMeter, pixelsPerUnit, showGrid, showColliders, showForces, showLoupe, isRunning, zoomFactor, offCanvasObjects, unitScale, pixelsPerMeter, gravityMagnitude]);
 
   // Refs to all physics bodies by config id (SI PhysicsBody).
   const objRefs = useRef<Record<string, PhysicsBody>>({});
@@ -946,7 +922,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         prev.map((arr, i) => [...arr, frame.graphPoints[i]])
       );
     }
-    simulationTimeRef.current = (frameIndex + 1) / 60;
     replayCursorRef.current = frameIndex + 1;
 
     if (frameIndex + 1 >= frames.length) {
@@ -1430,7 +1405,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
     if (!isRecording) {
       setOutputValues(newOutputValues);
-      simulationTimeRef.current = time;
     }
 
     const perFrameGraphPoints: DataPoint[] = graphs.map((graph) => {
@@ -1639,27 +1613,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     }
   };
 
-  const handlePickPosition = useCallback(() => {
-    setShowExperimentalModal(false);
-    setPickingPosition(true);
-  }, []);
-
-  const handleCanvasClick = useCallback((canvasX: number, canvasY: number) => {
-    if (!pickingPosition) return;
-    // Click coords arrive in scaled-canvas pixels (scrollLeft/Top already
-    // applied by BaseSimulation). Scale the canvas height and wall offset to
-    // match so fromPoint inverts correctly.
-    const w2c = new WorldToCanvas(
-      pixelsPerUnit,
-      CANVAS_HEIGHT * zoomFactor,
-      WALL_THICKNESS * zoomFactor,
-    );
-    const userPos = w2c.fromPoint({ x: canvasX, y: canvasY });
-    setPickedPosition(userPos);
-    setPickingPosition(false);
-    setShowExperimentalModal(true);
-  }, [pickingPosition, pixelsPerUnit, zoomFactor]);
-
   const handleCanvasContainerReady = useCallback((container: HTMLDivElement) => {
     setCanvasContainer(container);
   }, []);
@@ -1775,17 +1728,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     canvasContainer.scrollTop = pendingScrollRef.current.top;
     pendingScrollRef.current = null;
   }, [pixelsPerUnit, canvasContainer]);
-
-  const handleExperimentalConfirm = useCallback((config: ExperimentalDataConfig) => {
-    setExperimentalData(config);
-    setShowExperimentalModal(false);
-    setPickedPosition(null);
-    setModalFormState(DEFAULT_MODAL_FORM_STATE);
-  }, []);
-
-  const handleModalFormStateChange = useCallback((update: Partial<ModalFormState>) => {
-    setModalFormState(prev => ({ ...prev, ...update }));
-  }, []);
 
   // Apply a click-edit commit (move or resize) to editedConfig, drive the live
   // physics body to the committed pose, and re-capture the initial snapshot so
@@ -2126,24 +2068,16 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   }, [editedConfig, simulationId, localJsonEdit, navigate, saveToDb]);
 
   // Direct-manipulation editing (select / move / resize / Delete) is gated on
-  // THREE unrelated concerns — worth naming them separately, because reading
-  // this line as one idea is what makes it confusing:
+  // TWO unrelated concerns:
   //
   //  1. `!isRunning` — playback state. Don't edit a moving picture.
-  //  2. `!pickingPosition` — NOT a playback concept at all. This is a transient
-  //     canvas INPUT MODE owned by the experimental-data overlay: the user hit
-  //     "pick position" in ExperimentalDataModal, the modal hid itself, and the
-  //     next canvas click is claimed as an origin coordinate (handleCanvasClick
-  //     converts it to world coords and clears the flag immediately). The gate
-  //     exists so that one click doesn't ALSO select an object. Nothing about
-  //     the play/pause/scrub cycle sets it.
-  //  3. `simAtInitialConditions` — body displacement. See its declaration.
+  //  2. `simAtInitialConditions` — body displacement. See its declaration.
   //
   // Consequence worth knowing (it has bitten): after any run, editing stays
   // locked until Reset — pausing and scrubbing do not unlock it. That is why
   // the force loupe self-triggers on its own rule instead of being anchored to
   // a selection (Notes_on_Applied_Forces_Refactor.md, Findings 2026-08-08).
-  const editModeActive = !isRunning && !pickingPosition && simAtInitialConditions;
+  const editModeActive = !isRunning && simAtInitialConditions;
 
   // Drop a stale selection if the object disappears (e.g., simulationId change
   // races, or future features that remove objects).
@@ -2384,28 +2318,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
           onClose={() => setShowJsonEditor(false)}
         />
       )}
-      {showExperimentalModal && (
-        <ExperimentalDataModal
-          formState={modalFormState}
-          onFormStateChange={handleModalFormStateChange}
-          onClose={() => { setShowExperimentalModal(false); setPickedPosition(null); setModalFormState(DEFAULT_MODAL_FORM_STATE); }}
-          onConfirm={handleExperimentalConfirm}
-          onPickPosition={handlePickPosition}
-          pickedPosition={pickedPosition}
-          unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
-          graphs={graphs}
-        />
-      )}
       {showImportObjectModal && (
         <ImportObjectModal
           onClose={() => setShowImportObjectModal(false)}
           onImport={handleImportObject}
         />
-      )}
-      {pickingPosition && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-blue-500 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium">
-          Click on the simulation to set the starting position
-        </div>
       )}
       <SimulationHeader
         title={title}
@@ -2443,8 +2360,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         onPreStep={handlePreStep}
         onControlsReady={handleControlsReady}
         onCanvasContainerReady={handleCanvasContainerReady}
-        onCanvasClick={handleCanvasClick}
-        pickingPosition={pickingPosition}
       >
         {/* Playback + Controls */}
         <div className="col-start-1 row-start-1 flex flex-col gap-4">
@@ -2480,7 +2395,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
           )}
         </div>
 
-        {/* Scale + Import Experimental Data */}
+        {/* Scale + debug panel */}
         <div className="col-start-1 row-start-2 justify-self-end flex flex-col gap-3 items-end">
           <ScaleSlider
             value={pixelsPerUnit}
@@ -2523,20 +2438,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             onTweakJSON={canPersist ? handleTweakJSON : undefined}
             onImportObject={() => setShowImportObjectModal(true)}
           />
-          <button
-            onClick={() => setShowExperimentalModal(true)}
-            className="px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors text-sm font-medium shadow-md"
-          >
-            Import Experimental Data
-          </button>
-          {experimentalData && (
-            <button
-              onClick={() => setExperimentalData(null)}
-              className="px-3 py-1.5 text-red-500 hover:text-red-700 text-xs"
-            >
-              Clear Experimental Data
-            </button>
-          )}
         </div>
 
         {/* Environment - SI gravity and bounds. Walls use the JSON-declared
@@ -2573,29 +2474,15 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             <div className={`grid gap-3 md:gap-5 xl:gap-8 ${
               graphs.length <= 2 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
             }`}>
-              {graphs.map((graph, graphIndex) => {
-                const isOverlayTarget = experimentalData?.graphOverlayIndex === graphIndex;
-                const overlayData = isOverlayTarget && experimentalData
-                  ? experimentalData.data
-                      .map(p => {
-                        const field = experimentalData.graphOverlayYField;
-                        const value = field === 'x' ? p.x : p.y;
-                        return value !== undefined ? { time: p.time, value } : null;
-                      })
-                      .filter((p): p is { time: number; value: number } => p !== null)
-                  : undefined;
-                return (
-                  <GraphRenderer
-                    key={graphIndex}
-                    config={graph}
-                    data={graphData[graphIndex] || []}
-                    compact={graphs.length > 1}
-                    maxDuration={maxDuration}
-                    overlayData={overlayData}
-                    overlayColor={isOverlayTarget ? experimentalData?.color : undefined}
-                  />
-                );
-              })}
+              {graphs.map((graph, graphIndex) => (
+                <GraphRenderer
+                  key={graphIndex}
+                  config={graph}
+                  data={graphData[graphIndex] || []}
+                  compact={graphs.length > 1}
+                  maxDuration={maxDuration}
+                />
+              ))}
             </div>
           </div>
         )}
@@ -2640,8 +2527,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         <RenderLayer
           renderables={pixelRenderables}
           objRefs={objRefs}
-          dataSources={dataSources}
-          simulationTimeRef={simulationTimeRef}
           canvasContainer={canvasContainer}
           pixelsPerUnit={pixelsPerMeter}
           zoomFactor={zoomFactor}
@@ -2651,7 +2536,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         <EditOverlay
           canvasContainer={canvasContainer}
           editModeActive={editModeActive}
-          clickShowsResetPrompt={!editModeActive && !pickingPosition && (isRunning || !simAtInitialConditions)}
+          clickShowsResetPrompt={!editModeActive && (isRunning || !simAtInitialConditions)}
           editedObjects={expandedObjects}
           selectedObjectId={selectedObjectId}
           onSelect={setSelectedObjectId}
@@ -2660,7 +2545,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             setResetPromptAt({ x: clientX, y: clientY })
           }
           objRefs={objRefs}
-          infoActive={!pickingPosition}
+          infoActive
           walls={environment.walls}
           onInfoHover={handleInfoHover}
           onInfoPin={handleInfoPin}

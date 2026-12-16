@@ -10,7 +10,6 @@ import type { VectorKind, VectorLabelDef } from './vectorTheme';
 
 export type PositionSource =
   | { type: 'body'; bodyId: string; followAngle?: boolean }
-  | { type: 'data'; dataId: string }
   | { type: 'fixed'; x: number; y: number; angle?: number };
 
 export interface ShapeVisual {
@@ -53,16 +52,6 @@ export interface RenderableVisual {
 }
 
 export type Visual = ShapeVisual | ImageVisual | RenderableVisual;
-
-/**
- * Internal marker visual used by auto-synthesized experimental-data renderables.
- */
-export interface MarkerVisual {
-  type: 'marker';
-  shape: 'circle' | 'rectangle';
-  color: string;
-  pixelSize: number;
-}
 
 /**
  * Internal body-outline visual. Draws the physics body's SI ShapeDescriptor,
@@ -174,7 +163,6 @@ export interface ForceLoupeVisual {
  */
 export type PixelVisual =
   | Visual
-  | MarkerVisual
   | BodyOutlineVisual
   | VectorArrowVisual
   | BackgroundGridVisual
@@ -202,14 +190,6 @@ export interface ResolvedPosition {
   x: number;
   y: number;
   angle: number;
-}
-
-/**
- * A data source that can report position in SI at a given simulation time.
- * Used for experimental data (and any future time-series visual sources).
- */
-export interface DataPositionResolver {
-  resolve(time: number): { x: number; y: number; angle: number } | null;
 }
 
 export interface DrawContext {

@@ -1,5 +1,5 @@
 import { getGraphComponent } from './registry';
-import type { GraphConfig, DataPoint, OverlayPoint } from './types';
+import type { GraphConfig, DataPoint } from './types';
 
 // Ensure all variants are registered
 import './variants';
@@ -9,11 +9,9 @@ interface Props {
   data: DataPoint[];
   compact?: boolean;
   maxDuration: number;
-  overlayData?: OverlayPoint[];
-  overlayColor?: string;
 }
 
-function GraphRenderer({ config, data, compact = false, maxDuration, overlayData, overlayColor }: Props) {
+function GraphRenderer({ config, data, compact = false, maxDuration }: Props) {
   const Component = getGraphComponent(config.type ?? 'line');
 
   if (!Component) {
@@ -21,7 +19,7 @@ function GraphRenderer({ config, data, compact = false, maxDuration, overlayData
     return null;
   }
 
-  return <Component config={config} data={data} compact={compact} maxDuration={maxDuration} overlayData={overlayData} overlayColor={overlayColor} />;
+  return <Component config={config} data={data} compact={compact} maxDuration={maxDuration} />;
 }
 
 export default GraphRenderer;

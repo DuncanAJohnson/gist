@@ -3,15 +3,13 @@ import { CANVAS_WIDTH, CANVAS_HEIGHT, WALL_THICKNESS } from '../../BaseSimulatio
 import { WorldToCanvas } from '../../../lib/worldToCanvas';
 import { getVisualDrawer } from './registry';
 import { resolvePosition } from './positionSources';
-import type { PixelRenderable, DataPositionResolver } from './types';
+import type { PixelRenderable } from './types';
 import type { PhysicsBody, Vec2 } from '../../../physics/types';
 import './visuals';
 
 interface RenderLayerProps {
   renderables: PixelRenderable[];
   objRefs: RefObject<Record<string, PhysicsBody>>;
-  dataSources: Record<string, DataPositionResolver>;
-  simulationTimeRef: RefObject<number>;
   canvasContainer: HTMLDivElement | null;
   pixelsPerUnit: number;
   /** Render-side zoom (live pixelsPerUnit / configPixelsPerUnit). The canvas
@@ -23,8 +21,6 @@ interface RenderLayerProps {
 function RenderLayer({
   renderables,
   objRefs,
-  dataSources,
-  simulationTimeRef,
   canvasContainer,
   pixelsPerUnit,
   zoomFactor = 1,
@@ -34,13 +30,11 @@ function RenderLayer({
 
   // Keep live pointers to the latest props so the rAF loop never reads stale data.
   const renderablesRef = useRef(renderables);
-  const dataSourcesRef = useRef(dataSources);
   const pixelsPerUnitRef = useRef(pixelsPerUnit);
   const zoomFactorRef = useRef(zoomFactor);
   const gravityRef = useRef(gravity);
   const containerRef = useRef(canvasContainer);
   renderablesRef.current = renderables;
-  dataSourcesRef.current = dataSources;
   pixelsPerUnitRef.current = pixelsPerUnit;
   zoomFactorRef.current = zoomFactor;
   gravityRef.current = gravity;
@@ -116,8 +110,6 @@ function RenderLayer({
             : { left: 0, top: 0, width: cw, height: ch };
           const resolveCtx = {
             objRefs: objRefs.current ?? {},
-            dataSources: dataSourcesRef.current,
-            simulationTime: simulationTimeRef.current ?? 0,
             w2c,
           };
 
@@ -146,7 +138,7 @@ function RenderLayer({
 
     rafId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(rafId);
-  }, [objRefs, simulationTimeRef]);
+  }, [objRefs]);
 
   return null;
 }

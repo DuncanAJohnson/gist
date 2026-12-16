@@ -57,8 +57,6 @@ interface BaseSimulationProps {
   children?: ReactNode;
   onControlsReady?: (controls: SimulationControls) => void;
   onCanvasContainerReady?: (container: HTMLDivElement) => void;
-  onCanvasClick?: (canvasX: number, canvasY: number) => void;
-  pickingPosition?: boolean;
   precomputeTimestepSeconds?: number;
   playbackSpeed?: number;
   /** Optional override for the active engine's solver iteration count. */
@@ -134,8 +132,6 @@ function BaseSimulation({
   children,
   onControlsReady,
   onCanvasContainerReady,
-  onCanvasClick,
-  pickingPosition,
   precomputeTimestepSeconds = DEFAULT_PRECOMPUTE_TIMESTEP_SECONDS,
   playbackSpeed = 1,
   solverIterations,
@@ -436,32 +432,10 @@ function BaseSimulation({
     };
   }, [physicsEngine]);
 
-  useEffect(() => {
-    if (!pickingPosition || !onCanvasClick || !sceneRef.current) return;
-
-    const container = sceneRef.current;
-    const handleClick = (e: MouseEvent) => {
-      const canvas = container.querySelector('canvas') as HTMLCanvasElement | null;
-      if (!canvas) return;
-      // The canvas's CSS rect may differ from its pixel buffer (responsive
-      // display sizing and slider zoom both decouple the two). Scale by
-      // canvas.width / rect.width to land in canvas-buffer pixel space.
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      const canvasX = (e.clientX - rect.left) * scaleX;
-      const canvasY = (e.clientY - rect.top) * scaleY;
-      onCanvasClick(canvasX, canvasY);
-    };
-
-    container.addEventListener('click', handleClick);
-    return () => container.removeEventListener('click', handleClick);
-  }, [pickingPosition, onCanvasClick]);
-
   return (
     <div className="grid grid-cols-[1fr_minmax(0,880px)_1fr] grid-rows-[auto_auto] gap-3 md:gap-5 xl:gap-8 items-start px-3 py-3 md:px-5 md:py-5 xl:px-8 xl:py-8 max-w-[1800px] mx-auto">
       <div
-        className={`col-start-2 row-start-1 w-full rounded-lg shadow-md overflow-auto ${pickingPosition ? 'cursor-crosshair' : ''}`}
+        className="col-start-2 row-start-1 w-full rounded-lg shadow-md overflow-auto"
         style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}
         ref={sceneRef}
       >

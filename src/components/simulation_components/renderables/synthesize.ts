@@ -1,9 +1,7 @@
 import { SIMULATION_WIDTH, SIMULATION_HEIGHT, WALL_THICKNESS } from '../../BaseSimulation';
 import type { ExpandedObjectConfig } from '../objects/types';
-import type { ExperimentalDataConfig } from '../ExperimentalDataModal';
-import type { PixelRenderable, DataPositionResolver } from './types';
+import type { PixelRenderable } from './types';
 import type { VectorKind } from './vectorTheme';
-import { interpolate } from './positionSources';
 import { OFF_CANVAS_SIDE_ANGLE, type OffCanvasObject } from '../../../lib/offCanvas';
 
 const WALL_COLOR = '#666';
@@ -196,11 +194,11 @@ export function synthesizeGravityLabelRenderable(
  * at different anchors) don't collide.
  */
 export function synthesizeVectorArrowRenderables(obj: ExpandedObjectConfig): PixelRenderable[] {
-  // Back-compat for sims loaded outside the Zod parse path (Supabase JSON,
+  // Back-compat for sims loaded outside the Zod parse path (saved JSON,
   // raw paste). The schema's `z.preprocess` shim translates legacy
   // `showForceArrows: true` → `showVectors: ["force-net"]`, but only when the
   // object actually flows through ObjectConfigSchema.parse. Saved sims read
-  // from Supabase by `DynamicSimulation` skip that step, so we honor the
+  // from the browser's storage by `DynamicSimulation` skip that step, so we honor the
   // legacy field here as a runtime fallback. New authoring should use
   // `showVectors` directly.
   const legacy = (obj as ExpandedObjectConfig & { showForceArrows?: boolean }).showForceArrows;
@@ -345,54 +343,4 @@ export function synthesizeOffCanvasMarkerRenderables(
       zIndex: 50,
     };
   });
-}
-
-/**
- * Marker renderable for imported experimental data.
- */
-export function synthesizeExperimentalRenderable(
-  experimentalData: ExperimentalDataConfig
-): PixelRenderable {
-  return {
-    id: '__experimental_marker',
-    source: { type: 'data', dataId: 'experimental' },
-    visual: {
-      type: 'marker',
-      shape: experimentalData.shape,
-      color: experimentalData.color,
-      pixelSize: 12,
-    },
-    opacity: experimentalData.opacity,
-    zIndex: 10,
-  };
-}
-
-/**
- * Builds a DataPositionResolver that reports the SI position of an
- * experimental-data trace at a given simulation time.
- */
-export function buildExperimentalDataResolver(
-  experimentalData: ExperimentalDataConfig,
-  unitScale: number = 1,
-): DataPositionResolver | null {
-  if (!experimentalData.origin) return null;
-  const { data, origin, positiveX, positiveY, hasX, hasY } = experimentalData;
-  const initialX = hasX ? (data[0]?.x ?? 0) : 0;
-  const initialY = hasY ? (data[0]?.y ?? 0) : 0;
-  const signX = positiveX === 'right' ? 1 : -1;
-  const signY = positiveY === 'up' ? 1 : -1;
-
-  return {
-    resolve(time: number) {
-      const dataX = hasX ? interpolate(data, time, 'x') : null;
-      const dataY = hasY ? interpolate(data, time, 'y') : null;
-      let realX = origin.x;
-      let realY = origin.y;
-      if (dataX !== null) realX += signX * (dataX - initialX);
-      if (dataY !== null) realY += signY * (dataY - initialY);
-      // Origin and data are declared in the config's user unit; scale to SI
-      // so the render layer's WorldToCanvas can handle them alongside physics.
-      return { x: realX * unitScale, y: realY * unitScale, angle: 0 };
-    },
-  };
 }
