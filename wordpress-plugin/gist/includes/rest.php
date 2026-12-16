@@ -1,12 +1,11 @@
 <?php
 /**
- * REST routes, the same contract as the Modal endpoints they replace:
+ * REST routes:
  *
  *   POST /wp-json/gist/v1/generate  { messages: [{role, content}] }
  *   POST /wp-json/gist/v1/remix     { messages, parent_json: {...}, app_notes?: [string] }
  *
- * `provider` and `model` in the body are accepted and ignored: the model is
- * the SkoleGPT proxy plugin's. The answer is text/event-stream of
+ * The model is the SkoleGPT proxy plugin's. The answer is text/event-stream of
  * `data: {json}` events (progress | plan | fallback | content | done | error),
  * read by runSseStream in src/components/CreateSimulation.tsx.
  *

@@ -1,26 +1,30 @@
 <?php
 /**
- * The simulation pipelines, ported from the Modal back end in modal_functions/:
+ * The simulation pipelines:
  *
- *   generate  sim_pipeline/            skeleton → objects → controls, graphs, outputs
- *   remix     sim_pipeline_remix/      router → only the slices the edit touches
+ *   generate  skeleton → objects → controls, graphs, outputs
+ *   remix     router → only the slices of the parent the edit touches;
+ *             a skeleton-level edit answers `fallback` and the app re-runs generate
  *
- * Same stages, same prompts, same parsing and assembly, same SSE events, so the
- * front end reads both back ends with one parser. The prompt text is not copied
- * here: prompts/gist-prompts.json is exported at build time from
- * modal_functions/gist_instructions.py and sim_pipeline/_context.py
- * (wordpress-plugin/tools/export_prompts.py). Change prompts THERE.
+ * Each stage asks the model for one JSON slice of a SimulationConfig
+ * (src/schemas/simulation.ts), parses it leniently (extract_json) and the
+ * slices are assembled into one config. Events go to the browser as SSE
+ * (progress | plan | fallback | content | done | error), read by
+ * runSseStream in src/components/CreateSimulation.tsx.
  *
- * What differs from Modal:
+ * Prompt text is not written here: prompts/gist-prompts.json is exported at
+ * build time from wordpress-plugin/prompts/ (gist_instructions.py, the schema
+ * and the SVG list) by wordpress-plugin/tools/export_prompts.py. Change
+ * prompts THERE. The user messages each stage adds are below.
+ *
+ * Notes:
  *  - The model is reached only through the SkoleGPT proxy plugin
  *    (skolegpt_proxy_client()); this plugin holds no credentials.
- *  - PHP runs one request at a time, so the stages that Modal runs in parallel
- *    run one after another. Their progress events keep Modal's order: all
- *    `started`, then each `done`.
- *  - "JSON mode" uses the proxy's call_json (response_format json_schema with
- *    an any-object schema) instead of response_format json_object, which the
- *    proxy does not offer. If the gateway refuses it, the stage is asked again
- *    without it, as llm.py does.
+ *  - Stages run one after another (PHP runs one request at a time). The
+ *    three detail stages all report `started` first, then `done` each.
+ *  - JSON mode uses the proxy's call_json (response_format json_schema with
+ *    an any-object schema). If the gateway refuses it, the stage is asked
+ *    again without it, and the rest of the run goes without.
  *
  * JSON from the request and from the model is decoded as stdClass objects, not
  * arrays, so empty objects ({}) stay objects when the result is encoded again.
@@ -86,7 +90,7 @@ class Gist_Pipeline {
 	/**
 	 * @param object   $client   From skolegpt_proxy_client().
 	 * @param callable $emit     function( array $event ): bool.
-	 * @param bool     $thinking Let the model think before it answers (default off, as on Modal).
+	 * @param bool     $thinking Let the model think before it answers (default off).
 	 */
 	public function __construct( $client, callable $emit, $thinking = false ) {
 		$this->client   = $client;

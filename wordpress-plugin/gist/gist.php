@@ -8,15 +8,14 @@
  * Text Domain:       gist
  *
  * How it works: the React app (built from the gist repository with
- * `npm run build:wordpress`) lives in app/. Every address under the app's
+ * `npm run build`) lives in app/. Every address under the app's
  * path (default /gist/, so /gist/simulation/3 and /gist/docs/facing too) is
  * served as a standalone document, the theme bypassed, with
  * window.GIST_CONFIG injected (src/config/runtime.ts reads it).
  *
  * The AI runs here, not in the browser: the REST routes gist/v1/generate and
  * gist/v1/remix (includes/rest.php) run the simulation pipeline
- * (includes/class-gist-pipeline.php, a port of the repository's
- * modal_functions/) and reach the model only through the SkoleGPT proxy
+ * (includes/class-gist-pipeline.php) and reach the model only through the SkoleGPT proxy
  * plugin (skolegpt_proxy_client()). This plugin holds no credentials.
  */
 
@@ -291,7 +290,7 @@ add_action(
 					checked( (bool) $s['thinking'], true, false ),
 					esc_html__( 'Let the model think before it answers', 'gist' )
 				);
-				echo '<p class="description">' . esc_html__( 'Off by default, as on the original back end: each stage writes a fixed piece of JSON, and thinking makes a simulation take several times longer.', 'gist' ) . '</p>';
+				echo '<p class="description">' . esc_html__( 'Off by default: each stage writes a fixed piece of JSON, and thinking makes a simulation take several times longer.', 'gist' ) . '</p>';
 			},
 			'gist',
 			'gist_main'

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createSimulation } from '../lib/simulationService';
-import { AI_PROVIDER, AI_MODEL } from '../config/aiProviders';
 import { generateUrl, remixUrl, requestHeaders } from '../config/runtime';
 import { useLanguage } from '../contexts/LanguageContext';
 import { findDuplicateObjectIds } from '../lib/objectIdGuard';
@@ -23,7 +22,8 @@ interface CreateSimulationProps {
 // Default progress denominator for the /generate pipeline (skeleton + objects
 // + 3 parallel detail stages = 6). The /remix pipeline emits a `plan` event
 // with its own dynamic stage count, which overrides this default.
-// Keep in sync with `modal_functions/sim_pipeline/__init__.py:_build_stages`.
+// Keep in sync with Gist_Pipeline::generate in
+// wordpress-plugin/gist/includes/class-gist-pipeline.php.
 const GENERATE_TOTAL_STAGES = 6;
 
 function CreateSimulation({
@@ -45,7 +45,7 @@ function CreateSimulation({
   const [showJSONInput, setShowJSONInput] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
-  // Modal addresses from .env.local, or the WordPress plugin's REST routes.
+  // The WordPress plugin's REST routes (window.GIST_CONFIG).
   const simulationAiUrl = generateUrl ?? '';
   const simulationRemixUrl = remixUrl ?? '';
 
@@ -312,8 +312,6 @@ function CreateSimulation({
             messages: [{ role: 'user', content: userInput }],
             parent_json: existingJSON,
             app_notes: remixNotes ?? [],
-            provider: AI_PROVIDER,
-            model: AI_MODEL,
           },
           5
         );
@@ -335,8 +333,6 @@ function CreateSimulation({
                 },
                 { role: 'user', content: userInput },
               ],
-              provider: AI_PROVIDER,
-              model: AI_MODEL,
             },
             GENERATE_TOTAL_STAGES
           );
@@ -350,8 +346,6 @@ function CreateSimulation({
           simulationAiUrl,
           {
             messages: [{ role: 'user', content: userInput }],
-            provider: AI_PROVIDER,
-            model: AI_MODEL,
           },
           GENERATE_TOTAL_STAGES
         );
@@ -403,7 +397,7 @@ function CreateSimulation({
 
   // Early return checks after all hooks are called
   if (!simulationAiUrl) {
-    console.error('Missing env.VITE_SIMULATION_AI_URL');
+    console.error('No generate endpoint: the page was not served by the GIST WordPress plugin.');
     return null;
   }
 

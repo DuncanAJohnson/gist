@@ -46,6 +46,6 @@ whether the model may think before it answers (off by default).
 
 == Building ==
 
-From the gist repository: `npm ci && npm run build:wordpress` (needs
-python3) → dist-wordpress/gist.zip. The prompts are exported at build time
-from modal_functions/, the source of truth for the pipeline.
+From the gist repository: `npm ci && npm run build` (needs python3) →
+dist-wordpress/gist.zip. The prompts are exported at build time from
+wordpress-plugin/prompts/.

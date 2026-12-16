@@ -41,7 +41,7 @@ export const da: Record<TranslationKey, string> = {
   'create.jsonDetected': '✓ JSON-simulering opdaget!',
   'create.noJsonFound': 'AI\'en returnerede et svar, men ingen gyldig simulerings-JSON blev fundet. Tjek konsollen for det rå output.',
   'create.aiCommunicationError': 'Beklager, der opstod en fejl i kommunikationen med AI\'en: {error}',
-  'create.remixNotConfigured': 'Remix-endepunktet er ikke konfigureret (VITE_SIMULATION_REMIX_URL).',
+  'create.remixNotConfigured': 'Remix er ikke tilgængelig: siden blev ikke vist af GIST-pluginet til WordPress.',
   'create.noChangesNeeded': 'Ingen ændringer nødvendige — den redigering krævede ingen opdateringer.',
   'create.errorPrefix': 'Fejl: {message}',
 

@@ -14,7 +14,7 @@ Part A passes and every box in Part B is ticked or has a note beside it.
 | 1. A test and check plan exists | This file, and `npm run check` |
 | 2. The MVP works: the demo set runs | Part A (the files and addresses exist) and Part B3 (someone runs it) |
 | 3. Development notes and instruments removed; Debug Mode and the diagnostics bus kept | Part A, step "MVP trim"; Part B1 |
-| 4. No Supabase library; simulations save in the browser | Part A, steps "browser saves" and "MVP trim"; Part B2 |
+| 4. No simulation database; simulations save in the browser | Part A, steps "browser saves" and "MVP trim"; Part B2 |
 | 5. Site changes A to E (OpenAI option, library, Publish and Feedback, Import Experimental Data, docs) | Part A, step "MVP trim"; Part B1 |
 
 ## Part A. Automated: `npm run check`
@@ -30,10 +30,7 @@ Run it before every deploy and every handoff. It ends with one line,
 | browser saves | 29 checks on saving, opening, listing and deleting, including a full browser store |
 | collider hash | No collision shape changed at any size (`4ad1febd88b95b23`) |
 | type check, production build | The code compiles and the site builds |
-| MVP trim | 30 checks on the built site and the source: nothing of the removed features is left, the two docs pages are byte-for-byte what they were on `bill_dev`, Debug Mode is still there, the demo set's files and addresses exist, and the build contains the two Modal addresses |
-
-The trim check fails if the site was built without `.env.local`. That is
-deliberate: the build itself does not fail when an address is missing.
+| MVP trim | 26 checks on the built site and the source: nothing of the removed features is left, the two docs pages are byte-for-byte what they were on `bill_dev`, Debug Mode is still there, the demo set's files and addresses exist, and the build reads its endpoints from the page (`window.GIST_CONFIG`) |
 
 ### The browser smoke drive (optional, 2 minutes)
 
@@ -46,15 +43,20 @@ Its first lines say how to start it. It needs Chrome and nothing else.
 - `?simdebug=1`: the debug panel and what is in it.
 - All 30 built-in simulations (the 22 and the eight demo ones): each opens,
   Play is pressed, and no page error is thrown.
-- With `live` added: one generation and one remix through SkoleGPT.
+- With `live` added, against the WordPress plugin: one generation and one
+  remix through SkoleGPT.
 
 What Part A cannot see: whether a simulation looks right and behaves like
 the physics it shows. That is Part B.
 
 ## Part B. By hand
 
-Start the site with `npm run dev` and open the address it prints (normally
-`http://localhost:5173`). Use a window at least 1024 px wide.
+Open the app on a WordPress site with the GIST and SkoleGPT proxy plugins
+active, at `https://<site>/gist/` (see the README). Every address below is
+relative to that, e.g. `/simulation/demo-1611` is
+`https://<site>/gist/simulation/demo-1611`. Use a window at least 1024 px
+wide. (`npm run dev` shows the site without the AI: enough for B1, B2 by
+pasting JSON, and the built-in simulations.)
 
 ### B1. What is and is not on the site (5 minutes)
 
@@ -98,8 +100,8 @@ takes about 20 seconds. Write what happened beside any box you cannot tick.
 
 - [ ] Follow `/docs/facing#falling`, steps 1 to 5, doing only what it says. Every number on the page matches.
 
-**The eight saved simulations.** On the live site these were numbers in the
-database. Here they are built in. Each should open and play.
+**The eight saved simulations.** On the old site these were numbered
+records. Here they are built in. Each should open and play.
 
 | Was | Address now | What it is |
 |---|---|---|
@@ -140,6 +142,9 @@ identical there. The addresses, each after `/simulation/`:
 | 2026-12-15 | Part A, `npm run check` | CHECK PASSED: 9 of 9 steps, collider hash `4ad1febd88b95b23` |
 | 2026-12-15 | Part A, browser smoke drive, local build | 56 passed, 0 failed. All 30 built-in simulations opened and played with no page error. |
 | 2026-12-15 | Part A, browser smoke drive, `live` | 7 passed, 0 failed. The ramp prompt gave "Box on an Incline" in 19 s; the remix "Make the box twice as heavy." saved as #2 in 9 s. |
+| 2026-12-16 | Part A, `npm run check`, as the WordPress plugin | CHECK PASSED: 9 of 9 steps, collider hash `4ad1febd88b95b23` |
+| 2026-12-16 | Part A, browser smoke drive under the plugin (`GIST_URL=https://codeskolegpt.exe.xyz/gist`) | 56 passed, 0 failed |
+| 2026-12-16 | Part A, browser smoke drive, `live`, under the plugin | 7 passed, 0 failed. The ramp prompt gave a simulation in 16 s; the remix saved as #2 in 4 s. |
 | | Part B1 | Not run by a person. The smoke drive covers every line of it except the Remix and Create dialogs having no AI menu, which it checks on Home only. |
 | | Part B2 | Not run by a person. The smoke drive covers save, reload, list, remix and delete; not "Save now" after dragging, and not a private window. |
 | | Part B3 | Not run. The smoke drive only shows that the ten simulations open and play. |
@@ -150,28 +155,26 @@ identical there. The addresses, each after `/simulation/`:
 - **No person has driven this branch in a browser yet.** A script has (see
   Results). Part B is still to do, B3 above all.
 - **Pasting JSON used to save two simulations.** The Create dialog saved the
-  pasted simulation and then its caller saved it again. With a database
-  nobody saw the second row; here it would be a second entry in the list.
+  pasted simulation and then its caller saved it again. On the old site
+  nobody saw the second copy; here it would be a second entry in the list.
   Fixed on this branch (`CreateSimulation.tsx`); `bill_dev` still does it.
 - **A saved simulation lives in one browser.** Its address does not open on
   another computer. There is no export yet.
-- **Every edit saves a new simulation**, as it did with the database, so the
+- **Every edit saves a new simulation**, as it did on the old site, so the
   list grows quickly while someone is dragging objects. When the browser's
   store is full the site says so and asks the teacher to delete some.
-- **The "Authoring sim JSON" page is kept as written**, so it still has five
-  links to docs pages that are gone (they show "Page not found"), mentions
-  Supabase twice, and points at `Local_Sim_Workflow.md`. The teacher guide
+- **The "Authoring sim JSON" page is kept as written** apart from two
+  sentences about where simulations are saved, so it still has five links to
+  docs pages that are gone (they show "Page not found") and points at
+  `Local_Sim_Workflow.md`. The teacher guide
   says "the library has a hand-made version of this lesson" above a link that
   still works.
-- **The eight demo simulations were measured on the live site before the
+- **The eight demo simulations were measured on the old site before the
   box, car and cart collision shapes changed on 2026-12-15.** Here they run
   on today's shapes. #1611, #1646 and #1733 use those sprites.
 - **The Danish text for the new strings** (My simulations, Delete, the
   storage messages, Page not found) is a model's draft, like the beta
   strings.
-- **`modal_functions/` is untouched.** It still contains the OpenAI path and
-  the change-log function; the site no longer uses either. Nothing was
-  deployed from this branch.
-- **Embedding in WordPress may change where the browser keeps saved
-  simulations**, for example if the app runs inside a frame on another
-  address. Worth a test when the plugin is built.
+- **The site is the WordPress plugin.** Its AI runs on the WordPress site,
+  through the SkoleGPT proxy plugin. Saved simulations are kept per site
+  address: the same browser sees different lists on two WordPress sites.

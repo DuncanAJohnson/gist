@@ -1,11 +1,11 @@
 /**
  * Assemble the installable plugin after
- * `vite build -c wordpress-plugin/vite.config.ts` (`npm run build:wordpress`
- * runs both):
+ * `vite build -c wordpress-plugin/vite.config.ts` (`npm run build` runs
+ * both):
  *
  *   wordpress-plugin/gist/            PHP source
  * + wordpress-plugin/build/app/       Vite output (renderables/ included)
- * + prompts/gist-prompts.json         exported from modal_functions/ (python3)
+ * + prompts/gist-prompts.json         exported from wordpress-plugin/prompts/ (python3)
  * → dist-wordpress/gist/              unzipped, e.g. to copy into a dev WordPress
  * → dist-wordpress/gist.zip           Plugins → Add New → Upload Plugin
  */

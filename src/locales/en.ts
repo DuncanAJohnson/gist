@@ -39,7 +39,7 @@ export const en = {
   'create.jsonDetected': '✓ JSON simulation detected!',
   'create.noJsonFound': 'The AI returned a response but no valid simulation JSON was found. Check the console for the raw output.',
   'create.aiCommunicationError': 'Sorry, there was an error communicating with the AI: {error}',
-  'create.remixNotConfigured': 'Remix endpoint is not configured (VITE_SIMULATION_REMIX_URL).',
+  'create.remixNotConfigured': 'Remix is not available: this page was not served by the GIST WordPress plugin.',
   'create.noChangesNeeded': "No changes needed — that edit didn't require any updates.",
   'create.errorPrefix': 'Error: {message}',
 

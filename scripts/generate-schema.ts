@@ -16,8 +16,8 @@ const __dirname = dirname(__filename);
 // Using 'target: openApi3' for better compatibility
 const jsonSchema = zod.toJSONSchema(SimulationConfigSchema, { target: "openapi-3.0" });
 
-// Write to modal_functions directory
-const outputPath = join(__dirname, '..', 'modal_functions', 'simulation_schema.json');
+// The pipeline's prompts embed it (wordpress-plugin/tools/export_prompts.py)
+const outputPath = join(__dirname, '..', 'wordpress-plugin', 'prompts', 'simulation_schema.json');
 writeFileSync(outputPath, JSON.stringify(jsonSchema, null, 2));
 
 console.log(`✓ Generated JSON Schema at: ${outputPath}`);

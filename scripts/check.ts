@@ -80,7 +80,9 @@ const steps: Step[] = [
     },
   },
   { name: 'type check', cmd: ['npx', 'tsc', '--noEmit'], judge: () => 'no errors' },
-  { name: 'production build', cmd: ['npx', 'vite', 'build'], judge: () => 'built' },
+  // Heap capped so the build fits a small VM (4 GB, no swap): uncapped, Node
+  // grows past what is free and the kernel kills it (exit code 137).
+  { name: 'production build', cmd: ['node', '--max-old-space-size=1024', 'node_modules/vite/bin/vite.js', 'build'], judge: () => 'built' },
   // Reads dist/, so it must follow the build.
   { name: 'MVP trim', cmd: ['npx', 'tsx', 'scripts/mvp/trim_check.ts'], judge: passedCount },
 ];

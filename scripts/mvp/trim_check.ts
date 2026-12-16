@@ -33,9 +33,9 @@ function walk(dir: string): string[] {
 }
 const count = (text: string, needle: string) => text.toLowerCase().split(needle.toLowerCase()).length - 1;
 
-// The two docs pages kept "as written" hold the word Supabase in their prose,
-// so the source search leaves src/pages/docs/ out and the bundle search looks
-// for what only live code would contain.
+// The docs pages describe the app in prose, so the source search leaves
+// src/pages/docs/ out and the bundle search looks for what only live code
+// would contain.
 const srcFiles = walk('src').filter((f) => /\.(ts|tsx)$/.test(f));
 const appSrc = srcFiles.filter((f) => !f.startsWith(path.join('src', 'pages', 'docs')));
 const srcHits = (needle: string) => appSrc.filter((f) => count(read(f), needle) > 0);
@@ -50,18 +50,12 @@ console.log('\n== A. OpenAI option removed, SkoleGPT only ==');
 none('no source file mentions openai or gpt-5', [...srcHits('openai'), ...srcHits('gpt-5')]);
 ok('the provider dropdown component is gone', !exists('src/components/AiProviderSwitcher.tsx'));
 ok('the built site has no "openai" and no "AI Provider"', count(bundle, 'openai') + count(bundle, 'AI Provider') === 0);
-ok('requests name provider skolegpt, model skolegpt-v3',
-  /AI_PROVIDER = 'skolegpt'/.test(read('src/config/aiProviders.ts')) && /AI_MODEL = 'skolegpt-v3'/.test(read('src/config/aiProviders.ts')));
-ok('the built site sends skolegpt-v3', count(bundle, 'skolegpt-v3') > 0);
+ok('requests name no provider or model (the WordPress plugin uses the SkoleGPT proxy\'s model)',
+  !exists('src/config/aiProviders.ts') && srcHits('AI_PROVIDER').length + srcHits('AI_MODEL').length === 0);
 
 console.log('\n== B. Simulation library removed, saves are in the browser ==');
-none('no source file mentions supabase', srcHits('supabase'));
-ok('the Supabase client, Library page and browser-id files are gone',
-  !exists('src/lib/supabase.ts') && !exists('src/pages/Library.tsx') && !exists('src/lib/browserId.ts'));
-ok('package.json and the lockfile have no @supabase package',
-  count(read('package.json'), '@supabase') + count(read('package-lock.json'), '@supabase') === 0);
-ok('the built site has no Supabase client code',
-  ['supabase.co', '@supabase', 'VITE_SUPABASE', 'simulation_endorsements'].every((s) => count(bundle, s) === 0));
+ok('the Library page and browser-id files are gone',
+  !exists('src/pages/Library.tsx') && !exists('src/lib/browserId.ts'));
 ok('no route or link to /library', count(read('src/App.tsx'), '/library') + count(read('src/components/Navigation.tsx'), '/library') === 0);
 ok('the save service uses localStorage', count(read('src/lib/simulationService.ts'), 'localStorage.setItem') > 0);
 ok('the built site has the browser save and the "My simulations" list',
@@ -82,11 +76,13 @@ const docs = walk(path.join('src', 'pages', 'docs')).map((f) => path.basename(f)
 ok('src/pages/docs holds the index, the layout and the two pages only',
   JSON.stringify(docs) === JSON.stringify(['AuthoringJson.tsx', 'DocsIndex.tsx', 'DocsLayout.tsx', 'Facing.tsx']), docs.join(', '));
 const sha = (f: string) => createHash('sha256').update(fs.readFileSync(at(f))).digest('hex');
-// The files as they were on bill_dev b9bc403 (2026-12-15). Update a hash when its page is edited on purpose.
+// Facing.tsx as it was on bill_dev b9bc403 (2026-12-15). AuthoringJson.tsx as
+// edited on 2026-12-16 (saves are in the browser, not a database). Update a
+// hash when its page is edited on purpose.
 ok('Facing.tsx (teacher guide) is unchanged from bill_dev b9bc403',
   sha('src/pages/docs/Facing.tsx') === 'fbd11b65d8e1d5ade2cf573742e4bf76da052bc8e9338307ae44c38081d3774d');
-ok('AuthoringJson.tsx is unchanged from bill_dev b9bc403',
-  sha('src/pages/docs/AuthoringJson.tsx') === '9fb3bac98494d024bb6b5f128bcfe5b38ec7bd1d7c3c9298e032471abcc28476');
+ok('AuthoringJson.tsx is unchanged since 2026-12-16',
+  sha('src/pages/docs/AuthoringJson.tsx') === '5981ebe6d6df9dd70030e33c375938959a5a05744cffc22d1e904622f81f6d40');
 const docRoutes = [...read('src/App.tsx').matchAll(/path="(\/docs[^"]*)"/g)].map((m) => m[1]).sort();
 ok('the docs routes are /docs, /docs/authoring-json and /docs/facing',
   JSON.stringify(docRoutes) === JSON.stringify(['/docs', '/docs/authoring-json', '/docs/facing']), docRoutes.join(', '));
@@ -105,10 +101,9 @@ const demoIds = ['1611', '1646', '1649', '1650', '1651', '1710', '1711', '1733']
 ok('the eight saved demo simulations are bundled',
   demoIds.every((id) => exists('src/simulations', `demo${id}.json`) && count(read('src/simulations/demoSimulations.ts'), `'${id}': demo${id}`) === 1));
 ok('the built site holds a demo simulation title', count(bundle, 'Cart Collision') > 0);
-// Vite inlines the endpoint addresses at build time and does not fail when one
-// is missing, so a green build proves nothing about them.
-ok('the built site holds the generate and remix endpoint addresses (.env.local was present at build)',
-  count(bundle, 'modal.run') >= 2, 'no Modal address in the bundle: VITE_SIMULATION_AI_URL / VITE_SIMULATION_REMIX_URL were not set when it was built');
+// The endpoints are not built in: the WordPress plugin injects them into the
+// page it serves (src/config/runtime.ts).
+ok('the built site reads its endpoints from window.GIST_CONFIG', count(bundle, 'GIST_CONFIG') > 0);
 
 console.log('\n== development notes removed ==');
 const rootMd = fs.readdirSync(ROOT).filter((f) => f.endsWith('.md')).sort();

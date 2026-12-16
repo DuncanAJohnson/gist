@@ -1,5 +1,5 @@
 /**
- * Build config for the WordPress plugin (`npm run build:wordpress`).
+ * Build config for the WordPress plugin (`npm run build`).
  *
  * The site's own vite.config.ts plus a relative base and a manifest, so the
  * PHP plugin can find the hashed entry files wherever WordPress installs it.
@@ -19,9 +19,6 @@ export default mergeConfig(
       outDir: 'wordpress-plugin/build/app',
       emptyOutDir: true,
       manifest: true,
-      // Skip the gzip size report: it is only output, and on a small VM
-      // (4 GB, no swap) it is where the build runs out of memory.
-      reportCompressedSize: false,
     },
   }),
 )

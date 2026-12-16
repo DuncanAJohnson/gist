@@ -9,8 +9,11 @@
  *   2. "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
  *        --remote-debugging-port=9333 --user-data-dir=/tmp/gist-smoke-profile about:blank
  *   3. node scripts/mvp/browser_smoke.mjs            (about 2 minutes)
- *      node scripts/mvp/browser_smoke.mjs live       (one generation and one remix:
- *                                                     it calls the model, so it spends credit)
+ *
+ * `live` (one generation and one remix; it calls the model) needs the
+ * WordPress plugin, since vite preview has no AI. Point it at the app there
+ * and use English as the plugin's default language (Settings → GIST):
+ *      GIST_URL=https://<site>/gist node scripts/mvp/browser_smoke.mjs live
  *
  * The throwaway profile in step 2 keeps it out of your own browser's saved
  * simulations; the drive clears that profile's saves when it starts.
@@ -23,7 +26,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const BASE = process.env.GIST_URL ?? 'http://localhost:4173', CDP = process.env.CDP_URL ?? 'http://127.0.0.1:9333';
+const BASE = (process.env.GIST_URL ?? 'http://localhost:4173').replace(/\/+$/, ''), CDP = process.env.CDP_URL ?? 'http://127.0.0.1:9333';
+// The path the app is served under: '' for vite preview, '/gist' under the WordPress plugin.
+const PREFIX = new URL(BASE).pathname.replace(/\/+$/, '');
 const repo = fileURLToPath(new URL('../..', import.meta.url));
 const mode = process.argv[2] ?? 'offline';
 const shots = fs.mkdtempSync(path.join(os.tmpdir(), 'gist-smoke-'));
@@ -92,7 +97,7 @@ if (mode === 'offline') {
   ok('"Create from JSON" is offered in the Create dialog', await clickText('Create from JSON'));
   await sleep(200); ok('JSON pasted', await setTextarea(demo, 'Paste JSON')); await sleep(200);
   ok('"Create Simulation" pressed', await clickText('Create Simulation'));
-  ok('lands on /simulation/1', await waitFor('location.pathname === "/simulation/1"'), await js('location.pathname'));
+  ok('lands on /simulation/1', await waitFor(`location.pathname === "${PREFIX}/simulation/1"`), await js('location.pathname'));
   await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
   t = await text(); b = await buttons();
   ok('title carries the number', /Cart Collision\s*- #1/.test(t), t.slice(0, 120));
@@ -114,12 +119,12 @@ if (mode === 'offline') {
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")');
   await clickText('Create New Simulation'); await sleep(300);
   await clickText('Create from JSON'); await sleep(200); await setTextarea(demo, 'Paste JSON'); await sleep(200); await clickText('Create Simulation');
-  ok('the next save is #2, not #1 again', await waitFor('location.pathname === "/simulation/2"'), await js('location.pathname'));
+  ok('the next save is #2, not #1 again', await waitFor(`location.pathname === "${PREFIX}/simulation/2"`), await js('location.pathname'));
   takeErrors();
 
   console.log('\n== pages ==');
-  await nav('/docs'); await waitFor('document.querySelectorAll("main a[href^=\\"/docs/\\"]").length > 0');
-  ok('/docs has two cards', (await js('[...document.querySelectorAll("main a[href^=\\"/docs/\\"]")].map(a => a.getAttribute("href"))')).join() === '/docs/authoring-json,/docs/facing');
+  await nav('/docs'); await waitFor(`document.querySelectorAll("main a[href^=\\"${PREFIX}/docs/\\"]").length > 0`);
+  ok('/docs has two cards', (await js(`[...document.querySelectorAll("main a[href^=\\"${PREFIX}/docs/\\"]")].map(a => a.getAttribute("href"))`)).join() === `${PREFIX}/docs/authoring-json,${PREFIX}/docs/facing`);
   await shot('docs_index');
   await nav('/docs/facing'); ok('/docs/facing opens', await waitFor('document.querySelector("h1")?.innerText.length > 0 && !!document.getElementById("falling")', 15000));
   await nav('/docs/authoring-json'); ok('/docs/authoring-json opens', await waitFor('document.querySelector("main h1")?.innerText.length > 0 && document.body.innerText.length > 3000', 20000));
@@ -144,13 +149,13 @@ if (mode === 'offline') {
     if (p.includes('demo-') || /bowling|marble/.test(p)) await shot(p.replace('/simulation/', 'sim_'));
   }
 } else {
-  console.log('== one live generation and one remix (SkoleGPT through Modal) ==');
+  console.log('== one live generation and one remix (SkoleGPT through the WordPress plugin) ==');
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")');
   await js('localStorage.clear()');
   await setTextarea('A box sliding down a ramp. Let me change the angle of the ramp.');
   await sleep(200); const t0 = Date.now();
   ok('Generate pressed', await clickText('Generate'));
-  const done = await waitFor('/^\\/simulation\\/\\d+$/.test(location.pathname)', 150000);
+  const done = await waitFor(`/^\\/simulation\\/\\d+$/.test(location.pathname.slice(${PREFIX.length}))`, 150000);
   ok(`a generated simulation opened at ${await js('location.pathname')} after ${Math.round((Date.now() - t0) / 1000)} s`, done, (await text()).slice(0, 400));
   if (done) {
     await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
@@ -162,7 +167,7 @@ if (mode === 'offline') {
     await clickText('Remix'); await sleep(400);
     await setTextarea('Make the box twice as heavy.'); await sleep(200); const t1 = Date.now();
     ok('Remix request sent', await clickText('Generate'));
-    const remixed = await waitFor(`/^\\/simulation\\/\\d+$/.test(location.pathname) && location.pathname !== ${JSON.stringify(first)}`, 150000);
+    const remixed = await waitFor(`/^\\/simulation\\/\\d+$/.test(location.pathname.slice(${PREFIX.length})) && location.pathname !== ${JSON.stringify(first)}`, 150000);
     ok(`the remix opened at ${await js('location.pathname')} after ${Math.round((Date.now() - t1) / 1000)} s`, remixed, (await text()).slice(0, 400));
     await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
     await shot('live_remixed');

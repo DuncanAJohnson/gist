@@ -35,13 +35,9 @@ __pycache__/
 
 .env.local.backup
 
-# Vercel CLI link state (local-only, like .claude)
-.vercel
+# Local environment files
 .env*
 
-# Answers saved by modal_functions/byo_single_prompt.py (a test tool)
-byo_runs/
-
-# WordPress plugin build output (npm run build:wordpress)
+# WordPress plugin build output (npm run build)
 wordpress-plugin/build
 dist-wordpress

@@ -1,8 +1,10 @@
 """Per-stage prompt fragments for the simulation generation pipeline.
 
-Each stage in `sim_pipeline/` builds its system prompt by combining
-`shared_preamble` with one focused fragment. The schema JSON and renderables
-manifest are appended separately by the stage at build_messages time.
+Each stage of the pipeline (wordpress-plugin/gist/includes/class-gist-pipeline.php)
+builds its system prompt by combining `shared_preamble` with one focused
+fragment. The schema JSON and the list of SVGs are appended after it.
+wordpress-plugin/tools/export_prompts.py exports these strings to the
+plugin's prompts/gist-prompts.json at build time.
 """
 
 shared_preamble = """
@@ -353,7 +355,7 @@ OutputGroupConfig has no `id` field. OutputValueConfig has no `precision` field.
 # ---------------------------------------------------------------------------
 # Remix-mode fragments
 #
-# Used by `sim_pipeline_remix/`. The router stage decides which slices of an
+# Used by the remix pipeline. The router stage decides which slices of an
 # existing simulation to regenerate; each remix-fill stage edits one slice in
 # place. Skeleton-level edits fall back to the full /generate pipeline.
 # ---------------------------------------------------------------------------
