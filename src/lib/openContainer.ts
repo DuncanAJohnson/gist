@@ -18,7 +18,7 @@
  *
  * Two consumers since Phase 4 landed (2026-07-18, three places moved
  * together): (1) hand-authored local TSX sims calling this factory directly
- * (WagonStop, BoxCatch), and (2) the JSON `container` field on ObjectConfig,
+ * (WagonStop), and (2) the JSON `container` field on ObjectConfig,
  * expanded at the ingestion seam by src/lib/containerExpansion.ts — the path
  * LLM-generated and DB-saved sims ride. For JSON-authored containers the old
  * session-only reload caveat is gone: the saved JSON carries the params and

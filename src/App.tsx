@@ -5,21 +5,13 @@ import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import TwoBoxesSimulation from './simulations/TwoBoxesSimulation'
 import TossBallSimulation from './simulations/TossBallSimulation'
-import BallIntoCupDropSimulation from './simulations/BallIntoCupDropSimulation'
-import BallIntoCupArcSimulation from './simulations/BallIntoCupArcSimulation'
-import ProjectileLaunchPolarSimulation from './simulations/ProjectileLaunchPolarSimulation'
 import ProjectileVelocityComponentsSimulation from './simulations/ProjectileVelocityComponentsSimulation'
-import FreefallWithDragSimulation from './simulations/FreefallWithDragSimulation'
 import BowlingBallAndFeatherSimulation from './simulations/BowlingBallAndFeatherSimulation'
 import MonkeyAndAppleSimulation from './simulations/MonkeyAndAppleSimulation'
 import RampSlideSimulation from './simulations/RampSlideSimulation'
-import FrictionToggleSimulation from './simulations/FrictionToggleSimulation'
-import AppliedForce1DSimulation from './simulations/AppliedForce1DSimulation'
 import AppliedForce2DSimulation from './simulations/AppliedForce2DSimulation'
 import RampEnergySimulation from './simulations/RampEnergySimulation'
-import PolarAuthoredVelocitySimulation from './simulations/PolarAuthoredVelocitySimulation'
 import CupCatchSimulation from './simulations/CupCatchSimulation'
-import BoxCatchSimulation from './simulations/BoxCatchSimulation'
 import WagonStopSimulation from './simulations/WagonStopSimulation'
 import AristotleBenchesSimulation from './simulations/AristotleBenchesSimulation'
 import MarbleOffTableSimulation from './simulations/MarbleOffTableSimulation'
@@ -52,21 +44,13 @@ function AppContent() {
         <Route path="/" element={<Home />} />
         <Route path="/simulation/two-boxes" element={<TwoBoxesSimulation />} />
         <Route path="/simulation/toss-ball" element={<TossBallSimulation />} />
-        <Route path="/simulation/ball-into-cup-drop" element={<BallIntoCupDropSimulation />} />
-        <Route path="/simulation/ball-into-cup-arc" element={<BallIntoCupArcSimulation />} />
-        <Route path="/simulation/projectile-launch-polar" element={<ProjectileLaunchPolarSimulation />} />
         <Route path="/simulation/projectile-velocity-components" element={<ProjectileVelocityComponentsSimulation />} />
-        <Route path="/simulation/freefall-with-drag" element={<FreefallWithDragSimulation />} />
         <Route path="/simulation/bowling-ball-and-feather" element={<BowlingBallAndFeatherSimulation />} />
         <Route path="/simulation/monkey-and-apple" element={<MonkeyAndAppleSimulation />} />
         <Route path="/simulation/ramp-slide" element={<RampSlideSimulation />} />
-        <Route path="/simulation/friction-toggle" element={<FrictionToggleSimulation />} />
-        <Route path="/simulation/applied-force-1d" element={<AppliedForce1DSimulation />} />
         <Route path="/simulation/applied-force-2d" element={<AppliedForce2DSimulation />} />
         <Route path="/simulation/ramp-energy" element={<RampEnergySimulation />} />
-        <Route path="/simulation/polar-authored-velocity" element={<PolarAuthoredVelocitySimulation />} />
         <Route path="/simulation/cup-catch" element={<CupCatchSimulation />} />
-        <Route path="/simulation/box-catch" element={<BoxCatchSimulation />} />
         <Route path="/simulation/wagon-stop" element={<WagonStopSimulation />} />
         <Route path="/simulation/aristotle-benches" element={<AristotleBenchesSimulation />} />
         <Route path="/simulation/marble-off-table" element={<MarbleOffTableSimulation />} />

@@ -3,10 +3,7 @@ import { asLocalSimConfig } from './localSimConfig';
 import appliedForce2DConfig from './appliedForce2D.json';
 
 // The Phase 2 fixture: applied force as an AUTHORED schema field, in 2D, with
-// polar authoring and force-family sliders. Sibling of
-// `appliedForce1D` (the Phase 1 debug-panel fixture) — that one proves the
-// delivery path with no JSON field at all, this one proves the authoring
-// surface on top of it.
+// polar authoring and force-family sliders.
 //
 // THE LESSON — pull angle. m = 5 kg, µ = 0.8, g = 9.8. The force needed to
 // break the crate loose depends on the angle you pull at:
