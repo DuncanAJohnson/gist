@@ -1,6 +1,6 @@
 {
-  "title": "Toss Ball",
-  "description": "Toss a ball vertically and observe acceleration versus velocity",
+  "title": "Ball Thrown Straight Up",
+  "description": "Throw a ball straight up. Watch the velocity fall steadily through zero at the top while the acceleration stays at −9.8 m/s² the whole time, even at the top. Set Duration to 4 s before you press ▶.",
   "environment": {
     "walls": [],
     "gravity": 9.8,

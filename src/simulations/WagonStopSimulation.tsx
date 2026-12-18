@@ -27,12 +27,12 @@ const wagon = makeOpenContainer({
 const BALL_RADIUS = 0.15;
 
 const config = {
-  title: 'Wagon Stop — Newton’s First Law (S2.3)',
+  title: 'Wagon Stop: Inertia',
   description:
-    'Open-container factory sim. Wagon and payload start moving together (keep the two ' +
-    'speed sliders equal); the wagon slams into the right wall and stops, the unsecured ' +
-    'payload keeps its velocity and escapes over the low front wall. Watch the twin vx ' +
-    'traces diverge at the stop — that gap is inertia.',
+    'The wagon and its loose ball start together at the same speed (keep the two sliders ' +
+    'equal). The wagon hits a block and stops; the ball keeps going, rolls off the front and ' +
+    'over the block. Watch the two speed lines split at the moment the wagon stops: the ball ' +
+    'keeps its motion until something acts on it.',
   environment: {
     walls: ['left', 'right', 'bottom'],
     gravity: 9.8,

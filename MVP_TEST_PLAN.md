@@ -24,7 +24,7 @@ Run it before every deploy and every handoff. It ends with one line,
 
 | Step | What it proves |
 |---|---|
-| fixtures parse | All 27 built-in simulation files match the schema, the eight demo simulations included |
+| fixtures parse | All 20 built-in simulation files match the schema, the eight demo simulations included |
 | facing seam | 86 checks on which way sprites and their colliders face |
 | toggle writes, control safety net | 32 and 114 checks on what sliders and switches write |
 | browser saves | 31 checks on saving, opening, listing and deleting, including a browser store that fills up at any moment |
@@ -44,7 +44,7 @@ Its first lines say how to start it. It needs Chrome and nothing else.
 - Paste JSON, open the saved simulation, reload, list, delete, and check
   that a number is not reused.
 - `?simdebug=1`: the debug panel and what is in it.
-- All 30 built-in simulations (the 22 and the eight demo ones): each opens,
+- All 22 built-in simulations (the 14 and the eight demo ones): each opens,
   Play is pressed, and no page error is thrown.
 - With `live` added: one generation and one remix through SkoleGPT.
 
@@ -117,23 +117,40 @@ database. Here they are built in. Each should open and play.
 - [ ] All eight open and play as described.
 - [ ] Remix one of them. It saves as a new numbered simulation.
 
-### B4. The other built-in simulations (not started)
+### B4. The other built-in simulations
 
-The branch still has 22 built-in simulations at fixed addresses. Two are in
-the demo set. The other 20 are test scenes of mixed quality, and nothing on
-the site links to them. Bill's decision: a VM test drive goes through all 22,
-and each is then fixed or removed.
+The branch had 22 built-in simulations at fixed addresses, written as test
+scenes during development. A VM test drive went through all 22 on 2026-12-18
+(report folder `2026-12-16-mvp-builtin-sims`): keep 1, fix 11, remove 10.
+Bill's decision: eight removed, eleven fixed as the report worded them.
+`bill_dev` still has all 22.
 
-They can be driven on the live `bill_dev` site today, because the files are
-identical there. The addresses, each after `/simulation/`:
+Fourteen remain, each after `/simulation/`:
 
-`two-boxes`, `toss-ball`, `ball-into-cup-drop`, `ball-into-cup-arc`,
-`projectile-launch-polar`, `projectile-velocity-components`,
-`freefall-with-drag`, `bowling-ball-and-feather`, `monkey-and-apple`,
-`ramp-slide`, `friction-toggle`, `applied-force-1d`, `applied-force-2d`,
-`ramp-energy`, `polar-authored-velocity`, `cup-catch`, `box-catch`,
-`wagon-stop`, `aristotle-benches`, `marble-off-table`, `off-canvas-demo`,
-`facing-ramps`.
+| Address | Title | Note |
+|---|---|---|
+| `bowling-ball-and-feather` | Bowling Ball and Feather Drop | Demo set. Unchanged. |
+| `marble-off-table` | Marble Off the Table: Where Does It Land? | Demo set. See the known list for the Table edge slider. |
+| `monkey-and-apple` | Monkey and the Apple | |
+| `aristotle-benches` | Was Aristotle Right? Three Carts, Three Surfaces | A pushed cart leaves its bench after about 4 s. |
+| `applied-force-2d` | Pulling a Crate at an Angle | |
+| `ramp-slide` | Tilt Until It Slips: Measuring Friction | |
+| `ramp-energy` | Ramp Energy: Height into Speed | |
+| `cup-catch` | Catching a Ball in a Cup: Momentum | |
+| `wagon-stop` | Wagon Stop: Inertia | |
+| `projectile-velocity-components` | Projectile Motion: Horizontal and Vertical Speed | Now has a right wall and no bounce, so the ball stays in view. |
+| `toss-ball` | Ball Thrown Straight Up | No floor: set Duration to 4 s. |
+| `two-boxes` | Two Boxes Collide | Now on the floor, frictionless, on Planck. |
+| `off-canvas-demo` | Off-Canvas Objects — The Diagnostic Fixture | Developer fixture. The Authoring page names it. Goes when that page is edited. |
+| `facing-ramps` | Sprite Facing — Ramp Pair | Developer fixture, as above. |
+
+The first six are the report's pick to show teachers. Nothing on the site
+links to any of the fourteen except the teacher guide, which links to
+`bowling-ball-and-feather`.
+
+Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
+`polar-authored-velocity`, `freefall-with-drag`, `friction-toggle`,
+`applied-force-1d`, `box-catch`.
 
 ## Results
 
@@ -147,7 +164,8 @@ identical there. The addresses, each after `/simulation/`:
 | | Part B3 | Not run. The smoke drive only shows that the ten simulations open and play. |
 | 2026-12-16 | VM drive on https://gistmvp.vercel.app (`ba68392`), 12 LLM runs | Ready to hand over, with changes. Parts B1 to B3 carried out by a test agent, not a person. The trim broke nothing: ten demo simulations gave the same data as on `bill_dev`; no request went to Supabase or OpenAI; no save damaged another. Six of six prompts usable; the falling lesson matched every number. |
 | 2026-12-16 | After that drive | The two collisions set to Planck; a misleading full-storage message and a rare list fault fixed, with a check that fails without the fix; three lines of B3 corrected. |
-| | Part B4 | Not started. A second VM prompt covers it; no report yet. |
+| 2026-12-18 | VM drive of the 22 built-in simulations, no LLM runs | 22 of 22 opened and played; none differed from `bill_dev`. Keep 1, fix 11, remove 10. |
+| 2026-12-18 | After that drive | Eight removed, eleven fixed (titles, descriptions, seven values), two developer fixtures kept for now. |
 
 ## Known and accepted on this branch
 

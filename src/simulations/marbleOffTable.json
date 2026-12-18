@@ -1,6 +1,6 @@
 {
-  "title": "Marble Off the Table — Where Does It Land?",
-  "description": "A marble rolls along a frictionless table at a set speed, leaves the edge, and falls under gravity. Predict where it lands, then slide the cup there. Horizontal speed stays constant after the edge (no force acts sideways); the drop takes t = √(2h/g), so range = v·t — with h measured from the table top to the cup rim, not the floor. The table is a `bench` (ramps note R6): `y` is the height of its TOP surface, `from`/`to` are its ends, and the marble is seated on it with `seatOn`. Both the table HEIGHT and its EDGE are live sliders (`bench.y` / `bench.to`, R6 BN-D) — expansion-aware controls that re-synthesize the slab and re-seat the marble instead of writing to a body, so the whole range = v·√(2h/g) relation is explorable without editing JSON. The cup is a synthesized `container`.",
+  "title": "Marble Off the Table: Where Does It Land?",
+  "description": "A marble rolls along a frictionless table at a set speed, leaves the edge and falls. Predict where it lands, then slide the cup there. Sideways speed stays the same after the edge, and the fall takes t = √(2h/g), so the landing distance is v·t. Measure h from the table top to the cup rim, not to the floor. You can also change the table's height and where its edge is. After moving the table's edge, press ⟲ before ▶.",
   "environment": {
     "walls": [
       "left",

@@ -1,8 +1,8 @@
 {
-  "title": "Projectile — Velocity Components (vₓ / v_y)",
-  "description": "Path-B component-decomposition acceptance test. The ball's showVectors lists BOTH the plain \"velocity\" resultant AND {kind:velocity, components:true}, so three arrows ride the body: the green resultant tilting along the arc, a horizontal vₓ leg (constant), and a vertical v_y leg (ramps down through zero at the apex, then grows negative). Acceleration is likewise shown as components so you can confirm aₓ≈0 and a_y≈-9.8 throughout. Both component legs originate at the ball; labels auto-subscript (vₓ, v_y, aₓ, a_y).",
+  "title": "Projectile Motion: Horizontal and Vertical Speed",
+  "description": "Launch a ball and watch its velocity split into two arrows. The horizontal arrow (vₓ) stays the same length all the way. The vertical arrow (v_y) shrinks to zero at the top and then grows downward. The graph shows the same thing: vₓ is a flat line, v_y a straight sloping line. Change the speed and angle and predict the top of the arc.",
   "environment": {
-    "walls": ["bottom"],
+    "walls": ["bottom", "right"],
     "gravity": 9.8,
     "unit": "m",
     "angleUnit": "deg",
@@ -19,7 +19,7 @@
       "svg": "baseball",
       "velocity": { "magnitude": 24, "angle": 65 },
       "mass": 1,
-      "restitution": 0.4,
+      "restitution": 0,
       "showVectors": [
         "velocity",
         { "kind": "velocity", "components": true },

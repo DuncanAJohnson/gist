@@ -1,5 +1,5 @@
 {
-  "title": "Applied-Force-2D - Pulling a crate at an angle: authored appliedForce, polar, with strength / angle / mass sliders.",
+  "title": "Pulling a Crate at an Angle",
   "description": "Pull a crate across a floor with friction. Change the strength and angle of the pull and the mass of the crate, and watch when it starts to move and how fast it speeds up.",
   "environment": {
     "walls": [

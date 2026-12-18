@@ -12,17 +12,17 @@ import { asLocalSimConfig } from './localSimConfig';
 // carries params only, and JsonSimulation's expansion seam
 // (src/lib/containerExpansion.ts) synthesizes sprite + concave collider and
 // derives width/height/svg + the grounded seat at load — the same path
-// LLM-generated and DB-saved sims ride. (WagonStop/BoxCatch still call
+// LLM-generated and DB-saved sims ride. (WagonStop still calls
 // makeOpenContainer directly — the factory API remains a supported
 // consumer.) sceneMin derives from the scene: 600 px / 100 px-per-unit = 6,
 // identical to the value this sim used to hand-pass.
 const config = {
-  title: 'Cup Catch — Inelastic Capture (S2.1)',
+  title: 'Catching a Ball in a Cup: Momentum',
   description:
-    'Open-container factory sim. Launch the ball so it drops into the cup: on capture, ' +
-    'horizontal momentum is conserved (m·u = (m+M)·v — watch the two vx traces converge ' +
-    'on u/3) while kinetic energy is not. The cup is dynamic with near-zero friction so ' +
-    'the recoil is clean. Drive with ?colliders=1 to see the decomposed 3-part compound.',
+    'Launch the ball so it drops into the cup. When it lands, the total horizontal momentum ' +
+    'stays the same: m·u = (m+M)·v, so the pair moves off at about a third of the ball’s ' +
+    'speed. Kinetic energy is lost. The ball rattles inside the cup for a few seconds before ' +
+    'the two move together, and the cup slows slowly because of a little friction.',
   environment: {
     walls: ['left', 'right', 'bottom'],
     gravity: 9.8,

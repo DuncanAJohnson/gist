@@ -1,6 +1,6 @@
 {
-  "title": "Ramp Energy — GPE to KE (frictionless incline)",
-  "description": "Ramp + seatOn living exhibit (SO-A), mirrored (high side right). The ball starts at rest seated near the crest of a frictionless 35° incline: mgh becomes ½mv², so the foot speed is v = √(2gΔh) ≈ 5.9 m/s — the speed graph rises along a concave arc and plateaus there as the ball coasts along the frictionless floor. E = mgy + ½mv² stays constant frame by frame. The ball authors only x — drag it up or down the ramp to change the release height and the prediction with it.",
+  "title": "Ramp Energy: Height into Speed",
+  "description": "A ball starts at rest near the top of a frictionless 35° ramp, about 1.8 m above the floor. As it slides down, height turns into speed: v = √(2gΔh) ≈ 5.9 m/s at the bottom. Read the peak of the green speed line. At the sharp corner at the bottom the ball loses its downward motion, so it rolls on along the floor more slowly (about 4.9 m/s) until it hits the wall. Drag the ball up or down the ramp to change the starting height and predict the new peak speed.",
   "environment": {
     "walls": ["left", "right", "bottom"],
     "gravity": 9.8,
