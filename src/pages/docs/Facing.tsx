@@ -828,8 +828,8 @@ function Facing() {
       </p>
       <p>
         Then set Duration to 3 seconds, so that the fall fills the graph, and
-        try these with Air Resistance on. The sliders are greyed out while a
-        run is playing. Wait for it to end, or press ⟲, before you move them.
+        try these with Air Resistance on. The sliders are greyed out from the
+        moment you press Play. Press ⟲ before you move them.
         With the mouse a slider moves in coarse steps. Click it and use the
         arrow keys for an exact value.
       </p>

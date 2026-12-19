@@ -13,6 +13,7 @@ export const da: Record<TranslationKey, string> = {
   'home.loading': 'Indlæser...',
   'home.emptyTopWeek': 'Ingen anbefalede simuleringer endnu denne uge. Opret en og anbefal den for at komme i gang!',
   'home.saveFailed': 'Kunne ikke gemme simuleringen. Prøv venligst igen.',
+  'controls.lockedHint': 'Tryk på ⟲ for at ændre disse indstillinger.',
 
   // Library page
   'library.heading': 'Simuleringsbibliotek',

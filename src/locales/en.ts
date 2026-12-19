@@ -11,6 +11,7 @@ export const en = {
   'home.loading': 'Loading...',
   'home.emptyTopWeek': 'No endorsed simulations yet this week. Create one and endorse it to get started!',
   'home.saveFailed': 'Failed to save simulation. Please try again.',
+  'controls.lockedHint': 'Press ⟲ to change these settings.',
 
   // Library page
   'library.heading': 'Simulation Library',
