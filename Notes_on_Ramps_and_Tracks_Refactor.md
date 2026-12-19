@@ -1662,3 +1662,90 @@ sentence needed the companion clause.
 **R6 phase table, closed:** BN-A ✅ · BN-B ✅ · BN-C ✅ · pipeline gate ✅ ·
 BN-D ✅ · BN-D drive ✅ · frontend deploy ✅. Next is R4 (rotated-basis
 components + FBD on an incline) or wishlist §1 relative positioning.
+
+### Findings 2026-12-19 — a surface slider moved after a run recorded the wrong start (VM O36), and all controls are now locked from Play until Reset
+
+**Stage:** shipped on `mvp_handoff` (`f9c9d22`, `dbb79f3`; Bill drove both
+there). Applied to `bill_dev` from a patch on 2026-12-19, gated and driven on
+a local build by the GIST session, and committed and pushed the same day at
+Bill's word. **Not deployed:** the live site has it after the next
+`vercel --prod`.
+Reply note with every number: `../Handoff_Note_from_gist_2026-12-19_slider_lock_and_table_slider.md`.
+
+**The failure (O36).** On `marble-off-table`: Play, let the run finish, move
+Table edge, Play. The second run started with the marble in the cup. A
+`ramp.*` or `bench.*` slider rebuilds the geometry and arms
+`pendingRecaptureRef`; after a run the bodies sit where the run left them, so
+`recaptureInitialSnapshot()` took those poses as t = 0 for every body the
+rebuild does not move. A change to the table's height hid it, because that
+re-seats the marble. It is the failure `applyConfigInPlace` already documents,
+and the 2026-08-06 "stale snapshot on run" finding above is its older cousin.
+Reproduced on the unpatched `bill_dev` build on 2026-12-19: x = 12.50 m at
+10 s, where a fresh run at that edge gives 17.87 m.
+
+**Fix 1.** `handleUserControlChange` in `src/components/JsonSimulation.tsx`
+wraps the Controls panel's `onChange`. For an expansion control, when the sim
+is not at initial conditions, it calls `resetRunToInitialConditions` first.
+**It wraps only the user's event.** Play and Reset call `handleControlChange`
+for the same controls mid-sequence, and a reset on that path would null the
+recording buffer during precompute. Do not move the reset into
+`handleControlChange`.
+
+**Fix 2 (Bill's idea, 2026-12-19).** Fix 1 made a surface slider reset the
+picture when touched while every other slider waited for the next Play. One
+rule for all controls removes the difference:
+`controlsLocked = isRunning || !simAtInitialConditions`, the rule object
+editing already follows (`editModeActive`). It replaces `disabled={isRunning}`
+on `ControlRenderer`. `controlsLocked` does not read `pickingPosition`: that
+flag claims one canvas click for Import Experimental Data and has nothing to
+do with the Controls panel. Fix 1 stays as a guard behind the lock.
+
+- **The hint.** "Press ⟲ to change these settings." under the Controls title
+  (`controls.lockedHint` in `en.ts` and `da.ts`; the Danish is a model's
+  draft, M7). Always rendered, `invisible` while unlocked, so the sliders do
+  not shift. `data-testid="controls-locked-hint"`, `data-state` `locked` or
+  `unlocked`.
+- **The time bar.** After Reset the recorded run is still loaded, so the time
+  bar moves the bodies with no Play. `onSeek` now sets
+  `simAtInitialConditions` to false for any frame above 0, and only Reset
+  sets it back. This also locks object editing while the picture is scrubbed
+  off the start.
+
+**Audiences.** Contract: unaffected. LLM: unaffected; the prompt's "REBUILDS
+live" for `ramp.*` and `bench.*` sliders is still true at t = 0, which is the
+only time a slider can now move. Dev team: this entry and the comments at
+`controlsLocked` and `handleUserControlChange`. Teacher: the hint, and one
+sentence of `/docs/facing#falling` step 5 ("The sliders are greyed out from
+the moment you press Play. Press ⟲ before you move them."). Student: the hint.
+
+**What it changes for anyone driving a sim.** A slider or switch cannot be
+moved at a pause or after a run; press ⟲ first. Every VM result on sliders
+after a run from before this date was measured without the lock.
+
+**Measured on a local `bill_dev` build, 2026-12-19** (patched, against an
+unpatched build of `b9bc403` side by side; 1600 x 1000, Rapier):
+- `marble-off-table` at 10.00 s: fresh page 13.30 m; Table edge 11.4 after
+  Reset 17.87 m, vx -0.30 m/s; Table edge back to 10 after Reset 13.30 m.
+- Every sequence both builds can perform gives byte-identical graph data on
+  both: fresh Play, Reset then Play, a slider set before Play, a slider set
+  after Reset, on `marble-off-table` and `bowling-ball-and-feather` (air on
+  and off).
+- **Seen and not caused by this work:** a run after Table edge has been moved
+  out and back to 10 differs from a fresh-page run in the sixth decimal from
+  t = 1.77 s (the marble reaching the cup), on both builds. The readout at
+  10 s is the same to two decimals. Not chased.
+
+**A scripted event gets through the lock.** The lock is the `disabled`
+attribute, and React still runs the handler for a dispatched `input` event.
+After a finished run, a scripted Table edge change ran fix 1's guard: the
+world went back to t = 0, the controls unlocked, and the next Play ended at
+15.88 m (Marble speed 5, edge 11.4), not in the cup. A person cannot do this;
+the VM toolkit's `setSlider` can, so a VM prompt must say to press ⟲ first
+and to test the lock by reading `disabled`.
+
+**Left open, on both branches:** the Debug Mode *Air resistance* menu is
+disabled only while a run is playing. Changed after a run, it flips the
+locked Air resistance switch and the next Play uses it with no Reset. The
+data equals a normal air-off run, so nothing is wrong in the numbers; the
+page shows a greyed-out switch changing. `/docs/facing#falling` sends
+teachers to that menu. Not changed: the handoff allowed wording fixes only.
