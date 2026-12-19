@@ -707,7 +707,12 @@ pinning an arrow. **Why the rule existed:** both reasons recorded on
 2026-12-06 ("direction is the meaning", "has no motion to infer from")
 describe a pointing arrow. The sprite is an archery arrow, a projectile. The
 name was most likely read without the picture. Vector arrows (`showVectors`)
-are unrelated: they have no sprite and no `facing`. Not driven in a browser.
+are unrelated: they have no sprite and no `facing`.
+
+**Driven on live by Bill, 2026-12-15** (frontend `b9bc403`): sims he
+generated and remixed drew the arrow pointing along its motion, and billiard
+balls did not flip with the direction of their velocity. Sim numbers not
+recorded. Not driven: an arrow on a ramp, Planck.
 
 **What keeps the hand copy honest.** `verify.ts` (86 checks, was 77) reads
 `public/renderables/manifest.json` and fails if the set and the manifest's
