@@ -130,7 +130,7 @@ Fourteen remain, each after `/simulation/`:
 | Address | Title | Note |
 |---|---|---|
 | `bowling-ball-and-feather` | Bowling Ball and Feather Drop | Demo set. Unchanged. |
-| `marble-off-table` | Marble Off the Table: Where Does It Land? | Demo set. See the known list for the Table edge slider. |
+| `marble-off-table` | Marble Off the Table: Where Does It Land? | Demo set. A table or ramp slider moved after a run now puts the picture back at the start. |
 | `monkey-and-apple` | Monkey and the Apple | |
 | `aristotle-benches` | Was Aristotle Right? Three Carts, Three Surfaces | A pushed cart leaves its bench after about 4 s. |
 | `applied-force-2d` | Pulling a Crate at an Angle | |

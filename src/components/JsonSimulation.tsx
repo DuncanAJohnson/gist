@@ -1537,6 +1537,25 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     pendingRecaptureRef.current = true;
   }, []);
 
+  // A slider the USER moved (not the re-application passes inside Play and
+  // Reset, which call handleControlChange directly).
+  //
+  // A ramp.* or bench.* slider rebuilds geometry and arms the deferred
+  // recapture of the "initial" snapshot. After a run the bodies still sit
+  // where the run left them, and the recapture took those poses as the new
+  // t = 0 for every body the rebuild does not move: on `marble-off-table`,
+  // moving "Table edge" after a finished run started the next run with the
+  // marble in the cup (VM finding O36, 2026-12-18). A change to the table's
+  // height hid it, because that re-seats the marble. Same failure as the one
+  // `applyConfigInPlace` documents, so the same lever: return the world to
+  // t = 0 before the new geometry lands.
+  const handleUserControlChange = useCallback((control: typeof controls[0], value: number) => {
+    if (isExpansionControlProperty(control.property) && !simAtInitialConditions) {
+      resetRunToInitialConditions(graphs.length);
+    }
+    handleControlChange(control, value);
+  }, [simAtInitialConditions, resetRunToInitialConditions, handleControlChange, graphs.length]);
+
   const applyConfigInPlace = useCallback(
     (next: SimulationConfig) => {
       resetRunToInitialConditions((next.graphs ?? []).length);
@@ -2388,7 +2407,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
                   control={control}
                   value={controlValues[control.label]}
                   disabled={isRunning}
-                  onChange={(value: number | boolean) => handleControlChange(control, value as number)}
+                  onChange={(value: number | boolean) => handleUserControlChange(control, value as number)}
                 />
               ))}
             </Panel>

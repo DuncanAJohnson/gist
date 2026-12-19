@@ -1,6 +1,6 @@
 {
   "title": "Marble Off the Table: Where Does It Land?",
-  "description": "A marble rolls along a frictionless table at a set speed, leaves the edge and falls. Predict where it lands, then slide the cup there. Sideways speed stays the same after the edge, and the fall takes t = √(2h/g), so the landing distance is v·t. Measure h from the table top to the cup rim, not to the floor. You can also change the table's height and where its edge is. After moving the table's edge, press ⟲ before ▶.",
+  "description": "A marble rolls along a frictionless table at a set speed, leaves the edge and falls. Predict where it lands, then slide the cup there. Sideways speed stays the same after the edge, and the fall takes t = √(2h/g), so the landing distance is v·t. Measure h from the table top to the cup rim, not to the floor. You can also change the table's height and where its edge is.",
   "environment": {
     "walls": [
       "left",
