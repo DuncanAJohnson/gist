@@ -10,6 +10,7 @@ import SimulationHeader from './simulation_components/SimulationHeader';
 import JsonEditor from './JsonEditor';
 import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
 import SimInfoBox from './simulation_components/SimInfoBox';
+import { useLanguage } from '../contexts/LanguageContext';
 import { buildRemixNotes, findSeating } from '../lib/simInfo';
 import { initialAirEnabled, isAirSwitch } from '../lib/airSwitch';
 import { findIgnoredContainerY, findMisplacedContainerMode } from '../lib/containerExpansion';
@@ -328,6 +329,7 @@ function seedControlValues(controls: ControlConfig[]): Record<string, number> {
 
 function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationProps) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // editedConfig is the source of truth for everything downstream — direct
   // manipulation edits (move/resize via EditOverlay) write to this state.
@@ -2098,6 +2100,14 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
   // a selection (Notes_on_Applied_Forces_Refactor.md, Findings 2026-08-08).
   const editModeActive = !isRunning && simAtInitialConditions;
 
+  // Sliders and switches follow the same rule as object editing (Bill,
+  // 2026-12-19): locked from Play until Reset, not only while the run is
+  // moving. Before this a slider moved after a run changed nothing on screen
+  // until the next Play, except a ramp.* or bench.* slider, which rebuilt its
+  // geometry at once; one rule for all of them means no scene jump the user
+  // did not ask for. `handleUserControlChange` keeps its own reset as a guard.
+  const controlsLocked = isRunning || !simAtInitialConditions;
+
   // Drop a stale selection if the object disappears (e.g., simulationId change
   // races, or future features that remove objects).
   useEffect(() => {
@@ -2396,17 +2406,37 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
               onPlaybackSpeedChange={setPlaybackSpeed}
               replayFrameIndex={replayFrameIndex}
               totalFrames={replayTotalFrames}
-              onSeek={(frameIndex) => simulationControlsRef.current?.seekReplay(frameIndex)}
+              onSeek={(frameIndex) => {
+                // After Reset the recorded run is still loaded, so the time bar
+                // can move the bodies off their starting poses with no Play.
+                // Say so: otherwise the sliders stay unlocked over a displaced
+                // world, and a table or ramp slider moved there records those
+                // poses as the start (the O36 failure, reached by scrubbing;
+                // measured 2026-12-19: marble-off-table ended at 16.88 m, not
+                // 13.30). Only Reset sets it back.
+                if (frameIndex > 0) setSimAtInitialConditions(false);
+                simulationControlsRef.current?.seekReplay(frameIndex);
+              }}
             />
           </Panel>
           {controls.length > 0 && (
             <Panel title="Controls">
+              {/* Always rendered, hidden while unlocked, so the sliders do not
+                  shift down a line when a run starts. */}
+              <p
+                data-testid="controls-locked-hint"
+                data-state={controlsLocked ? 'locked' : 'unlocked'}
+                className={`m-0 text-xs text-slate-600 ${controlsLocked ? '' : 'invisible'}`}
+                aria-hidden={!controlsLocked}
+              >
+                {t('controls.lockedHint')}
+              </p>
               {controls.map((control) => (
                 <ControlRenderer
                   key={`${control.type}:${control.targetObj}.${control.property}`}
                   control={control}
                   value={controlValues[control.label]}
-                  disabled={isRunning}
+                  disabled={controlsLocked}
                   onChange={(value: number | boolean) => handleUserControlChange(control, value as number)}
                 />
               ))}

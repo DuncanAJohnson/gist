@@ -11,6 +11,7 @@ export const en = {
   'home.emptyMine': 'No saved simulations yet. Type a prompt above to make one.',
   'home.saveFailed': 'Failed to save simulation. Please try again.',
   'storage.full': 'Browser storage is full. Delete saved simulations on the home page and try again.',
+  'controls.lockedHint': 'Press ⟲ to change these settings.',
 
   // Create simulation modal
   'create.modalTitle': 'Create New Simulation',

@@ -83,8 +83,10 @@ ok('src/pages/docs holds the index, the layout and the two pages only',
   JSON.stringify(docs) === JSON.stringify(['AuthoringJson.tsx', 'DocsIndex.tsx', 'DocsLayout.tsx', 'Facing.tsx']), docs.join(', '));
 const sha = (f: string) => createHash('sha256').update(fs.readFileSync(at(f))).digest('hex');
 // The files as they were on bill_dev b9bc403 (2026-12-15). Update a hash when its page is edited on purpose.
-ok('Facing.tsx (teacher guide) is unchanged from bill_dev b9bc403',
-  sha('src/pages/docs/Facing.tsx') === 'fbd11b65d8e1d5ade2cf573742e4bf76da052bc8e9338307ae44c38081d3774d');
+// Facing.tsx: one sentence of #falling step 5 differs from b9bc403 (2026-12-19, the slider lock:
+// "greyed out from the moment you press Play. Press ⟲ before you move them.").
+ok('Facing.tsx (teacher guide) is b9bc403 plus the slider-lock sentence',
+  sha('src/pages/docs/Facing.tsx') === 'c2f6855f4bbd8e57effdd2faa8cc2c6319d5c077cf3ee5880848163d78fb9452');
 ok('AuthoringJson.tsx is unchanged from bill_dev b9bc403',
   sha('src/pages/docs/AuthoringJson.tsx') === '9fb3bac98494d024bb6b5f128bcfe5b38ec7bd1d7c3c9298e032471abcc28476');
 const docRoutes = [...read('src/App.tsx').matchAll(/path="(\/docs[^"]*)"/g)].map((m) => m[1]).sort();
