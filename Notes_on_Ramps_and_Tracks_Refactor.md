@@ -1749,3 +1749,40 @@ locked Air resistance switch and the next Play uses it with no Reset. The
 data equals a normal air-off run, so nothing is wrong in the numbers; the
 page shows a greyed-out switch changing. `/docs/facing#falling` sends
 teachers to that menu. Not changed: the handoff allowed wording fixes only.
+*(Closed, and the hint reworded, on 2026-12-20: see the next finding.)*
+
+### Findings 2026-12-20 — Debug Mode's Air resistance menu follows the lock, and the hint names Reset
+
+**Stage:** shipped on `mvp_handoff` (`789913b`; Bill drove it there on
+2026-12-19). Applied to `bill_dev` from a patch on 2026-12-20, gated and
+driven on a local build by the GIST session. Reply note:
+`../Handoff_Note_from_gist_2026-12-20_air_menu_lock_and_hint.md`.
+
+- **The menu.** `airResistanceDisabled` in `src/components/JsonSimulation.tsx`
+  reads `controlsLocked` where it read `isRunning`. This closes "Left open"
+  in the finding above. **Only this menu (Bill's scope):** engine, timestep,
+  solver iterations, position iterations and the debug force keep their
+  only-while-running rule, because none is tied to a control a teacher sees.
+- **The hint** is now "Press Reset (⟲) to change these settings." and, in
+  Danish, "Tryk på Reset (⟲) for at ændre disse indstillinger." (a model's
+  draft, M7; "Reset" is kept because the button's tooltip is untranslated).
+  The glyph alone was too small to read.
+
+**Audiences.** Contract and LLM: unaffected. Teacher: the hint; the guide
+needed no edit (`#falling` step 4 already says "Reset, Air Resistance on,
+press Play"). Dev team: this entry and the comment at the prop.
+
+**Measured on a local `bill_dev` build, 2026-12-20** (beside a build of
+`62406d8`; 1600 x 1000, Rapier): on `bowling-ball-and-feather` the menu and
+the switch are enabled and move together on a fresh page and after Reset, and
+both are disabled during a run, at a pause, after the run and with the time
+bar off the start. `marble-off-table`, which has no air switch, locks the
+menu the same way, and a run with the menu on differs from one with it off.
+Four runs compared across the two builds are byte-identical. The hint takes
+two lines at 1024 and 1280 px in both languages, and no control leaves the
+panel.
+
+**Left open:** a sim with no controls has no Controls panel, so it has no
+hint. After a run its Air resistance menu is greyed out with nothing nearby
+that says why. Not measured on such a sim; read from the code
+(`controls.length > 0` wraps the panel).
