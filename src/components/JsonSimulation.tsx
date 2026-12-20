@@ -2550,7 +2550,11 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             positionIterationsDisabled={isRunning || precomputeState === 'precomputing'}
             airResistanceMode={airResistanceMode}
             onAirResistanceModeChange={handleAirResistanceModeChange}
-            airResistanceDisabled={isRunning || precomputeState === 'precomputing'}
+            // Follows the Controls lock, unlike the menus beside it: this one
+            // drives the same setting as a sim's Air Resistance switch, and
+            // left live after a run it flipped that switch while it was
+            // greyed out (GIST session, 2026-12-19).
+            airResistanceDisabled={controlsLocked || precomputeState === 'precomputing'}
             debugForceN={debugForceN}
             onDebugForceChange={setDebugForceN}
             debugForceTargetId={debugForceTargetId}
