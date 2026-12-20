@@ -13,7 +13,7 @@ export const da: Record<TranslationKey, string> = {
   'home.emptyMine': 'Ingen gemte simuleringer endnu. Skriv en prompt ovenfor for at lave en.',
   'home.saveFailed': 'Kunne ikke gemme simuleringen. Prøv venligst igen.',
   'storage.full': 'Browserens lager er fuldt. Slet gemte simuleringer på forsiden, og prøv igen.',
-  'controls.lockedHint': 'Tryk på ⟲ for at ændre disse indstillinger.',
+  'controls.lockedHint': 'Tryk på Reset (⟲) for at ændre disse indstillinger.',
 
   // Create simulation modal
   'create.modalTitle': 'Opret Ny Simulering',
