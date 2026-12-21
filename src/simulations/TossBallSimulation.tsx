@@ -3,7 +3,7 @@ import { asLocalSimConfig } from './localSimConfig';
 import tossBallConfig from './tossBall.json';
 
 function TossBallSimulation() {
-  return <JsonSimulation config={asLocalSimConfig(tossBallConfig)} />;
+  return <JsonSimulation config={asLocalSimConfig(tossBallConfig)} localJsonEdit />;
 }
 
 export default TossBallSimulation;
