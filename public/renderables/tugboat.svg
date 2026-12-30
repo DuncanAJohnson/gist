@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 46.3448"><g transform="translate(0.0002 -8.8275) scale(1)"><g transform="translate(-4.4138 -2.2069) scale(1.1034)"><path d="M4 50 L8 40 L56 40 L62 46 L60 52 L6 52 Z" fill="#b45309"/><rect x="14" y="28" width="22" height="14" rx="2" fill="#92400e"/><rect x="16" y="24" width="10" height="8" rx="1" fill="#fde68a"/><rect x="30" y="30" width="6" height="5" rx="1" fill="#fde68a"/><rect x="20" y="14" width="4" height="12" fill="#78350f"/><rect x="26" y="18" width="4" height="8" fill="#78350f"/><ellipse cx="22" cy="13" rx="4" ry="3" fill="#b45309"/></g></g></svg>
+<svg viewBox="0 0 64 57.3793" version="1.1" id="svg17" xmlns="http://www.w3.org/2000/svg">
+  <defs id="defs17"></defs>
+  
+  <g transform="translate(-3.3103 -5.5172) scale(1.1034)" id="g17">
+    <rect x="38" y="9.9697456" width="2" height="7.0302544" fill="#78350f" id="rect1" style="stroke-width:0.765411"></rect>
+    <path d="M20 34 L21 15 L29 15 L30 34 Z" fill="#b45309" id="path2"></path>
+    <rect x="20" y="13" width="10" height="4" rx="1" fill="#78350f" id="rect3"></rect>
+    <path d="M20.7 21 L29.3 21 L29.5 25 L20.5 25 Z" fill="#fde68a" id="path3"></path>
+    <rect x="17" y="31" width="33" height="14" rx="1.5" fill="#fde68a" id="rect4"></rect>
+    <rect x="32" y="18" width="15" height="14" fill="#fde68a" id="rect5"></rect>
+    <rect x="30" y="15" width="19" height="3.5" rx="1.5" fill="#78350f" id="rect6"></rect>
+    <rect x="34" y="21" width="5" height="6" rx="0.8" fill="#78350f" id="rect7"></rect>
+    <rect x="41" y="21" width="5" height="6" rx="0.8" fill="#78350f" id="rect8"></rect>
+    <rect x="16" y="30" width="35" height="2.5" rx="1" fill="#b45309" id="rect9"></rect>
+    <circle cx="23" cy="37" r="2" fill="#78350f" id="circle9"></circle>
+    <circle cx="31" cy="37" r="2" fill="#78350f" id="circle10"></circle>
+    <circle cx="39" cy="37" r="2" fill="#78350f" id="circle11"></circle>
+    <rect x="9" y="36" width="3" height="8" fill="#78350f" id="rect11"></rect>
+    <rect x="7" y="37.5" width="7" height="2" rx="1" fill="#78350f" id="rect12"></rect>
+    <path d="M3 42 L30 42 C42 42 53 39 61 32 L58 51 Q57 57 51 57 L11 57 Q6 57 5 52 Z" fill="#b45309" id="path12"></path>
+    <path d="M3 42 L30 42 C42 42 53 39 61 32 L60.4 36 C52 42.5 42 45 30 45 L3.6 45 Z" fill="#78350f" id="path13"></path>
+    <g fill="#fde68a" stroke="#78350f" stroke-width="2.4" id="g16">
+      <circle cx="13" cy="49" r="2.8" id="circle13"></circle>
+      <circle cx="24" cy="49" r="2.8" id="circle14"></circle>
+      <circle cx="35" cy="49" r="2.8" id="circle15"></circle>
+      <circle cx="46" cy="47.5" r="2.8" id="circle16"></circle>
+    </g>
+  </g>
+</svg>

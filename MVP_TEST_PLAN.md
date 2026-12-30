@@ -28,7 +28,7 @@ Run it before every deploy and every handoff. It ends with one line,
 | facing seam | 86 checks on which way sprites and their colliders face |
 | toggle writes, control safety net | 32 and 114 checks on what sliders and switches write |
 | browser saves | 31 checks on saving, opening, listing and deleting, including a browser store that fills up at any moment |
-| collider hash | No collision shape changed at any size (`4ad1febd88b95b23`) |
+| collider hash | No collision shape changed at any size (`6b3f864f94d10ad1`) |
 | type check, production build | The code compiles and the site builds |
 | MVP trim | 30 checks on the built site and the source: nothing of the removed features is left, the teacher guide is what it was on `bill_dev` plus one sentence and a shorter section on containers, the developer page is gone, the only other docs pages are "Where things start", the three of the JSON guide for teachers and the pictures page, Debug Mode is still there, the demo set's files and addresses exist, and the build contains the two Modal addresses |
 
@@ -112,7 +112,7 @@ database. Here they are built in. Each should open and play.
 
 | Was | Address now | What it is |
 |---|---|---|
-| #1611 | `/simulation/demo-1611` | Ramp, English. The box slides off the right edge of the picture at about 7.5 s. Set Duration to 7 s to stop it before that. |
+| #1611 | `/simulation/demo-1611` | Ramp, English. The box slides down, tips over on the floor and stops at the right edge of the picture at about 8 s. |
 | #1649 | `/simulation/demo-1649` | Ramp, Danish. The box leaves the picture. |
 | #1650 | `/simulation/demo-1650` | Throw, English. |
 | #1651 | `/simulation/demo-1651` | Throw, Danish prompt. It came out in English. |
@@ -185,6 +185,7 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 | 2026-12-30 | Objects seated on a floor, a table or a ramp | Changed (Bill): the object's collision shape now touches the surface at the start. Until now its picture did, and where the shape is a little smaller the object began in the air (the Welcome page's box by 36 mm), fell for a moment without friction and bounced. Rapier also played that landing in two ways, so the same simulation gave 43.51 m or 43.40 m; the formula gives 43.27. Now 43.26 m and 9.12 m/s however the page is opened, also when the collision shapes load 3 seconds late. A script compared eight built-in simulations with seated objects before and after: five are the same, the two ramp demos start closer to the formula (#1611 reads 2.35 m/s after 1 s, was 2.41), and in `facing-ramps`, a developer fixture, the trucks tumble differently after the ramp. #1611's box used to stop at the right edge and now slides off. |
 | 2026-12-30 | Welcome page, driven by the test agent on the live site (`6f2cafd`) | A new teacher can follow it, with changes. The prompt worked 3 of 3 times and the Remix 3 of 3 when the AI answered; it did not answer for a few minutes, 3 of 3 failed. 14 default plays gave 43.26 m every time. |
 | 2026-12-30 | The changes from that drive | Welcome: how to reach 2 seconds, ask Remix for a readout that is missing (Bill's words; that request is not yet tried on SkoleGPT), the two prompts as text, the wall, Duration, checking the new mass, a complete amber picture. A link now opens a page at its top. When the AI does not answer, the site says so in plain words and keeps the typed request; the cause is in the browser console. Gate: 9 of 9 steps. Browser drive: 69 passed, 0 failed, with the failures faked in the page. |
+| 2026-12-30 | Picture library updated (Bill) | 265 pictures, was 263: `ball` and `boot` are new, ten are redrawn (the box among them), and the eight colored bicycles have the new bicycle's collision shape. No name was removed. Each new shape was drawn over its picture and fits; `ant` and `fishing_boat` are plain rectangles. The box example, `two-boxes` and `monkey-and-apple` give the same numbers as before; #1611 is the same on the ramp and lands differently (its B4 row). Browser drive: 69 passed, 0 failed. The collider hash is new, and the Welcome and tour pictures show the new box. |
 
 ## Known and accepted on this branch
 

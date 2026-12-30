@@ -123,7 +123,8 @@ Baseline, 2026-12-08:
 | library | hash | cells over 12 | largest part |
 |---|---|---|---|
 | shipped, 189 entries, 199,962 cells | `0d81875d80b49297` (same before and after the split) | 0 | 12 |
-| shipped since 2026-12-15, 186 entries, 196,788 cells | `4ad1febd88b95b23` | 0 | 12 |
+| shipped 2026-12-15 to 2026-12-30, 186 entries, 196,788 cells | `4ad1febd88b95b23` | 0 | 12 |
+| shipped since 2026-12-30, 185 entries, 195,730 cells | `6b3f864f94d10ad1` | 0 | 12 |
 | pre-swap, 175 entries, 185,150 cells | `cd32f1fe84f8903e` → `1de5c4e8058c151c` | 2,178 → **0** | 13 → **12** |
 
 Non-CCW and non-convex parts: 0 in both. The pre-swap library reports 336 cells
