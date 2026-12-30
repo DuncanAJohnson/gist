@@ -39,10 +39,10 @@ export const en = {
   'create.generate': 'Generate',
   'create.jsonDetected': '✓ JSON simulation detected!',
   'create.noJsonFound': 'The AI returned a response but no valid simulation JSON was found. Check the console for the raw output.',
-  'create.aiCommunicationError': 'Sorry, there was an error communicating with the AI: {error}',
+  'create.aiNoAnswer': 'The AI did not answer. Wait a minute and try again.',
+  'create.aiNoAnswerRemix': 'The AI did not answer. Your simulation is unchanged. Wait a minute and try again.',
   'create.remixNotConfigured': 'Remix endpoint is not configured (VITE_SIMULATION_REMIX_URL).',
   'create.noChangesNeeded': "No changes needed — that edit didn't require any updates.",
-  'create.errorPrefix': 'Error: {message}',
 
   // DynamicSimulation page
   'dynamic.loading': 'Loading simulation...',

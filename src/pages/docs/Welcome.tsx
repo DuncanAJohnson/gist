@@ -41,6 +41,10 @@ const STEPS: Step[] = [
           this scene? On the <Link to="/">home page</Link>, you can describe the scene and how you want students to tinker with it.
           Then press <strong>Generate</strong>. It usually takes about 20 seconds.
         </p>
+        <p>
+          For example: <em>A box slides across a floor and comes to a stop. Let me change its starting
+          speed and the friction.</em>
+        </p>
         <p>GIST is still in development. Short prompts work better than long ones.</p>
       </>
     ),
@@ -48,7 +52,7 @@ const STEPS: Step[] = [
   {
     title: 'Read the amber box',
     shot: 'amber',
-    maxWidth: 1040,
+    maxWidth: 892,
     alt: 'The amber box. It says gravity is 9.8 meters per second squared, and that the box starts sitting on the floor.',
     text: (
       <p>
@@ -65,11 +69,12 @@ const STEPS: Step[] = [
     text: (
       <>
         <p>
-          Press ▶ and watch the whole run. If the action ends early or leaves the picture, change{' '}
-          <strong>Duration</strong>. For this one, 6 seconds is enough: the box stops after about 5.
+          Press ▶ and watch the whole run. If the run ends before the action does, make{' '}
+          <strong>Duration</strong> longer. If nothing happens at the end, make it shorter. For this one, 6 seconds is enough: the box stops after about 5.
         </p>
         <p>
           To run it again with a different speed or friction, press ⟲ first. That unlocks the sliders.
+          At 16 m/s or more with friction 0.3, the box hits the right wall before it can stop.
         </p>
       </>
     ),
@@ -87,15 +92,20 @@ const STEPS: Step[] = [
           the simulation results with your own calculations.
         </p>
         <p>
-          Here the box starts at 15 m/s and the friction is 0.3. Its acceleration, and then its
-          velocity after 2 seconds:
+          When the run has ended, drag the time bar under ▶ to 2.00s. The arrow keys move it one small
+          step at a time. Then scroll down to the readouts under the picture.
+        </p>
+        <p>
+          Here the box starts at 15 m/s and the friction is 0.3. If yours are different, use your own
+          numbers. The acceleration, and then the velocity after 2 seconds:
         </p>
         <div className="my-3 space-y-1 pl-6 text-lg" data-testid="welcome-equations">
           <div><i>a</i> = −<i>µg</i> = −0.3 × 9.8 = <strong>−2.94 m/s²</strong></div>
           <div>{V_F} = {V_I} + <i>at</i> = 15 − 2.94 × 2 = <strong>9.12 m/s</strong></div>
         </div>
         <p>
-          The readouts agree.
+          The analytical calculation agrees with the simulation's numerical readout! Notice how our readout includes
+          the acceleration. If you do not see a readout that you want, use the <strong>Remix</strong> button and ask for it.
         </p>
       </>
     ),
@@ -108,11 +118,12 @@ const STEPS: Step[] = [
     text: (
       <>
         <p>
-          Press <strong>Remix</strong> and ask in plain words, one change at a time. You get a new
-          copy, and the one you had is kept.
+          Press <strong>Remix</strong> and ask for something you want to change about the simulation. Ask for one change at a time. For instance, you can ask: <em>Show the horizontal acceleration values.</em>
+          You get a new simulation to try out. The old one can still be accessed with the back button or from the homepage.
         </p>
         <p>
-          Try this one with your class: with the box twice as heavy, does it slide just as far?
+          Or try this one with your class: <em>Make the box twice as heavy.</em> Does it slide just as far?
+          To check the new mass, hold Shift and click the box.
         </p>
       </>
     ),

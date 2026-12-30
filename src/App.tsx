@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
 import Navigation from './components/Navigation'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
@@ -43,9 +43,25 @@ function DocsFallback() {
   )
 }
 
+/**
+ * A link opens a page at its top. Without this the new page keeps the old
+ * page's scroll position, so "Where next?" at the foot of the Welcome page
+ * opened every page part way down (VM, 2026-12-30). Back and Forward keep the
+ * browser's own position, and a link with a # is left to its page.
+ */
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+  const how = useNavigationType()
+  useLayoutEffect(() => {
+    if (how !== 'POP' && !hash) window.scrollTo(0, 0)
+  }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  return null
+}
+
 function AppContent() {
   return (
     <>
+      <ScrollToTop />
       <Navigation />
       <Routes>
         <Route path="/" element={<Home />} />

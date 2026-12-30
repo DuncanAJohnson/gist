@@ -76,10 +76,14 @@ await setField('document.querySelector("textarea")', PROMPT); await sleep(400);
 const promptBox = await inPage('around(document.querySelector("h1"), document.querySelector("textarea").closest(".bg-white"))');
 await shot('home', [promptBox[0] - 20, promptBox[1] - 24, promptBox[2] + 40, promptBox[3] + 48]);
 
-// 2. The amber box, before Play.
+// 2. The amber box, before Play. In a narrower window, so all of it fits in a
+// picture whose words are still large enough to read on the page.
+await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1.25, mobile: false });
 await nav(SIM); await must('the Play button', '!!document.querySelector(\'button[title="Play"]\') && !!document.querySelector("canvas")'); await sleep(1200);
 const amber = await inPage('box(document.querySelector("[data-testid=sim-info-box]"))');
-await shot('amber', [amber[0] - 16, amber[1] - 14, 1040, amber[3] + 28]);
+await shot('amber', [amber[0] - 16, amber[1] - 14, amber[2] + 32, amber[3] + 28]);
+await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: 900, deviceScaleFactor: 1.25, mobile: false });
+await nav(SIM); await must('the Play button', '!!document.querySelector(\'button[title="Play"]\') && !!document.querySelector("canvas")'); await sleep(1200);
 
 // 3. A 6-second run, stopped at exactly 2.00 s with the time bar.
 await setField('document.querySelector("input[type=number]")', '6'); await sleep(300);

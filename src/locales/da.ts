@@ -41,10 +41,10 @@ export const da: Record<TranslationKey, string> = {
   'create.generate': 'Generér',
   'create.jsonDetected': '✓ JSON-simulering opdaget!',
   'create.noJsonFound': 'AI\'en returnerede et svar, men ingen gyldig simulerings-JSON blev fundet. Tjek konsollen for det rå output.',
-  'create.aiCommunicationError': 'Beklager, der opstod en fejl i kommunikationen med AI\'en: {error}',
+  'create.aiNoAnswer': 'AI\'en svarede ikke. Vent et minut, og prøv igen.',
+  'create.aiNoAnswerRemix': 'AI\'en svarede ikke. Din simulering er uændret. Vent et minut, og prøv igen.',
   'create.remixNotConfigured': 'Remix-endepunktet er ikke konfigureret (VITE_SIMULATION_REMIX_URL).',
   'create.noChangesNeeded': 'Ingen ændringer nødvendige — den redigering krævede ingen opdateringer.',
-  'create.errorPrefix': 'Fejl: {message}',
 
   // DynamicSimulation page
   'dynamic.loading': 'Indlæser simulering...',

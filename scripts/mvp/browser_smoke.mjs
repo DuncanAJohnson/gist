@@ -126,6 +126,10 @@ if (mode === 'offline') {
   await shot('docs_index');
   const picturesLoad = `(() => { const p = [...document.querySelectorAll('main img')]; p.forEach((i) => { i.loading = 'eager'; }); return p.length > 0 && p.every((i) => i.naturalWidth > 0); })()`;
   await nav('/docs/welcome'); ok('/docs/welcome opens with five steps and its pictures', await waitFor(`document.querySelectorAll('[data-testid=welcome-step]').length === 5 && ${picturesLoad}`, 15000));
+  await js('window.scrollTo(0, document.documentElement.scrollHeight)'); await sleep(200);
+  { const low = await js('scrollY'); await js('document.querySelector("main a[href=\\"/docs/json-read\\"].block, a.block[href=\\"/docs/json-read\\"]").click()');
+    ok('a link at the foot of the Welcome page opens the next page at its top', low > 500 && await waitFor('location.pathname === "/docs/json-read" && document.querySelectorAll("main svg g[tabindex]").length === 6', 15000) && await js('scrollY') === 0, `scrolled ${low}, then ${await js('scrollY')}`);
+    await js('history.back()'); ok('  Back returns to the same place', await waitFor(`location.pathname === "/docs/welcome" && Math.abs(scrollY - ${low}) < 5`, 5000), String(await js('scrollY'))); }
   await nav('/docs/tour'); ok('/docs/tour opens with its picture and ten numbers', await waitFor(`document.querySelectorAll('[data-testid=tour-picture] button').length === 10 && ${picturesLoad}`, 15000));
   await clickText('Next'); ok('/docs/tour: Next goes to stop 2', await waitFor('document.querySelector("[data-testid=tour-card]").innerText.includes("Stop 2 of 10")', 3000));
   await js('document.querySelector("[aria-label^=\\"Stop 10\\"]").click()'); ok('/docs/tour: pressing number 10 shows Debug Mode', await waitFor('document.querySelector("[data-testid=tour-card] h2").innerText === "Debug Mode"', 3000));
@@ -160,6 +164,22 @@ if (mode === 'offline') {
   await shot('debug_panel');
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")'); await clickText('DA'); await sleep(300);
   t = await text(); ok('Danish: "Mine simuleringer" and "Slet"', t.includes('Mine simuleringer') && t.includes('Slet'), t.slice(0, 300)); await clickText('EN');
+
+  console.log('\n== the AI does not answer (the reply is faked in the page; nothing is sent) ==');
+  // One reply per way of failing: an error event from the back end, and no connection.
+  const reply = 'data: {"type":"error","error":"Connection timeout to host https://example.invalid"}\n\n';
+  const failAi = (how) => js(`window.__said = []; window.alert = (m) => window.__said.push(m); window.fetch = async () => { ${how === 'event' ? `return new Response(${JSON.stringify(reply)}, { status: 200 });` : 'throw new TypeError("Failed to fetch");'} }; true`);
+  const said = 'window.__said.join("|")';
+  const kept = (v) => `[...document.querySelectorAll('textarea')].some((x) => x.value === ${JSON.stringify(v)})`;
+  for (const how of ['event', 'connection']) {
+    await nav('/'); await waitFor('!!document.querySelector("textarea")'); await failAi(how);
+    await setTextarea('A ball rolls.'); await sleep(200); await clickText('Generate');
+    ok(`Generate (${how}): a plain message, and the request stays in the box`, await waitFor(`${said} === 'The AI did not answer. Wait a minute and try again.' && ${kept('A ball rolls.')}`, 5000), await js(said));
+    await nav('/simulation/box-on-floor'); await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000); await failAi(how);
+    await clickText('Remix'); await sleep(400); await setTextarea('Make the box twice as heavy.'); await sleep(200); await clickText('Generate');
+    ok(`Remix (${how}): the same, and says the simulation is unchanged`, await waitFor(`${said} === 'The AI did not answer. Your simulation is unchanged. Wait a minute and try again.' && ${kept('Make the box twice as heavy.')} && location.pathname === '/simulation/box-on-floor'`, 5000), await js(said));
+  }
+  takeErrors();
 
   console.log('\n== every built-in simulation: open, Play, look for page errors ==');
   const app = fs.readFileSync(`${repo}/src/App.tsx`, 'utf8');
