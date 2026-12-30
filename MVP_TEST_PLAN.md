@@ -24,13 +24,13 @@ Run it before every deploy and every handoff. It ends with one line,
 
 | Step | What it proves |
 |---|---|
-| fixtures parse | All 20 built-in simulation files match the schema, the eight demo simulations included |
+| fixtures parse | All 21 built-in simulation files match the schema, the eight demo simulations included |
 | facing seam | 86 checks on which way sprites and their colliders face |
 | toggle writes, control safety net | 32 and 114 checks on what sliders and switches write |
 | browser saves | 31 checks on saving, opening, listing and deleting, including a browser store that fills up at any moment |
 | collider hash | No collision shape changed at any size (`4ad1febd88b95b23`) |
 | type check, production build | The code compiles and the site builds |
-| MVP trim | 30 checks on the built site and the source: nothing of the removed features is left, the two docs pages are byte-for-byte what they were on `bill_dev`, Debug Mode is still there, the demo set's files and addresses exist, and the build contains the two Modal addresses |
+| MVP trim | 30 checks on the built site and the source: nothing of the removed features is left, the teacher guide is what it was on `bill_dev` plus one sentence and a shorter section on containers, the developer page is gone, the only other docs pages are "Where things start", the three of the JSON guide for teachers and the pictures page, Debug Mode is still there, the demo set's files and addresses exist, and the build contains the two Modal addresses |
 
 The trim check fails if the site was built without `.env.local`. That is
 deliberate: the build itself does not fail when an address is missing.
@@ -40,11 +40,11 @@ deliberate: the build itself does not fail when an address is missing.
 `scripts/mvp/browser_smoke.mjs` drives the built site in a headless Chrome.
 Its first lines say how to start it. It needs Chrome and nothing else.
 
-- Home, the top bar, the two docs pages, "Page not found", Danish labels.
+- Home, the top bar, the docs pages, "Page not found", Danish labels.
 - Paste JSON, open the saved simulation, reload, list, delete, and check
   that a number is not reused.
 - `?simdebug=1`: the debug panel and what is in it.
-- All 22 built-in simulations (the 14 and the eight demo ones): each opens,
+- All 23 built-in simulations (the 15 and the eight demo ones): each opens,
   Play is pressed, and no page error is thrown.
 - With `live` added: one generation and one remix through SkoleGPT.
 
@@ -63,9 +63,16 @@ below the bottom of the window.
 - [ ] Top bar: title with the Beta tag, Create New Simulation, Docs, DA / EN. No "Simulation Library".
 - [ ] Home: the prompt box, then "My simulations". No "Top Endorsed This Week".
 - [ ] Under the prompt box there is no "AI Provider" menu. Same in Create New Simulation and in Remix.
-- [ ] On a simulation: Remix is the only button at the top right. No Publish, no heart, no Give Feedback.
+- [ ] On a simulation: Edit JSON and Remix are the only buttons at the top right. No Publish, no heart, no Give Feedback.
+- [ ] Edit JSON opens a panel on the left, titled "Edit simulation JSON", with the simulation's text. Cancel closes it and nothing is saved.
+- [ ] On a laptop, open a simulation with a graph: the whole graph is on the page, with no sideways scroll.
 - [ ] Beside the canvas there is no "Import Experimental Data" button.
-- [ ] Docs shows two cards: "Authoring sim JSON" and "Teachers: facing, engines, containers, seating". Both open.
+- [ ] Docs shows eight cards: "Welcome to GIST", "Tour of the simulation window", the teacher guide, "Where things start", the three pages of the JSON guide for teachers ("Read a simulation", "Change one thing", "When it does not work"), and "Pictures and collision shapes". All open. No developer page.
+- [ ] On "Welcome to GIST", follow the five steps with your own simulation, from typing the prompt to the Remix. Each step says what you see.
+- [ ] On "Tour of the simulation window", press Next through all ten stops. Each time the right part of the picture is lit up and in view. Pressing a number on the picture goes to that stop.
+- [ ] On "Where things start", do the four things under "Try these four". Each does what it says. Then type a mistake in the block: the line under it says what is wrong and the simulation does not change.
+- [ ] On "Pictures and collision shapes", pressing a name in the list shows that picture with its collision shape in red over it. After a name is pressed, the up and down arrow keys move to the name above or below and show it. Typing in "Find a picture" shortens the list. "Copy the name" copies the name.
+- [ ] On "Read a simulation", pointing at a numbered part of the drawing lights up the matching lines of text, and the other way round.
 - [ ] Add `?simdebug=1` to a simulation's address: the debug panel appears beside the canvas. Opened, it has the engine menu, Show colliders, and Tweak Simulation JSON.
 - [ ] `/library` and `/docs/physics-stack` show "Page not found", not a blank page.
 
@@ -105,7 +112,7 @@ database. Here they are built in. Each should open and play.
 
 | Was | Address now | What it is |
 |---|---|---|
-| #1611 | `/simulation/demo-1611` | Ramp, English. The box ends at the right edge of the picture (50 m). Set Duration to 7 s to stop it before that. |
+| #1611 | `/simulation/demo-1611` | Ramp, English. The box slides off the right edge of the picture at about 7.5 s. Set Duration to 7 s to stop it before that. |
 | #1649 | `/simulation/demo-1649` | Ramp, Danish. The box leaves the picture. |
 | #1650 | `/simulation/demo-1650` | Throw, English. |
 | #1651 | `/simulation/demo-1651` | Throw, Danish prompt. It came out in English. |
@@ -125,7 +132,7 @@ scenes during development. A VM test drive went through all 22 on 2026-12-18
 Bill's decision: eight removed, eleven fixed as the report worded them.
 `bill_dev` still has all 22.
 
-Fourteen remain, each after `/simulation/`:
+Fourteen remain, and one was added on 2026-12-29 for the Welcome page. Each after `/simulation/`:
 
 | Address | Title | Note |
 |---|---|---|
@@ -141,12 +148,14 @@ Fourteen remain, each after `/simulation/`:
 | `projectile-velocity-components` | Projectile Motion: Horizontal and Vertical Speed | Now has a right wall and no bounce, so the ball stays in view. |
 | `toss-ball` | Ball Thrown Straight Up | No floor: set Duration to 4 s. |
 | `two-boxes` | Two Boxes Collide | Now on the floor, frictionless, on Planck. |
-| `off-canvas-demo` | Off-Canvas Objects — The Diagnostic Fixture | Developer fixture. The Authoring page names it. Goes when that page is edited. |
+| `box-on-floor` | Sliding Friction | Added 2026-12-29, as SkoleGPT wrote it. The example on the Welcome page and in the tour; their screenshots and numbers are of this file. Fast with little friction, the box reaches the right wall. |
+| `off-canvas-demo` | Off-Canvas Objects — The Diagnostic Fixture | Developer fixture. Only the developer page named it, and that page was removed on 2026-12-28, so nothing on this branch needs it now. |
 | `facing-ramps` | Sprite Facing — Ramp Pair | Developer fixture, as above. |
 
 The first six are the report's pick to show teachers. Nothing on the site
-links to any of the fourteen except the teacher guide, which links to
-`bowling-ball-and-feather`.
+links to any of these except the teacher guide, which links to
+`bowling-ball-and-feather`, and the Welcome page and the tour, which link to
+`box-on-floor`.
 
 Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 `polar-authored-velocity`, `freefall-with-drag`, `friction-toggle`,
@@ -166,6 +175,14 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 | 2026-12-16 | After that drive | The two collisions set to Planck; a misleading full-storage message and a rare list fault fixed, with a check that fails without the fix; three lines of B3 corrected. |
 | 2026-12-18 | VM drive of the 22 built-in simulations, no LLM runs | 22 of 22 opened and played; none differed from `bill_dev`. Keep 1, fix 11, remove 10. |
 | 2026-12-18 | After that drive | Eight removed, eleven fixed (titles, descriptions, seven values), two developer fixtures kept for now. |
+| 2026-12-23 | JSON guide for teachers, three pages (`/docs/json-read`, `/docs/json-change`, `/docs/json-help`) | Built. Every result the pages state was produced by a script on the built site (about 40 edits to "Ball Thrown Straight Up"). Not yet read or followed by a person. An Edit JSON button beside Remix opens the editor panel on every simulation, and the pages teach that button; Debug Mode's "Tweak Simulation JSON" opens the same panel. Two faults found on the way are described on the third page: a simulation saved without its `environment` part opens as a blank page, and a slider with a misspelled `property` stops the simulation from running. |
+| 2026-12-23 | Pictures and collision shapes (`/docs/pictures`) | Built. It lists the 263 pictures of the manifest by the name to write after `"svg"`; pressing a name draws the picture with the manifest's collision shape over it, and says whether GIST ever flips it. A script on the built site checked that all 263 are listed, that every small picture loads, and eight pictures in detail. The gate passed (9 of 9) and the browser drive passed (56 of 56). Bill looked at it on 2026-12-28 and asked for the arrow keys to step through the list, which was added that day. Not yet checked: nobody has compared an outline here with how that object collides in a running simulation. |
+| 2026-12-28 | Graph cards and grid labels | Fixed. The graphs' column now has a minimum width and the canvas gives way to it, graphs always stack in one column, and the grid's distance labels stay on its edge when the canvas is shown smaller. A script measured every built-in simulation and one with three graphs in windows of 1024 to 1920 pixels: 138 of 138 with nothing off the page and no panel over another. The live site before the fix: 4 of 46 at 1280 and 1440. Not checked: windows narrower than 1024, Safari, Firefox. |
+| 2026-12-28 | Where things start (`/docs/where-things-start`) | Built. The first guide page with a live simulation: buttons, one object's JSON and the canvas change the same simulation, and nothing is saved. A script pressed, typed, dragged and played on the built site, once with the processor slowed six times. Not yet tried by a person, on a Chromebook, or in Safari. |
+| 2026-12-28 | Where a cup, hoop or wagon starts | Changed. `seatOn` and `y` now decide it, as for every other object, and `isStatic` decides whether it stays. The container's own `mode` setting is no longer needed; older files that have it still work. A cup with a height and no `mode` now starts at that height instead of on the floor, a tilted cup rests on its corner, the amber box names the table a cup sits on, and a cup in the air with no friction of its own has 0.7 instead of 0.5. The AI's instructions still describe `mode`. |
+| 2026-12-28 | Welcome to GIST (`/docs/welcome`) and the tour (`/docs/tour`) | Built. Both use real screenshots of one simulation, "Box on an Incline", taken by `scripts/mvp/guide_shots.mjs`, which also measures where the tour's ten numbers go. The acceleration the Welcome page tells a teacher to check (2.35 m/s²) is what the site shows and what the formula gives, and doubling the box's mass by hand leaves it the same. A script opened both pages at five window widths and pressed every stop. Not yet read by a person. The prompt and the Remix sentence were tried on the model on 2026-12-15, not again. |
+| 2026-12-29 | The Welcome page's example | Changed (Bill): a box sliding across a floor to a stop, in place of the ramp. New built-in simulation `box-on-floor`, new screenshots on the Welcome page and the tour. The simulation is what SkoleGPT wrote for the prompt in the page's first picture, unedited. The prompt was tried three times: 3 of 3 opened in 18 to 21 seconds with a box that slides to a stop and working starting values for both sliders (15 m/s, friction 0.3; speed at 2.00 s 9.17 to 9.19 m/s, formula 9.12, before the seating change of 2026-12-30). The sliders were not moved. The page's Remix sentence, "Make the box twice as heavy.", was tried once from the example: it opened in 11 seconds and changed only the mass, 5 to 10 kg. |
+| 2026-12-30 | Objects seated on a floor, a table or a ramp | Changed (Bill): the object's collision shape now touches the surface at the start. Until now its picture did, and where the shape is a little smaller the object began in the air (the Welcome page's box by 36 mm), fell for a moment without friction and bounced. Rapier also played that landing in two ways, so the same simulation gave 43.51 m or 43.40 m; the formula gives 43.27. Now 43.26 m and 9.12 m/s however the page is opened, also when the collision shapes load 3 seconds late. A script compared eight built-in simulations with seated objects before and after: five are the same, the two ramp demos start closer to the formula (#1611 reads 2.35 m/s after 1 s, was 2.41), and in `facing-ramps`, a developer fixture, the trucks tumble differently after the ramp. #1611's box used to stop at the right edge and now slides off. |
 
 ## Known and accepted on this branch
 
@@ -174,15 +191,14 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 - **Pasting JSON used to save two simulations.** The Create dialog saved the
   pasted simulation and then its caller saved it again. With a database
   nobody saw the second row; here it would be a second entry in the list.
-  Fixed on this branch (`CreateSimulation.tsx`); `bill_dev` still does it.
+  Fixed on this branch (`CreateSimulation.tsx`) and, since 2026-12-20, on
+  `bill_dev` (`b6423cb`).
 - **A saved simulation lives in one browser.** Its address does not open on
   another computer. There is no export yet.
 - **Every edit saves a new simulation**, as it did with the database, so the
   list grows quickly while someone is dragging objects. When the browser's
   store is full the site says so and asks the teacher to delete some.
-- **The "Authoring sim JSON" page is kept as written**, so it still has six
-  links to four docs pages that are gone (they show "Page not found"), mentions
-  Supabase twice, and points at `Local_Sim_Workflow.md`. The teacher guide
+- **The teacher guide mentions a removed page.** It
   says "the library has a hand-made version of this lesson" above a link that
   still works.
 - **Rapier, the default engine, gets the bounce between two flat-sided

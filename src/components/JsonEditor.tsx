@@ -42,7 +42,7 @@ function JsonEditor({ initialJSON, onSave, onClose }: JsonEditorProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 pointer-events-none">
+    <div className="fixed inset-0 z-[110] pointer-events-none">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black bg-opacity-50 transition-opacity pointer-events-auto"
@@ -54,7 +54,7 @@ function JsonEditor({ initialJSON, onSave, onClose }: JsonEditorProps) {
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="bg-primary text-white px-6 py-4 flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Tweak Simulation JSON</h2>
+            <h2 className="text-xl font-semibold">Edit simulation JSON</h2>
             <button
               onClick={onClose}
               className="text-white hover:text-gray-200 text-2xl leading-none"

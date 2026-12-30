@@ -52,10 +52,10 @@
       "id": "cup",
       "x": 12.9,
       "y": 0,
+      "seatOn": "ground",
       "container": {
         "innerWidth": 1.4,
-        "wallHeight": 1.0,
-        "mode": "grounded"
+        "wallHeight": 1.0
       },
       "friction": 0.5,
       "restitution": 0.1

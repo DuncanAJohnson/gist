@@ -1,6 +1,6 @@
 import type { ControlConfig, ObjectConfig } from '../schemas/simulation';
 import { describeOffCanvas, type OffCanvasObject } from './offCanvas';
-import type { IgnoredContainerY, MisplacedContainerMode } from './containerExpansion';
+import { restsOnFloor, type IgnoredContainerY } from './containerExpansion';
 
 /**
  * Plain-language facts about a simulation's start, for the information box on
@@ -14,7 +14,7 @@ export interface SeatingFact {
   on: string;
   /** True when a position slider moves the object off its seat at the start. */
   sliderWins: boolean;
-  /** True for a container in its default "grounded" mode; false for `seatOn`. */
+  /** True for a container on the floor with no `seatOn` of its own. */
   container: boolean;
   /** For a container: its own `container` object rewritten with `mode: "free"`,
    *  as JSON text. The remix note shows it so the model copies the placement. */
@@ -27,7 +27,7 @@ export interface SeatingFact {
 
 /**
  * Who starts seated on what. Two sources: an object's `seatOn`, and a
- * container left in its default "grounded" mode. Ramps and benches are left
+ * container the expansion put on the floor (`restsOnFloor`). Ramps and benches are left
  * out: they are the surfaces, and listing them would be noise.
  *
  * An object with a `position.y` slider starts at the slider's value, not on its
@@ -51,9 +51,10 @@ export function findSeating(
   for (const o of objects) {
     if (o.ramp || o.bench) continue;
     let on: string | undefined;
-    const container = !!o.container;
-    if (o.container) {
-      if ((o.container.mode ?? 'grounded') === 'grounded') on = 'the floor';
+    const container = !!o.container && !o.seatOn;
+    if (container) {
+      const seated = expanded.find((e) => e.id === o.id);
+      if (seated ? seated.seatOn === 'ground' : restsOnFloor(o, o.container!.wallHeight, true)) on = 'the floor';
     } else if (typeof o.seatOn === 'string' && o.seatOn) {
       on = o.seatOn === 'ground' ? 'the floor' : `"${o.seatOn}"`;
     }
@@ -63,7 +64,7 @@ export function findSeating(
         on,
         sliderWins: hasHeightSlider(o.id),
         container,
-        ...(o.container
+        ...(container
           ? { freeContainerJson: JSON.stringify({ ...o.container, mode: 'free' }) }
           : {}),
         ...(heightOf(o) !== undefined ? { height: heightOf(o) } : {}),
@@ -108,7 +109,6 @@ export interface RemixNotesInput {
   seating: readonly SeatingFact[];
   offCanvas: readonly OffCanvasObject[];
   ignoredContainerY: readonly IgnoredContainerY[];
-  misplacedContainerMode?: readonly MisplacedContainerMode[];
   sceneWidth: number;
   sceneHeight: number;
 }
@@ -136,6 +136,9 @@ export function buildRemixNotes(i: RemixNotesInput): string[] {
   const ignored = new Map(i.ignoredContainerY.map((o) => [o.id, o.y]));
   for (const s of i.seating) {
     if (s.container) {
+      // Kept as it was driven on the model (2026-12-12 to 12-14), although
+      // `mode` is no longer needed: the prompt and the schema still teach it.
+      // Reword it together with them, and try it on the model.
       const y = ignored.get(s.id);
       notes.push(
         `Container "${s.id}" is in the default "grounded" mode: it sits on the floor and the ` +
@@ -163,13 +166,6 @@ export function buildRemixNotes(i: RemixNotesInput): string[] {
             : ''),
       );
     }
-  }
-  for (const m of i.misplacedContainerMode ?? []) {
-    notes.push(
-      `Object "${m.id}" has "mode": "${m.mode}" written directly on the object, beside "id" ` +
-        `and "x", where it does nothing. Remove it from there. "mode" only works inside the ` +
-        `braces of the object's "container" field.`,
-    );
   }
   for (const o of i.offCanvas) {
     notes.push(

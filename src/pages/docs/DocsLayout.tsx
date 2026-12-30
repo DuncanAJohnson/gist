@@ -3,8 +3,14 @@ import type { ReactNode } from 'react';
 
 const sections = [
   { to: '/docs', label: 'Index', end: true },
-  { to: '/docs/authoring-json', label: 'Authoring sim JSON' },
+  { to: '/docs/welcome', label: 'Welcome to GIST' },
+  { to: '/docs/tour', label: 'Tour of the simulation window' },
   { to: '/docs/facing', label: 'Teachers: facing, engines, containers, seating' },
+  { to: '/docs/where-things-start', label: 'Where things start' },
+  { to: '/docs/json-read', label: 'JSON 1: Read a simulation' },
+  { to: '/docs/json-change', label: 'JSON 2: Change one thing' },
+  { to: '/docs/json-help', label: 'JSON 3: When it does not work' },
+  { to: '/docs/pictures', label: 'Pictures and collision shapes' },
 ];
 
 interface DocsLayoutProps {

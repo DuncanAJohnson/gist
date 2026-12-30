@@ -77,21 +77,31 @@ console.log('\n== D. Import Experimental Data removed ==');
 none('no source file mentions experimental data', [...srcHits('ExperimentalData'), ...srcHits('Experimental Data')]);
 ok('the built site has no "Import Experimental Data"', count(bundle, 'Experimental Data') === 0);
 
-console.log('\n== E. Docs: the two kept pages, as written ==');
+console.log('\n== E. Docs: the teacher guide as written, and the JSON guide for teachers ==');
 const docs = walk(path.join('src', 'pages', 'docs')).map((f) => path.basename(f)).sort();
-ok('src/pages/docs holds the index, the layout and the two pages only',
-  JSON.stringify(docs) === JSON.stringify(['AuthoringJson.tsx', 'DocsIndex.tsx', 'DocsLayout.tsx', 'Facing.tsx']), docs.join(', '));
+// 2026-12-23 (Bill, under M6): the JSON guide for teachers adds three pages and their shared
+// parts, and a page that shows each picture with its collision shape (Pictures.tsx). They are
+// new, written for this branch; none of the eight removed developer pages is back.
+// 2026-12-28 (Bill): the ninth developer page, AuthoringJson.tsx, is removed too. It stays on bill_dev.
+// 2026-12-28 (Bill, under M6): the first guide page with a live simulation, WhereThingsStart.tsx,
+// and the part it shares with the pages to come, LiveLesson.tsx.
+ok('src/pages/docs holds the index, the layout, Welcome, the tour, the teacher guide, the live page, the JSON guide and the pictures page only',
+  JSON.stringify(docs) === JSON.stringify(['DocsIndex.tsx', 'DocsLayout.tsx', 'Facing.tsx', 'GuideShot.tsx',
+    'JsonChange.tsx', 'JsonGuideParts.tsx', 'JsonHelp.tsx', 'JsonRead.tsx', 'LiveLesson.tsx', 'Pictures.tsx', 'Tour.tsx', 'Welcome.tsx', 'WhereThingsStart.tsx', 'guideShots.json', 'jsonGuidePages.ts']), docs.join(', '));
 const sha = (f: string) => createHash('sha256').update(fs.readFileSync(at(f))).digest('hex');
 // The files as they were on bill_dev b9bc403 (2026-12-15). Update a hash when its page is edited on purpose.
 // Facing.tsx: one sentence of #falling step 5 differs from b9bc403 (2026-12-19, the slider lock:
 // "greyed out from the moment you press Play. Press ⟲ before you move them.").
-ok('Facing.tsx (teacher guide) is b9bc403 plus the slider-lock sentence',
-  sha('src/pages/docs/Facing.tsx') === 'c2f6855f4bbd8e57effdd2faa8cc2c6319d5c077cf3ee5880848163d78fb9452');
-ok('AuthoringJson.tsx is unchanged from bill_dev b9bc403',
-  sha('src/pages/docs/AuthoringJson.tsx') === '9fb3bac98494d024bb6b5f128bcfe5b38ec7bd1d7c3c9298e032471abcc28476');
+// 2026-12-28 (Bill): #containers is rewritten, shorter: a container starts by `seatOn` and `y` like
+// every other object, and its `mode` is no longer needed. The old text became false with that change.
+ok('Facing.tsx (teacher guide) is b9bc403 plus the slider-lock sentence and the new #containers',
+  sha('src/pages/docs/Facing.tsx') === '0eb0d1cd87f124380f19e92ef7f7ee7f94bbd0ea57fd1edeefb1b8d6cbee8731');
+ok('the developer page "Authoring sim JSON" is gone from the source and the built site',
+  srcHits('AuthoringJson').length === 0 && count(bundle, 'authoring-json') === 0);
 const docRoutes = [...read('src/App.tsx').matchAll(/path="(\/docs[^"]*)"/g)].map((m) => m[1]).sort();
-ok('the docs routes are /docs, /docs/authoring-json and /docs/facing',
-  JSON.stringify(docRoutes) === JSON.stringify(['/docs', '/docs/authoring-json', '/docs/facing']), docRoutes.join(', '));
+ok('the docs routes are /docs, /docs/welcome, /docs/tour, /docs/facing, /docs/where-things-start, the three JSON guide pages and /docs/pictures',
+  JSON.stringify(docRoutes) === JSON.stringify(['/docs', '/docs/facing',
+    '/docs/json-change', '/docs/json-help', '/docs/json-read', '/docs/pictures', '/docs/tour', '/docs/welcome', '/docs/where-things-start']), docRoutes.join(', '));
 
 console.log('\n== kept on purpose: Debug Mode and the diagnostics bus ==');
 ok('the diagnostics bus and the debug panel are present',

@@ -53,6 +53,19 @@ export interface ManifestItem {
 
 let manifestPromise: Promise<Map<string, ManifestItem>> | null = null;
 let manifestCache: Map<string, ManifestItem> | null = null;
+const manifestListeners = new Set<() => void>();
+
+/**
+ * For `useSyncExternalStore`: seating reads collision shapes, so the expansion
+ * must run again when they arrive. Listeners are told INSIDE the load, before
+ * `loadManifest()` resolves, so that re-seat is always done before
+ * BaseSimulation's gate opens and the first body is built.
+ */
+export const isManifestLoaded = (): boolean => manifestCache !== null;
+export function subscribeManifest(listener: () => void): () => void {
+  manifestListeners.add(listener);
+  return () => manifestListeners.delete(listener);
+}
 
 /**
  * Kick off (or return the in-flight) fetch of the manifest. Resolves with a
@@ -86,6 +99,7 @@ export function loadManifest(): Promise<Map<string, ManifestItem>> {
           }),
       );
       manifestCache = map;
+      manifestListeners.forEach((tell) => tell());
       return map;
     });
   return manifestPromise;

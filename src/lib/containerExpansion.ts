@@ -6,7 +6,7 @@
  * (innerWidth, wallHeight, walls, mode, …); this pass derives the rest at
  * load by delegating to makeOpenContainer — which synthesizes the flat-fill
  * sprite + concave collider, registers them session-side, and computes the
- * bounding box (and grounded seating). Because the authored JSON stays
+ * bounding box; `restsOnFloor` decides whether it is seated. Because the authored JSON stays
  * compact, saves round-trip the `container` field and every reload
  * re-expands — the old "saved container sims fall back to a rectangle
  * collider" caveat is gone.
@@ -90,15 +90,7 @@ export function expandContainerObjects(
     // Authoring checks run on EVERY call, outside the factory cache: the
     // expansion memo clears the diagnostics bus before each re-expansion, so
     // warnings must re-derive from current params or a fixed sim would keep
-    // wearing a stale badge (and vice versa — e.g. hasBottomWall isn't in the
-    // cache signature). The bus's keyed dedupe keeps repeat calls one entry.
-    if ((c.mode ?? 'grounded') === 'grounded' && !env.hasBottomWall) {
-      reportDiagnostic(
-        `container-grounded-no-bottom:${obj.id}`,
-        `expandContainerObjects: container "${obj.id}" is grounded but environment.walls ` +
-          `has no 'bottom' — it will seat at y=0 over empty space and fall.`,
-      );
-    }
+    // wearing a stale badge (and vice versa). The bus's keyed dedupe keeps repeat calls one entry.
     if (obj.width !== undefined || obj.height !== undefined || obj.svg !== undefined) {
       reportDiagnostic(
         `container-derived-wins:${obj.id}`,
@@ -118,8 +110,8 @@ export function expandContainerObjects(
 
     const sig = JSON.stringify([
       obj.id, c.innerWidth, c.wallHeight, c.wallThickness, c.floorThickness,
-      c.walls, c.mode, c.fill, c.stroke,
-      obj.x, obj.y, env.sceneMin, obj.mass, obj.friction, obj.restitution,
+      c.walls, c.fill, c.stroke,
+      obj.x, env.sceneMin, obj.mass, obj.friction, obj.restitution,
     ]);
     const cached = cache.get(obj.id);
     let result: OpenContainer;
@@ -130,13 +122,13 @@ export function expandContainerObjects(
         result = makeOpenContainer({
           id: obj.id,
           x: obj.x,
-          y: obj.y,
           groundLevel: 0,
           sceneMin: env.sceneMin,
           mass: obj.mass,
           friction: obj.friction,
           restitution: obj.restitution,
           ...c,
+          mode: 'grounded', // shape only: where it starts is decided below
         });
       } catch (err) {
         // String(err) inline so the badge entry carries the reason; the raw
@@ -153,17 +145,6 @@ export function expandContainerObjects(
     }
     seenIds.add(obj.id);
 
-    // A `mode` written on the object instead of inside `container` does
-    // nothing: report it. Same predicate and wording as the information box.
-    const strayMode = misplacedContainerMode(obj);
-    if (strayMode !== null) {
-      reportDiagnostic(
-        `container-mode-misplaced:${obj.id}`,
-        `${describeMisplacedContainerMode({ id: obj.id, mode: strayMode })} Move it inside ` +
-          `the braces of "container", next to "innerWidth". See /docs/facing#containers.`,
-      );
-    }
-
     // A grounded container ignores its authored y: report it. Outside the
     // cache, like the checks above. Same predicate and wording as the amber
     // strip on the canvas (`findIgnoredContainerY`).
@@ -172,19 +153,22 @@ export function expandContainerObjects(
       reportDiagnostic(
         `container-y-ignored:${obj.id}`,
         `${describeIgnoredContainerY({ id: obj.id, y: ignoredY })} To place it at a height, ` +
-          `add "mode": "free" inside its "container" settings, and "isStatic": true on the ` +
+          `take out "mode": "grounded", and add "isStatic": true on the ` +
           `object if it should stay up instead of falling. See /docs/facing#containers.`,
       );
     }
 
     // Spread the authored object first so velocity, showVectors, drag fields,
     // angle, isStatic, etc. (and `container` itself) ride along; then override
-    // the derived fields from the factory. `y` is the seated center when
-    // grounded and the authored y when free. Authored isStatic wins over the
-    // factory's hardcoded dynamic default (fixed-bucket case).
+    // the derived fields from the factory. Authored isStatic wins over the
+    // factory's hardcoded dynamic default (fixed-bucket case). A container that
+    // rests on the floor leaves here with `seatOn: "ground"`, so seatRiders
+    // seats it by the same code as every other object (tilt included).
+    const onFloor = restsOnFloor(obj, result.object.height, env.hasBottomWall);
     out.push({
       ...obj,
-      y: result.object.y,
+      y: onFloor ? result.object.y : obj.y,
+      ...(onFloor ? { seatOn: 'ground' } : {}),
       width: result.object.width,
       height: result.object.height,
       svg: result.object.svg,
@@ -198,7 +182,29 @@ export function expandContainerObjects(
   return out;
 }
 
-/** A container whose written height is ignored because it is seated. */
+/**
+ * Does a container with no `seatOn` start on the floor? (Bill, 2026-12-28:
+ * `seatOn` and `isStatic` say where EVERY object starts and whether it stays;
+ * a container's `mode` is no longer needed.)
+ *
+ *  - `seatOn` written: not decided here, seatRiders does it.
+ *  - Otherwise its `y` is used, like any other object's, unless that would
+ *    start it below the floor. `y: 0` is what every older file and the model's
+ *    prompt write for "on the floor", so it must keep meaning that.
+ *  - `mode: "grounded"` in an older file still means the floor whatever `y`
+ *    says. `mode: "free"` needs no rule of its own: it is the line above.
+ *
+ * `free` in a scene with no floor keeps any `y`, as it always has.
+ */
+export function restsOnFloor(obj: ObjectConfig, height: number, hasBottomWall: boolean): boolean {
+  if (!obj.container || obj.seatOn) return false;
+  if (obj.container.mode === 'grounded') return true;
+  if (typeof obj.y !== 'number' || !Number.isFinite(obj.y)) return true;
+  const belowFloor = obj.y < height / 2 - 1e-6 * Math.max(1, height);
+  return belowFloor && (hasBottomWall || obj.container.mode !== 'free');
+}
+
+/** A container whose written height is ignored because of `mode: "grounded"`. */
 export interface IgnoredContainerY {
   id: string;
   /** The authored y, config units. */
@@ -213,7 +219,7 @@ export interface IgnoredContainerY {
  */
 function ignoredContainerY(obj: ObjectConfig, seatedY: number): number | null {
   const c = obj.container;
-  if (!c || (c.mode ?? 'grounded') !== 'grounded' || !Number.isFinite(obj.y)) return null;
+  if (!c || obj.seatOn || c.mode !== 'grounded' || !Number.isFinite(obj.y)) return null;
   const tol = 1e-6 * Math.max(1, Math.abs(obj.y));
   if (Math.abs(obj.y) <= tol || Math.abs(obj.y - seatedY) <= tol) return null;
   return obj.y;
@@ -240,42 +246,6 @@ export function findIgnoredContainerY(
     if (seatedY === undefined) continue;
     const y = ignoredContainerY(obj, seatedY);
     if (y !== null) out.push({ id: obj.id, y });
-  }
-  return out;
-}
-
-/** A container object carrying `mode` at the top level, where it is ignored. */
-export interface MisplacedContainerMode {
-  id: string;
-  /** The stray value, as text. */
-  mode: string;
-}
-
-/**
- * The stray top-level `mode` on a container object, else null (2026-12-12,
- * #1639: the hoop carried `"mode": "free"` beside `id` and `x`, stayed
- * grounded, and nothing said why). `mode` belongs inside `container`.
- */
-function misplacedContainerMode(obj: ObjectConfig): string | null {
-  if (!obj.container) return null;
-  const stray = (obj as unknown as { mode?: unknown }).mode;
-  return stray === undefined ? null : String(stray);
-}
-
-/** One sentence, in a teacher's register. Shared by the bus and the box. */
-export function describeMisplacedContainerMode(o: MisplacedContainerMode): string {
-  return `Container "${o.id}" has "mode": "${o.mode}" written on the object itself, ` +
-    `where it does nothing.`;
-}
-
-/** The structured twin of the `container-mode-misplaced` bus report. */
-export function findMisplacedContainerMode(
-  authored: readonly ObjectConfig[],
-): MisplacedContainerMode[] {
-  const out: MisplacedContainerMode[] = [];
-  for (const obj of authored) {
-    const mode = misplacedContainerMode(obj);
-    if (mode !== null) out.push({ id: obj.id, mode });
   }
   return out;
 }

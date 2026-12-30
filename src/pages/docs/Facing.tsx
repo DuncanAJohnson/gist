@@ -406,91 +406,48 @@ function Facing() {
         that a ball really can drop into it.
       </p>
       <Note title="The rule">
-        A container sits on the floor unless you say otherwise. To put one up in
-        the air, it needs two things: <code>&quot;mode&quot;: &quot;free&quot;</code>{' '}
-        so it goes where you place it, and{' '}
-        <code>&quot;isStatic&quot;: true</code> so it stays there.
+        A container starts where any other object would. With{' '}
+        <code>&quot;seatOn&quot;: &quot;ground&quot;</code> it sits on the floor.
+        With no <code>seatOn</code> its <code>y</code> is used, and it falls when
+        you press Play unless it also has{' '}
+        <code>&quot;isStatic&quot;: true</code>.
       </Note>
-
-      <h2>What you will see</h2>
-      <ul>
-        <li>
-          A container starts resting on the floor, whatever height is written for
-          it. Changing its <code>y</code> in the JSON, or dragging it upward,
-          does not lift it.
-        </li>
-        <li>
-          When a height is written and ignored, GIST says so in an amber
-          notice at the top of the simulation. The notice names the container
-          and says its <code>y</code> is ignored.
-        </li>
-        <li>
-          A container can still be moved left and right.
-        </li>
-      </ul>
-
-      <h2>Why it works this way</h2>
-      <p>
-        Most containers in a physics lesson stand on something: a cup on the
-        floor waiting for a ball, a wagon that rolls. Working out the exact
-        height that puts a cup flush on the floor is fiddly, so GIST does it for
-        you and ignores the height in the JSON. A hoop on a wall is the less
-        common case, and you have to ask for it.
-      </p>
 
       <h2>Putting a container up in the air</h2>
       <p>
         <strong>In your prompt</strong>, say where it is and that it does not
         move, for example{' '}
         <em>&ldquo;a hoop fixed in place 3 metres above the floor&rdquo;</em>. If
-        the hoop still lands on the floor, use Remix and ask for it directly:{' '}
-        <em>
-          &ldquo;make the hoop a free container at a height of 3 m, and make it
-          static&rdquo;
-        </em>
-        . There are worked examples under{' '}
+        the hoop still lands on the floor, use Remix. There are worked examples
+        under{' '}
         <a href="#remix" className="underline">how to word a Remix request</a>.
       </p>
       <p>
-        <strong>In the simulation&apos;s JSON</strong>, make two changes to the
-        container object:
+        <strong>In the simulation&apos;s JSON</strong>, take out its{' '}
+        <code>seatOn</code> line if it has one, write the height of its{' '}
+        <em>centre</em> in <code>y</code>, and add{' '}
+        <code>&quot;isStatic&quot;: true</code> if it should stay there:
       </p>
-      <ul>
-        <li>
-          Inside <code>&quot;container&quot;</code>, add{' '}
-          <code>&quot;mode&quot;: &quot;free&quot;</code>. Now <code>y</code> is
-          used, and it is the height of the container&apos;s <em>centre</em>.
-        </li>
-        <li>
-          On the object itself, add <code>&quot;isStatic&quot;: true</code>.
-          Without it the container is an ordinary object with weight, and it
-          falls as soon as you press Play.
-        </li>
-      </ul>
       <Snippet>{`{
   "id": "hoop",
   "x": 45,
   "y": 20,
   "container": {
     "innerWidth": 4,
-    "wallHeight": 1,
-    "mode": "free"
+    "wallHeight": 1
   },
   "isStatic": true
 }`}</Snippet>
       <p>
-        This hoop hangs with its centre 20 units above the floor and does not
-        move when the ball hits it. Take out <code>&quot;isStatic&quot;: true</code>{' '}
-        and it drops. Take out <code>&quot;mode&quot;: &quot;free&quot;</code>{' '}
-        and it sits on the floor again.
+        A <code>y</code> of 0, or any height that would put the container below
+        the floor, sets it on the floor.
       </p>
       <p>
-        Where <code>&quot;mode&quot;</code> goes matters. It belongs inside the
-        braces of <code>&quot;container&quot;</code>, as in the example. Written
-        one level up, beside <code>&quot;id&quot;</code> and{' '}
-        <code>&quot;x&quot;</code>, it does nothing, and the information box
-        tells you so. <code>&quot;isStatic&quot;</code> is the other way round:
-        it goes on the object, not inside <code>&quot;container&quot;</code>.
+        Some simulations have a <code>&quot;mode&quot;</code> line inside{' '}
+        <code>&quot;container&quot;</code>. It is an older way to say the same
+        thing: <code>&quot;grounded&quot;</code> means on the floor whatever{' '}
+        <code>y</code> says, and <code>&quot;free&quot;</code> means use{' '}
+        <code>y</code>. You do not need to write it.
       </p>
       <p>
         Do not add <code>width</code>, <code>height</code> or <code>svg</code> to
@@ -604,8 +561,7 @@ function Facing() {
         slider.
       </p>
       <p>
-        Cups and other containers are seated on the floor without a{' '}
-        <code>seatOn</code> line. See{' '}
+        Cups and other containers follow the same rule. See{' '}
         <a href="#containers">Cups, hoops and other containers</a>.
       </p>
 

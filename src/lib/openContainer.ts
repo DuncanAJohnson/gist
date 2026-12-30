@@ -188,7 +188,8 @@ export function makeOpenContainer(params: OpenContainerParams): OpenContainer {
   }
   const centerY =
     mode === 'grounded' ? round(groundLevel + outerHeight / 2) : (params.y as number);
-  const friction = params.friction ?? (mode === 'grounded' ? 0.7 : 0.5);
+  // One default wherever it starts (Bill, 2026-12-28; it was 0.5 for 'free').
+  const friction = params.friction ?? 0.7;
 
   // The outline in viewBox coordinates (Y down, origin top-left, units =
   // config units × SPRITE_SCALE so the sprite has a real intrinsic size; the

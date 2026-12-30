@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BaseSimulation, { type SimulationControls as BaseSimulationControls, SIMULATION_WIDTH, SIMULATION_HEIGHT } from './BaseSimulation';
 import type { PhysicsAdapter, PhysicsBody, Vec2 } from '../physics/types';
@@ -13,7 +13,7 @@ import SimInfoBox from './simulation_components/SimInfoBox';
 import { useLanguage } from '../contexts/LanguageContext';
 import { buildRemixNotes, findSeating } from '../lib/simInfo';
 import { initialAirEnabled, isAirSwitch } from '../lib/airSwitch';
-import { findIgnoredContainerY, findMisplacedContainerMode } from '../lib/containerExpansion';
+import { findIgnoredContainerY } from '../lib/containerExpansion';
 import type { PhysicsEngineKind } from '../physics';
 import { resolveEngine, ENGINE_URL_PRESET, reloadWithEngine } from '../config/engines';
 import { createSimulation, StorageFullError } from '../lib/simulationService';
@@ -39,7 +39,7 @@ import type { OutputGroupConfig } from '../schemas/simulation';
 import DataDownload from './simulation_components/DataDownload';
 // Debug "Import Object" (test SVG-generator exports in a live sim)
 import ImportObjectModal, { type ImportCandidate, type ImportControlPreset } from './simulation_components/ImportObjectModal';
-import { registerImportedRenderable, MANIFEST_VIEWBOX } from '../lib/renderableManifest';
+import { registerImportedRenderable, MANIFEST_VIEWBOX, isManifestLoaded, subscribeManifest } from '../lib/renderableManifest';
 import {
   expandObjects,
   applyEditCommitToObject,
@@ -165,6 +165,17 @@ interface JsonSimulationProps {
    * example sims for fast in-browser iteration (e.g. Phase-0 cup tests).
    */
   localJsonEdit?: boolean;
+  /**
+   * A simulation inside a guide page: the information box, playback, canvas,
+   * controls and readouts, in one column. No title bar, Remix, Scale, Debug
+   * Mode, graphs or download, and nothing is ever saved. Put ONE on a page:
+   * the diagnostics bus is one shared list.
+   */
+  embedded?: boolean;
+  /** With `embedded`: a new object here is applied to the running simulation in place. */
+  liveConfig?: SimulationConfig;
+  /** With `embedded`: the reader changed the config on the canvas (a drag or a resize). */
+  onConfigChange?: (next: SimulationConfig) => void;
 }
 
 type SimulationControls = BaseSimulationControls;
@@ -327,7 +338,16 @@ function seedControlValues(controls: ControlConfig[]): Record<string, number> {
   return seeded;
 }
 
-function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationProps) {
+/**
+ * One shared empty list, not `= []`: a fresh array every render re-runs every
+ * effect keyed on `controls`. For a config with no controls that let the
+ * deferred recapture below run one render early, on the OLD world, so after an
+ * in-place edit the object was drawn in its new place and Play started it from
+ * the old one (2026-12-28; found on /docs/where-things-start).
+ */
+const NO_CONTROLS: ControlConfig[] = [];
+
+function JsonSimulation({ config, simulationId, localJsonEdit, embedded = false, liveConfig, onConfigChange }: JsonSimulationProps) {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
@@ -355,7 +375,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     description,
     environment,
     objects = [],
-    controls = [],
+    controls = NO_CONTROLS,
     outputs = [],
     graphs = [],
   } = editedConfig;
@@ -454,6 +474,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     return out;
   }, [controls, controlValues]);
 
+  const manifestLoaded = useSyncExternalStore(subscribeManifest, isManifestLoaded);
   const expandedObjects = useMemo(() => {
     // Re-expansion = a new config generation: clear the seam diagnostics bus
     // so the debug-panel badge reflects THIS config, not a fixed (or newly
@@ -511,6 +532,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     environment.airResistance?.enabled,
     environment.unit,
     unitScale,
+    manifestLoaded, // seating reads collision shapes
   ]);
 
   // Objects entirely outside the view. Computed ONCE here and read by both
@@ -537,9 +559,6 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     [objects, expandedObjects],
   );
 
-  // Containers with `mode` written on the object, where it does nothing.
-  const misplacedContainerMode = useMemo(() => findMisplacedContainerMode(objects), [objects]);
-
   // Who starts seated on what, for the information box.
   const seating = useMemo(
     () => findSeating(objects, controls, expandedObjects),
@@ -555,11 +574,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
       seating,
       offCanvas: offCanvasObjects,
       ignoredContainerY,
-      misplacedContainerMode,
       sceneWidth,
       sceneHeight,
     }),
-    [gravityMagnitude, environment.unit, seating, offCanvasObjects, ignoredContainerY, misplacedContainerMode, sceneWidth, sceneHeight],
+    [gravityMagnitude, environment.unit, seating, offCanvasObjects, ignoredContainerY, sceneWidth, sceneHeight],
   );
 
   // Dynamic bodies eligible as debug-force targets. Derived from the expanded
@@ -1593,6 +1611,24 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     [resetRunToInitialConditions],
   );
 
+  // Guide pages (`embedded`): the page and the canvas edit one config. The ref
+  // holds the last config that crossed between them, so an edit is never sent
+  // back to the side it came from. A change made while Play is still
+  // pre-computing waits for it to finish: applied at once, it would take the
+  // recording away from under that loop (seen 2026-12-28 on a slowed browser).
+  const sharedConfigRef = useRef(liveConfig ?? config);
+  useEffect(() => {
+    if (!embedded || !liveConfig || liveConfig === sharedConfigRef.current) return;
+    if (precomputeState === 'precomputing') return;
+    sharedConfigRef.current = liveConfig;
+    applyConfigInPlace(liveConfig);
+  }, [embedded, liveConfig, applyConfigInPlace, precomputeState]);
+  useEffect(() => {
+    if (!embedded || editedConfig === sharedConfigRef.current || editedConfig === config) return;
+    sharedConfigRef.current = editedConfig;
+    onConfigChange?.(editedConfig);
+  }, [embedded, editedConfig, config, onConfigChange]);
+
   const handleEdit = async (editedJSON: any, userPrompt: string | null) => {
     if (!canPersist) return;
     if (!saveToDb) {
@@ -2353,33 +2389,35 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
           onImport={handleImportObject}
         />
       )}
-      <SimulationHeader
+      {!embedded && <SimulationHeader
         title={title}
         description={description}
         simulationId={simulationId}
         currentJSON={editedConfig}
         remixNotes={remixNotes}
         onEdit={canPersist ? handleEdit : undefined}
-      />
+        onEditJSON={canPersist ? handleTweakJSON : undefined}
+      />}
 
       {/* The information box: in the page flow above the whole simulation
           area, never over the canvas (2026-12-13, VM finding O1). The wrapper
           repeats the grid's width and side padding in BaseSimulation so the
           box lines up with the panels below it. */}
-      <div className="max-w-[1800px] mx-auto px-3 pt-3 md:px-5 md:pt-5 xl:px-8">
+      <div className={embedded ? '' : 'max-w-[1800px] mx-auto px-3 pt-3 md:px-5 md:pt-5 xl:px-8'}>
         <SimInfoBox
           gravity={gravityMagnitude}
           unitLabel={UNIT_ABBREV[environment.unit ?? 'm']}
           seating={seating}
           offCanvas={offCanvasObjects}
           ignoredContainerY={ignoredContainerY}
-          misplacedContainerMode={misplacedContainerMode}
           sceneWidth={sceneWidth}
           sceneHeight={sceneHeight}
         />
       </div>
 
       <BaseSimulation
+        hasGraphs={graphs.length > 0}
+        embedded={embedded}
         physicsEngine={activeEngine}
         precomputeTimestepSeconds={1 / precomputeTimestepHz}
         solverIterations={solverIterations}
@@ -2391,9 +2429,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         onCanvasContainerReady={handleCanvasContainerReady}
       >
         {/* Playback + Controls */}
-        <div className="col-start-1 row-start-1 flex flex-col gap-4">
-          <Panel title="Playback">
+        <div className={`${embedded ? 'order-1' : 'col-start-1 row-start-1'} flex flex-col gap-4`}>
+          <Panel title={embedded ? undefined : 'Playback'} className={embedded ? '!p-2' : ''}>
             <SimulationControls
+              inline={embedded}
               isRunning={isRunning}
               onPlay={handlePlay}
               onPause={handlePause}
@@ -2445,7 +2484,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         </div>
 
         {/* Scale + debug panel */}
-        <div className="col-start-1 row-start-2 justify-self-end flex flex-col gap-3 items-end">
+        {!embedded && <div className="col-start-1 row-start-2 justify-self-end flex flex-col gap-3 items-end">
           <ScaleSlider
             value={pixelsPerUnit}
             onChange={setPixelsPerUnit}
@@ -2491,7 +2530,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
             onTweakJSON={canPersist ? handleTweakJSON : undefined}
             onImportObject={() => setShowImportObjectModal(true)}
           />
-        </div>
+        </div>}
 
         {/* Environment - SI gravity and bounds. Walls use the JSON-declared
             scale so they don't move when the user drags the zoom slider. */}
@@ -2522,11 +2561,10 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         ))}
 
         {/* Graphs */}
-        {graphs.length > 0 && (
+        {!embedded && graphs.length > 0 && (
           <div className="col-start-3 row-start-1">
-            <div className={`grid gap-3 md:gap-5 xl:gap-8 ${
-              graphs.length <= 2 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
-            }`}>
+            {/* One column: this side of the page is never wide enough for two. */}
+            <div className="grid grid-cols-1 gap-3 md:gap-5 xl:gap-8">
               {graphs.map((graph, graphIndex) => (
                 <GraphRenderer
                   key={graphIndex}
@@ -2542,8 +2580,8 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
 
         {/* Outputs */}
         {outputs.length > 0 && (
-          <Panel className="col-start-2 row-start-2 xl:min-w-[800px] justify-center">
-            <div className="flex flex-row gap-3 md:gap-4 xl:gap-6 justify-center">
+          <Panel className={`${embedded ? 'order-3' : 'col-start-2 row-start-2'} justify-center`}>
+            <div className="flex flex-row flex-wrap gap-3 md:gap-4 xl:gap-6 justify-center">
               {outputs.map((group, index) => (
                 <OutputGroup
                   key={index}
@@ -2571,7 +2609,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
         )}
 
         {/* Data Download */}
-        {graphs.length > 0 && (
+        {!embedded && graphs.length > 0 && (
           <Panel title="Download Data" className="col-start-3 row-start-2">
             <DataDownload graphs={graphs} graphData={graphData} />
           </Panel>

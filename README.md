@@ -12,8 +12,14 @@ readouts and graphs. This branch, `mvp_handoff`, is `bill_dev` at `b9bc403`
   localStorage and listed on the home page under "My simulations".
 - No library page, no Publish, no endorsements, no Give Feedback, no Import
   Experimental Data.
-- Two docs pages: the teacher guide (`/docs/facing`) and the JSON authoring
-  guide (`/docs/authoring-json`), both as they were on `bill_dev`.
+- Docs for teachers only: a quickstart (`/docs/welcome`), a tour of the
+  simulation window (`/docs/tour`), the teacher guide (`/docs/facing`), a page with a
+  live simulation to try (`/docs/where-things-start`), a three-page
+  guide to reading and changing a simulation's JSON (`/docs/json-read`), and
+  the list of pictures (`/docs/pictures`). The screenshots in the first two
+  are taken by `scripts/mvp/guide_shots.mjs`; run it again when the site's
+  look changes. The developer pages are on
+  `bill_dev`.
 - Debug Mode (`?simdebug=1`) and the diagnostics bus are kept.
 - The development notes and the engine-upgrade and resting-contact
   instruments are removed. They are on `bill_dev`. Code comments that cite a

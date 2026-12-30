@@ -4,6 +4,7 @@ import Navigation from './components/Navigation'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import TwoBoxesSimulation from './simulations/TwoBoxesSimulation'
+import BoxOnFloorSimulation from './simulations/BoxOnFloorSimulation'
 import TossBallSimulation from './simulations/TossBallSimulation'
 import ProjectileVelocityComponentsSimulation from './simulations/ProjectileVelocityComponentsSimulation'
 import BowlingBallAndFeatherSimulation from './simulations/BowlingBallAndFeatherSimulation'
@@ -25,8 +26,14 @@ import { LanguageProvider } from './contexts/LanguageContext'
 
 // Docs pages are lazy-loaded — mermaid is a chunky dep we don't want in the main bundle.
 const DocsIndex = lazy(() => import('./pages/docs/DocsIndex'))
-const AuthoringJson = lazy(() => import('./pages/docs/AuthoringJson'))
+const Welcome = lazy(() => import('./pages/docs/Welcome'))
+const Tour = lazy(() => import('./pages/docs/Tour'))
 const Facing = lazy(() => import('./pages/docs/Facing'))
+const WhereThingsStart = lazy(() => import('./pages/docs/WhereThingsStart'))
+const JsonRead = lazy(() => import('./pages/docs/JsonRead'))
+const JsonChange = lazy(() => import('./pages/docs/JsonChange'))
+const JsonHelp = lazy(() => import('./pages/docs/JsonHelp'))
+const Pictures = lazy(() => import('./pages/docs/Pictures'))
 
 function DocsFallback() {
   return (
@@ -43,6 +50,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/simulation/two-boxes" element={<TwoBoxesSimulation />} />
+        <Route path="/simulation/box-on-floor" element={<BoxOnFloorSimulation />} />
         <Route path="/simulation/toss-ball" element={<TossBallSimulation />} />
         <Route path="/simulation/projectile-velocity-components" element={<ProjectileVelocityComponentsSimulation />} />
         <Route path="/simulation/bowling-ball-and-feather" element={<BowlingBallAndFeatherSimulation />} />
@@ -66,12 +74,36 @@ function AppContent() {
           element={<Suspense fallback={<DocsFallback />}><DocsIndex /></Suspense>}
         />
         <Route
-          path="/docs/authoring-json"
-          element={<Suspense fallback={<DocsFallback />}><AuthoringJson /></Suspense>}
+          path="/docs/welcome"
+          element={<Suspense fallback={<DocsFallback />}><Welcome /></Suspense>}
+        />
+        <Route
+          path="/docs/tour"
+          element={<Suspense fallback={<DocsFallback />}><Tour /></Suspense>}
         />
         <Route
           path="/docs/facing"
           element={<Suspense fallback={<DocsFallback />}><Facing /></Suspense>}
+        />
+        <Route
+          path="/docs/where-things-start"
+          element={<Suspense fallback={<DocsFallback />}><WhereThingsStart /></Suspense>}
+        />
+        <Route
+          path="/docs/json-read"
+          element={<Suspense fallback={<DocsFallback />}><JsonRead /></Suspense>}
+        />
+        <Route
+          path="/docs/json-change"
+          element={<Suspense fallback={<DocsFallback />}><JsonChange /></Suspense>}
+        />
+        <Route
+          path="/docs/json-help"
+          element={<Suspense fallback={<DocsFallback />}><JsonHelp /></Suspense>}
+        />
+        <Route
+          path="/docs/pictures"
+          element={<Suspense fallback={<DocsFallback />}><Pictures /></Suspense>}
         />
         <Route path="*" element={<NotFound />} />
       </Routes>

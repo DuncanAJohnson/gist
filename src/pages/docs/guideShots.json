@@ -1,0 +1,40 @@
+{
+  "pictures": {
+    "home": {
+      "width": 872,
+      "height": 325
+    },
+    "amber": {
+      "width": 1040,
+      "height": 145
+    },
+    "window": {
+      "width": 1440,
+      "height": 1324
+    },
+    "run": {
+      "width": 1038,
+      "height": 609
+    },
+    "readouts": {
+      "width": 600,
+      "height": 220
+    },
+    "remix": {
+      "width": 448,
+      "height": 284
+    }
+  },
+  "stops": {
+    "amber": [32, 196, 1376, 117],
+    "canvas": [288, 345, 758, 585],
+    "playback": [32, 345, 224, 284],
+    "controls": [32, 645, 224, 306],
+    "readouts": [288, 997, 758, 196],
+    "graph": [1078, 345, 330, 620],
+    "change": [1217, 106, 191, 38],
+    "scale": [36, 997, 220, 91],
+    "download": [1078, 997, 330, 295],
+    "debug": [148, 1100, 109, 30]
+  }
+}

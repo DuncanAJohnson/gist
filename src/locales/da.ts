@@ -80,6 +80,7 @@ export const da: Record<TranslationKey, string> = {
 
   // Simulation header
   'header.remix': 'Remix',
+  'header.editJson': 'Rediger JSON',
 
   // Beta notice. DRAFT Danish written by a model (2026-12-12), not yet
   // checked by a Danish speaker.

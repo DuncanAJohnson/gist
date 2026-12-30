@@ -78,6 +78,7 @@ export const en = {
 
   // Simulation header
   'header.remix': 'Remix',
+  'header.editJson': 'Edit JSON',
 
   // Beta notice (contract item Z). The tag is in the nav bar on every page;
   // the box line is in SimInfoBox; the create hint sits by every prompt field.

@@ -9,6 +9,8 @@ export interface PrecomputeProgress {
 }
 
 interface SimulationControlsProps {
+  /** One row without the speed buttons, for a simulation inside a guide page. */
+  inline?: boolean;
   isRunning: boolean;
   onPlay: () => void;
   onPause: () => void;
@@ -37,6 +39,7 @@ function formatSeconds(frames: number): string {
 }
 
 function SimulationControls({
+  inline = false,
   isRunning,
   onPlay,
   onPause,
@@ -77,7 +80,7 @@ function SimulationControls({
       ? Math.max(0, Math.ceil(precomputeProgress.estimatedMsRemaining / 1000))
       : null;
     return (
-      <div className="flex flex-col gap-1 min-w-[260px]">
+      <div className={`flex flex-col gap-1 ${inline ? 'min-h-[40px] justify-center' : 'min-w-[260px]'}`}>
         <div className="text-xs text-gray-700 font-medium">
           Pre-computing… {percent}%
           {secondsRemaining !== null && precomputeProgress!.framesDone > 0 && (
@@ -98,7 +101,7 @@ function SimulationControls({
   const displayFrame = scrubbing ? localFrame : replayFrameIndex;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={inline ? 'flex flex-wrap items-center gap-2' : 'flex flex-col gap-2'}>
       {/* Transport row */}
       <div className="flex gap-2 items-center">
         {!isRunning ? (
@@ -128,7 +131,7 @@ function SimulationControls({
       </div>
 
       {showScrub && (
-        <div className="flex flex-col gap-0.5 px-1 mt-3">
+        <div className={`flex flex-col gap-0.5 px-1 ${inline ? 'flex-1 min-w-[110px]' : 'mt-3'}`}>
           <input
             type="range"
             min={0}
@@ -179,7 +182,7 @@ function SimulationControls({
           <span className="text-sm text-gray-600">s</span>
         </div>
 
-        <div
+        {!inline && <div
           className="flex items-center bg-gray-100 border border-gray-300 rounded-lg h-[36px] overflow-hidden"
           title="Playback speed (affects replay only)"
         >
@@ -199,7 +202,7 @@ function SimulationControls({
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
     </div>
   );

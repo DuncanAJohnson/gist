@@ -29,6 +29,10 @@ export interface SimulationControls {
 }
 
 interface BaseSimulationProps {
+  /** There are graphs in the right-hand column, so it needs a minimum width. */
+  hasGraphs?: boolean;
+  /** One column, for a simulation inside a guide page (see JsonSimulation). */
+  embedded?: boolean;
   physicsEngine?: PhysicsEngineKind;
   onInit?: (adapter: PhysicsAdapter) => void;
   onUpdate?: (adapter: PhysicsAdapter, time: number) => void;
@@ -125,6 +129,8 @@ function cloneSnapshot(snap: WorldSnapshot): WorldSnapshot {
 }
 
 function BaseSimulation({
+  hasGraphs = false,
+  embedded = false,
   physicsEngine = 'rapier',
   onInit,
   onUpdate,
@@ -433,9 +439,15 @@ function BaseSimulation({
   }, [physicsEngine]);
 
   return (
-    <div className="grid grid-cols-[1fr_minmax(0,880px)_1fr] grid-rows-[auto_auto] gap-3 md:gap-5 xl:gap-8 items-start px-3 py-3 md:px-5 md:py-5 xl:px-8 xl:py-8 max-w-[1800px] mx-auto">
+    // The graphs' column has a minimum: the narrowest a graph is readable at.
+    // Without it the canvas took its full 880 px first and the graph card ran
+    // off the page in any window under about 1800 px (2026-12-28). A sim with
+    // no graphs keeps its layout.
+    <div className={embedded ? 'flex flex-col gap-3 pt-3' : `grid ${hasGraphs
+      ? 'grid-cols-[1fr_minmax(0,880px)_minmax(clamp(220px,23vw,330px),1fr)]'
+      : 'grid-cols-[1fr_minmax(0,880px)_1fr]'} grid-rows-[auto_auto] gap-3 md:gap-5 xl:gap-8 items-start px-3 py-3 md:px-5 md:py-5 xl:px-8 xl:py-8 max-w-[1800px] mx-auto`}>
       <div
-        className="col-start-2 row-start-1 w-full rounded-lg shadow-md overflow-auto"
+        className={`${embedded ? 'order-2' : 'col-start-2 row-start-1'} w-full rounded-lg shadow-md overflow-auto`}
         style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}
         ref={sceneRef}
       >

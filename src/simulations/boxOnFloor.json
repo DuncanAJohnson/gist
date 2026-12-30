@@ -1,0 +1,117 @@
+{
+  "title": "Sliding Friction",
+  "description": "Observe how initial velocity and the coefficient of friction determine how far a box slides before coming to rest.",
+  "environment": {
+    "walls": [
+      "bottom",
+      "left",
+      "right"
+    ],
+    "gravity": 9.8,
+    "unit": "m",
+    "angleUnit": "deg",
+    "pixelsPerUnit": 16,
+    "physicsEngine": "rapier"
+  },
+  "objects": [
+    {
+      "id": "sliding_box",
+      "x": 5,
+      "y": 0,
+      "width": 3.75,
+      "height": 3.75,
+      "svg": "box",
+      "velocity": {
+        "x": 15,
+        "y": 0
+      },
+      "mass": 5,
+      "restitution": 0.1,
+      "friction": 0.3,
+      "seatOn": "ground"
+    }
+  ],
+  "controls": [
+    {
+      "type": "slider",
+      "label": "Initial Velocity (m/s)",
+      "targetObj": "sliding_box",
+      "property": "velocity.x",
+      "min": 0,
+      "max": 30,
+      "step": 0.1,
+      "defaultValue": 15
+    },
+    {
+      "type": "slider",
+      "label": "Coefficient of Friction µ",
+      "targetObj": "sliding_box",
+      "property": "friction",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "defaultValue": 0.3
+    }
+  ],
+  "outputs": [
+    {
+      "title": "Box Stats",
+      "values": [
+        {
+          "label": "Horizontal Velocity",
+          "targetObj": "sliding_box",
+          "property": "velocity.x",
+          "unit": "m/s"
+        },
+        {
+          "label": "Horizontal Position",
+          "targetObj": "sliding_box",
+          "property": "position.x",
+          "unit": "m"
+        },
+        {
+          "label": "Horizontal Acceleration",
+          "targetObj": "sliding_box",
+          "property": "acceleration.x",
+          "unit": "m/s²"
+        }
+      ]
+    }
+  ],
+  "graphs": [
+    {
+      "type": "line",
+      "title": "Velocity vs Time",
+      "yAxisRange": {
+        "min": 0,
+        "max": 20
+      },
+      "yAxisLabel": "Velocity (m/s)",
+      "lines": [
+        {
+          "label": "Box Velocity X",
+          "color": "#ff6bff",
+          "targetObj": "sliding_box",
+          "property": "velocity.x"
+        }
+      ]
+    },
+    {
+      "type": "line",
+      "title": "Position vs Time",
+      "yAxisRange": {
+        "min": 0,
+        "max": 50
+      },
+      "yAxisLabel": "Position (m)",
+      "lines": [
+        {
+          "label": "Box Position X",
+          "color": "#ff6bff",
+          "targetObj": "sliding_box",
+          "property": "position.x"
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,8 @@ interface SimulationHeaderProps {
   currentJSON?: any;
   /** Facts about the sim's start, sent with a remix request (`buildRemixNotes`). */
   remixNotes?: readonly string[];
+  /** Opens the JSON editor panel. The same action as Debug Mode's "Tweak Simulation JSON". */
+  onEditJSON?: () => void;
 }
 
 function SimulationHeader({
@@ -19,6 +21,7 @@ function SimulationHeader({
   simulationId,
   currentJSON,
   remixNotes,
+  onEditJSON,
 }: SimulationHeaderProps) {
   const { t } = useLanguage();
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -78,8 +81,17 @@ function SimulationHeader({
         </div>
       </div>
 
-      {/* Right side - Remix button */}
+      {/* Right side - Edit JSON and Remix buttons */}
       <div className="flex flex-row items-center justify-center gap-2 md:gap-3 xl:gap-4 px-3 py-2 md:px-5 md:py-3 xl:px-8 xl:py-4 relative">
+        {onEditJSON && (
+          <button
+            onClick={onEditJSON}
+            data-testid="edit-json"
+            className="px-4 py-2 bg-white text-blue-600 border border-blue-500 rounded-lg hover:bg-blue-50 transition-colors font-medium text-sm whitespace-nowrap"
+          >
+            {t('header.editJson')}
+          </button>
+        )}
         {onEdit && (
           <>
             <button

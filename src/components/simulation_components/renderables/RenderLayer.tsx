@@ -99,13 +99,17 @@ function RenderLayer({
           // Visible portion of the (possibly larger) canvas inside its
           // scrollable parent. Read each frame so visuals that anchor to the
           // viewport (axis labels) track the user's scroll position.
+          // In CANVAS pixels: a narrow window shows the canvas smaller than its
+          // backing size, and screen pixels passed on unscaled put the axis
+          // labels inside the grid instead of on its edge (2026-12-28).
           const container = containerRef.current;
+          const k = canvas.clientWidth > 0 ? cw / canvas.clientWidth : 1;
           const viewport = container
             ? {
-                left: container.scrollLeft,
-                top: container.scrollTop,
-                width: container.clientWidth,
-                height: container.clientHeight,
+                left: container.scrollLeft * k,
+                top: container.scrollTop * k,
+                width: container.clientWidth * k,
+                height: container.clientHeight * k,
               }
             : { left: 0, top: 0, width: cw, height: ch };
           const resolveCtx = {

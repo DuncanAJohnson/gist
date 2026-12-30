@@ -98,6 +98,8 @@ if (mode === 'offline') {
   t = await text(); b = await buttons();
   ok('title carries the number', /Cart Collision\s*- #1/.test(t), t.slice(0, 120));
   ok('Remix is there; Publish, Give Feedback and Import Experimental Data are not', b.includes('Remix') && !b.some((x) => /Publish|Feedback|Experimental|♡|♥/.test(x)), b.join(' / '));
+  ok('Edit JSON, beside Remix, opens the editor panel with this simulation\'s text', b.includes('Edit JSON') && await js('(() => { document.querySelector(\'[data-testid="edit-json"]\').click(); return true; })()') && await waitFor('(document.querySelector("textarea.font-mono")?.value ?? "").includes("\\"title\\"")', 4000));
+  ok('Cancel closes it and saves nothing', await clickText('Cancel') && await waitFor('!document.querySelector("textarea.font-mono")', 3000) && await js('JSON.parse(localStorage.getItem("gist.sims.index")).length === 1'));
   ok('localStorage holds the record', await js('!!localStorage.getItem("gist.sim.1") && JSON.parse(localStorage.getItem("gist.sims.index")).length === 1'));
   await js('document.querySelector(\'button[title="Play"]\').click()'); await sleep(3000);
   { const e = takeErrors(); ok('it plays with no page error', e.length === 0, e.join(' | ')); }
@@ -120,11 +122,34 @@ if (mode === 'offline') {
 
   console.log('\n== pages ==');
   await nav('/docs'); await waitFor('document.querySelectorAll("main a[href^=\\"/docs/\\"]").length > 0');
-  ok('/docs has two cards', (await js('[...document.querySelectorAll("main a[href^=\\"/docs/\\"]")].map(a => a.getAttribute("href"))')).join() === '/docs/authoring-json,/docs/facing');
+  ok('/docs has eight cards', (await js('[...document.querySelectorAll("main a[href^=\\"/docs/\\"]")].map(a => a.getAttribute("href"))')).join() === '/docs/welcome,/docs/tour,/docs/facing,/docs/where-things-start,/docs/json-read,/docs/json-change,/docs/json-help,/docs/pictures');
   await shot('docs_index');
+  const picturesLoad = `(() => { const p = [...document.querySelectorAll('main img')]; p.forEach((i) => { i.loading = 'eager'; }); return p.length > 0 && p.every((i) => i.naturalWidth > 0); })()`;
+  await nav('/docs/welcome'); ok('/docs/welcome opens with five steps and its pictures', await waitFor(`document.querySelectorAll('[data-testid=welcome-step]').length === 5 && ${picturesLoad}`, 15000));
+  await nav('/docs/tour'); ok('/docs/tour opens with its picture and ten numbers', await waitFor(`document.querySelectorAll('[data-testid=tour-picture] button').length === 10 && ${picturesLoad}`, 15000));
+  await clickText('Next'); ok('/docs/tour: Next goes to stop 2', await waitFor('document.querySelector("[data-testid=tour-card]").innerText.includes("Stop 2 of 10")', 3000));
+  await js('document.querySelector("[aria-label^=\\"Stop 10\\"]").click()'); ok('/docs/tour: pressing number 10 shows Debug Mode', await waitFor('document.querySelector("[data-testid=tour-card] h2").innerText === "Debug Mode"', 3000));
   await nav('/docs/facing'); ok('/docs/facing opens', await waitFor('document.querySelector("h1")?.innerText.length > 0 && !!document.getElementById("falling")', 15000));
-  await nav('/docs/authoring-json'); ok('/docs/authoring-json opens', await waitFor('document.querySelector("main h1")?.innerText.length > 0 && document.body.innerText.length > 3000', 20000));
-  for (const p of ['/library', '/docs/physics-stack', '/nowhere']) { await nav(p); ok(`${p} shows "Page not found"`, await waitFor('document.body.innerText.includes("Page not found")', 5000)); }
+  await nav('/docs/where-things-start'); await waitFor('!!document.querySelector("[data-testid=live-lesson] canvas") && !!document.querySelector("[data-testid=live-lesson] button[title=Play]")', 15000);
+  { const press = (t) => js(`[...document.querySelectorAll('[data-testid=live-lesson] button')].find(b => b.textContent.trim() === ${JSON.stringify(t)}).click()`);
+    // The ball on the table is the only orange there: the canvas is 880 x 680, 100 px to a metre.
+    const onTable = '(() => { const c = document.querySelector("[data-testid=live-lesson] canvas"); const d = c.getContext("2d").getImageData(530, 380, 120, 110).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 95 && d[i + 1] < 130 && d[i + 2] < 50) n++; return n > 500; })()';
+    const saves = await js('localStorage.length');
+    await press('The ball'); await press('On the table');
+    ok('/docs/where-things-start: a button moves the ball and rewrites its block', await waitFor(`${onTable} && JSON.parse(document.getElementById('lesson-block').value).seatOn === 'table'`, 5000));
+    await js('document.querySelector("[data-testid=live-lesson] button[title=Play]").click()'); await sleep(2000);
+    ok('  Play starts from the new place, and nothing is saved', await js(onTable) && await js('localStorage.length') === saves); }
+  await shot('docs_where_things_start');
+  await nav('/docs/json-read'); ok('/docs/json-read opens with the drawing and the six parts', await waitFor('document.querySelectorAll("main svg g[tabindex]").length === 6 && document.body.innerText.includes(\'"defaultValue": 20\')', 15000));
+  await nav('/docs/json-change'); ok('/docs/json-change opens', await waitFor('document.body.innerText.includes("The five rules of JSON") && !!document.querySelector("main svg")', 15000));
+  await nav('/docs/json-help'); ok('/docs/json-help opens', await waitFor('document.querySelectorAll("main table").length === 3', 15000));
+  const pictures = JSON.parse(fs.readFileSync(path.join(repo, 'public', 'renderables', 'manifest.json'), 'utf8')).items.filter((i) => i.name && (!i.status || i.status === 'approved')).length;
+  await nav('/docs/pictures'); ok(`/docs/pictures lists every picture in the manifest (${pictures})`, await waitFor(`document.querySelectorAll("[data-testid=picture-row]").length === ${pictures}`, 15000), await js('document.querySelectorAll("[data-testid=picture-row]").length'));
+  await js('[...document.querySelectorAll("[data-testid=picture-row]")].find(b => b.innerText.trim() === "skier_side_view").click()');
+  ok('pressing a name shows that picture with its collision shape', await waitFor('document.querySelector("[data-testid=picture-detail] h2")?.innerText === "skier_side_view" && document.querySelector("[data-testid=collider-outline]")?.tagName === "polygon" && location.hash === "#skier_side_view"', 5000));
+  await js('document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))');
+  ok('the down arrow then moves to the next name in the list', await waitFor('(() => { const rows = [...document.querySelectorAll("[data-testid=picture-row]")]; const at = rows.findIndex(b => b.innerText.trim() === "skier_side_view"); const next = rows[at + 1]; return document.querySelector("[data-testid=picture-detail] h2")?.innerText === next.innerText.trim() && document.activeElement === next; })()', 5000), await js('document.querySelector("[data-testid=picture-detail] h2")?.innerText'));
+  for (const p of ['/library', '/docs/authoring-json', '/docs/physics-stack', '/nowhere']) { await nav(p); ok(`${p} shows "Page not found"`, await waitFor('document.body.innerText.includes("Page not found")', 5000)); }
   ok('no page error on the docs and not-found pages', takeErrors().length === 0, errors.join(' | '));
   await nav('/simulation/demo-1733?simdebug=1'); await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
   t = await text();

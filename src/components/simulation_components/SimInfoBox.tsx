@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { describeOffCanvas, type OffCanvasObject } from '../../lib/offCanvas';
 import {
   describeIgnoredContainerY,
-  describeMisplacedContainerMode,
   type IgnoredContainerY,
-  type MisplacedContainerMode,
 } from '../../lib/containerExpansion';
 import { describeGravity, describeSeating, type SeatingFact } from '../../lib/simInfo';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -17,7 +15,6 @@ interface SimInfoBoxProps {
   seating: readonly SeatingFact[];
   offCanvas: readonly OffCanvasObject[];
   ignoredContainerY: readonly IgnoredContainerY[];
-  misplacedContainerMode: readonly MisplacedContainerMode[];
   /** Scene extent in config units, for the "the scene is N × M" line. */
   sceneWidth: number;
   sceneHeight: number;
@@ -43,9 +40,8 @@ const MAX_LISTED = 3;
  *
  * Two kinds of line. FACTS (the beta line, gravity, seating) are always
  * there and use ⓘ.
- * NOTICES (an object out of view, a container whose height is ignored, a
- * container `mode` written in the wrong place) mean
- * the picture is probably not what was asked for and use ⚠; with any notice
+ * NOTICES (an object out of view, a container whose height is ignored)
+ * mean the picture is probably not what was asked for and use ⚠; with any notice
  * present the box's own icon is ⚠ too.
  *
  * PLACEMENT (2026-12-13, Bill; VM finding O1): the box is in the page flow
@@ -65,7 +61,6 @@ function SimInfoBox({
   seating,
   offCanvas,
   ignoredContainerY,
-  misplacedContainerMode,
   sceneWidth,
   sceneHeight,
 }: SimInfoBoxProps) {
@@ -75,7 +70,6 @@ function SimInfoBox({
   const noticeKey = [
     ...offCanvas.map((o) => `off:${o.id}`),
     ...ignoredContainerY.map((o) => `cy:${o.id}`),
-    ...misplacedContainerMode.map((o) => `cm:${o.id}`),
   ].join('|');
   const hasNotice = noticeKey !== '';
   useEffect(() => {
@@ -83,7 +77,7 @@ function SimInfoBox({
   }, [noticeKey]);
 
   const icon = hasNotice ? '⚠' : 'ⓘ';
-  const nNotices = offCanvas.length + ignoredContainerY.length + misplacedContainerMode.length;
+  const nNotices = offCanvas.length + ignoredContainerY.length;
 
   const listedOff = offCanvas.slice(0, MAX_LISTED);
   const hiddenOff = offCanvas.length - listedOff.length;
@@ -181,29 +175,6 @@ function SimInfoBox({
         </div>
       )}
 
-      {misplacedContainerMode.length > 0 && (
-        <div className="mt-2" data-testid="container-mode-notice">
-          {misplacedContainerMode.map((o) => (
-            <p key={o.id} className="text-[12px] font-semibold text-amber-950 leading-snug">
-              ⚠ {describeMisplacedContainerMode(o)}
-            </p>
-          ))}
-          <p className="mt-0.5 text-[11px] text-amber-800 leading-snug">
-            In the JSON, move <code className="font-mono">&quot;mode&quot;</code> inside the
-            braces of <code className="font-mono">&quot;container&quot;</code>, next to{' '}
-            <code className="font-mono">&quot;innerWidth&quot;</code>.{' '}
-            <a
-              href="/docs/facing#containers"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline"
-            >
-              More about containers
-            </a>
-          </p>
-        </div>
-      )}
-
       {ignoredContainerY.length > 0 && (
         <div className="mt-2" data-testid="container-seated-notice">
           {ignoredContainerY.map((o) => (
@@ -212,9 +183,8 @@ function SimInfoBox({
             </p>
           ))}
           <p className="mt-0.5 text-[11px] text-amber-800 leading-snug">
-            To place it at a height, add{' '}
-            <code className="font-mono">&quot;mode&quot;: &quot;free&quot;</code> inside its{' '}
-            <code className="font-mono">&quot;container&quot;</code> settings, and{' '}
+            To place it at a height, take out{' '}
+            <code className="font-mono">&quot;mode&quot;: &quot;grounded&quot;</code>, and add{' '}
             <code className="font-mono">&quot;isStatic&quot;: true</code> on the object if
             it should stay up instead of falling. Or use Remix and ask for it.{' '}
             {/* A new tab, so a simulation with unsaved edits is not left behind. */}

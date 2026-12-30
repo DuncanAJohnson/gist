@@ -34,8 +34,9 @@ const config = {
     {
       id: 'cup',
       x: 2.5,
-      y: 0, // placeholder — grounded mode derives the seated center at load
-      container: { innerWidth: 0.6, wallHeight: 0.7, mode: 'grounded' },
+      y: 0, // placeholder — seatOn derives the seated center at load
+      seatOn: 'ground',
+      container: { innerWidth: 0.6, wallHeight: 0.7 },
       mass: 2,
       friction: 0.02,
       restitution: 0.05,

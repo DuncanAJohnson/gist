@@ -75,21 +75,22 @@ function LineGraph({ config, data, compact = false, maxDuration }: GraphRenderPr
   const strokes = useMemo(() => visibleLineColors(lines.map((l) => l.color)), [lines]);
 
   return (
-    <div className={`bg-white rounded-lg shadow-md ${compact ? 'p-2 min-w-[280px]' : 'p-4 min-w-[400px]'}`}>
+    <div className={`bg-white rounded-lg shadow-md ${compact ? 'p-2' : 'p-3'}`}>
       {title && <h3 className={`m-0 text-gray-800 font-semibold text-center ${compact ? 'mb-2 text-sm' : 'mb-4 text-base'}`}>{title}</h3>}
       <ResponsiveContainer width="100%" height={compact ? 250 : 400}>
-        <LineChart data={displayData} margin={{ top: 5, right: 20, left: 0, bottom: 20 }}>
+        <LineChart data={displayData} margin={{ top: 5, right: 20, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis
             dataKey="time"
             domain={xDomain}
             type="number"
-            label={{ value: 'Time (s)', position: 'insideBottom', offset: -5 }}
+            height={44}
+            label={{ value: 'Time (s)', position: 'insideBottom', offset: 4 }}
             tickFormatter={(value: number) => value.toFixed(1)}
           />
           <YAxis
             domain={yDomain}
-            label={{ value: yAxisLabel || 'Value', angle: -90, position: 'insideLeft' }}
+            label={{ value: yAxisLabel || 'Value', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle' } }}
             tickFormatter={(value: number) => value.toFixed(1)}
           />
           <Tooltip
@@ -97,7 +98,7 @@ function LineGraph({ config, data, compact = false, maxDuration }: GraphRenderPr
             labelFormatter={(label: number) => `Time: ${label.toFixed(2)}s`}
             contentStyle={{ paddingTop: '10px' }}
           />
-          <Legend height={5}/>
+          <Legend />
           {lines.map((line, index) => (
             <Line
               key={index}
