@@ -6,7 +6,7 @@ export const da: Record<TranslationKey, string> = {
   'nav.createButton': 'Opret Ny Simulering',
 
   // Home page
-  'home.heroPrompt': 'Hvilket fysisk begreb vil du simulere i dag?',
+  'home.heroPrompt': 'Forestil dig en scene, der hjælper dine elever med at udforske fysikken bag kraft og bevægelse. Beskriv den.',
   'home.loading': 'Indlæser...',
   'home.mySimulations': 'Mine simuleringer',
   'home.mySimulationsNote': 'Gemt kun i denne browser. De vises ikke på en anden computer, og de forsvinder, hvis browserens data ryddes.',
@@ -40,11 +40,12 @@ export const da: Record<TranslationKey, string> = {
   'create.placeholderSimulation': 'Beskriv din simulering...',
   'create.generate': 'Generér',
   'create.jsonDetected': '✓ JSON-simulering opdaget!',
-  'create.noJsonFound': 'AI\'en returnerede et svar, men ingen gyldig simulerings-JSON blev fundet. Tjek konsollen for det rå output.',
+  'create.noJsonFound': 'AI\'en blev ikke færdig med sit svar. Intet er gemt. Tryk på Generér for at prøve igen.',
+  'create.noJsonFoundRemix': 'AI\'en blev ikke færdig med sit svar. Din simulering er uændret. Tryk på Generér for at prøve igen.',
   'create.aiNoAnswer': 'AI\'en svarede ikke. Vent et minut, og prøv igen.',
   'create.aiNoAnswerRemix': 'AI\'en svarede ikke. Din simulering er uændret. Vent et minut, og prøv igen.',
   'create.remixNotConfigured': 'Remix-endepunktet er ikke konfigureret (VITE_SIMULATION_REMIX_URL).',
-  'create.noChangesNeeded': 'Ingen ændringer nødvendige — den redigering krævede ingen opdateringer.',
+  'create.noChangesNeeded': 'AI\'en ændrede ikke noget. Det, du bad om, er der måske allerede. Hvis ikke, så spørg med andre ord.',
 
   // DynamicSimulation page
   'dynamic.loading': 'Indlæser simulering...',

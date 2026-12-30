@@ -165,19 +165,31 @@ if (mode === 'offline') {
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")'); await clickText('DA'); await sleep(300);
   t = await text(); ok('Danish: "Mine simuleringer" and "Slet"', t.includes('Mine simuleringer') && t.includes('Slet'), t.slice(0, 300)); await clickText('EN');
 
-  console.log('\n== the AI does not answer (the reply is faked in the page; nothing is sent) ==');
+  console.log('\n== the AI does not answer, or changes nothing (the reply is faked in the page; nothing is sent) ==');
   // One reply per way of failing: an error event from the back end, and no connection.
-  const reply = 'data: {"type":"error","error":"Connection timeout to host https://example.invalid"}\n\n';
-  const failAi = (how) => js(`window.__said = []; window.alert = (m) => window.__said.push(m); window.fetch = async () => { ${how === 'event' ? `return new Response(${JSON.stringify(reply)}, { status: 200 });` : 'throw new TypeError("Failed to fetch");'} }; true`);
+  const events = (...e) => `return new Response(${JSON.stringify(e.map((x) => `data: ${JSON.stringify(x)}\n\n`).join(''))}, { status: 200 });`;
+  const failAi = (how) => js(`window.__said = []; window.alert = (m) => window.__said.push(m); window.fetch = async () => { ${answers[how]} }; true`);
+  const answers = {
+    event: events({ type: 'error', error: 'Connection timeout to host https://example.invalid' }),
+    connection: 'throw new TypeError("Failed to fetch");',
+    'cut off': events({ type: 'progress', stage: 'objects', status: 'started' }),
+    unchanged: events({ type: 'content', content: JSON.stringify(JSON.parse(fs.readFileSync(`${repo}/src/simulations/boxOnFloor.json`, 'utf8'))) }, { type: 'done' }),
+  };
+  const noAnswer = ['The AI did not answer. Wait a minute and try again.', 'The AI did not answer. Your simulation is unchanged. Wait a minute and try again.'];
+  const expected = {
+    event: noAnswer, connection: noAnswer,
+    'cut off': ['The AI did not finish its answer. Nothing was saved. Press Generate to try again.', 'The AI did not finish its answer. Your simulation is unchanged. Press Generate to try again.'],
+    unchanged: [null, 'The AI changed nothing. What you asked for may already be there. If it is not, ask in other words.'], // Remix only
+  };
   const said = 'window.__said.join("|")';
   const kept = (v) => `[...document.querySelectorAll('textarea')].some((x) => x.value === ${JSON.stringify(v)})`;
-  for (const how of ['event', 'connection']) {
-    await nav('/'); await waitFor('!!document.querySelector("textarea")'); await failAi(how);
+  for (const [how, [home, remix]] of Object.entries(expected)) {
+    if (home) { await nav('/'); await waitFor('!!document.querySelector("textarea")'); await failAi(how);
     await setTextarea('A ball rolls.'); await sleep(200); await clickText('Generate');
-    ok(`Generate (${how}): a plain message, and the request stays in the box`, await waitFor(`${said} === 'The AI did not answer. Wait a minute and try again.' && ${kept('A ball rolls.')}`, 5000), await js(said));
+    ok(`Generate (${how}): a plain message, and the request stays in the box`, await waitFor(`${said} === ${JSON.stringify(home)} && ${kept('A ball rolls.')}`, 5000), await js(said)); }
     await nav('/simulation/box-on-floor'); await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000); await failAi(how);
     await clickText('Remix'); await sleep(400); await setTextarea('Make the box twice as heavy.'); await sleep(200); await clickText('Generate');
-    ok(`Remix (${how}): the same, and says the simulation is unchanged`, await waitFor(`${said} === 'The AI did not answer. Your simulation is unchanged. Wait a minute and try again.' && ${kept('Make the box twice as heavy.')} && location.pathname === '/simulation/box-on-floor'`, 5000), await js(said));
+    ok(`Remix (${how}): a plain message, and the request stays in the box`, await waitFor(`${said} === ${JSON.stringify(remix)} && ${kept('Make the box twice as heavy.')} && location.pathname === '/simulation/box-on-floor'`, 5000), await js(said));
   }
   takeErrors();
 

@@ -4,7 +4,7 @@ export const en = {
   'nav.createButton': 'Create New Simulation',
 
   // Home page
-  'home.heroPrompt': 'What physics concept do you want to simulate today?',
+  'home.heroPrompt': 'Imagine a scene that helps your students explore the physics of force and motion. Describe it.',
   'home.loading': 'Loading...',
   'home.mySimulations': 'My simulations',
   'home.mySimulationsNote': 'Saved in this browser only. They do not appear on another computer, and clearing the browser\'s data removes them.',
@@ -38,11 +38,12 @@ export const en = {
   'create.placeholderSimulation': 'Describe your simulation...',
   'create.generate': 'Generate',
   'create.jsonDetected': '✓ JSON simulation detected!',
-  'create.noJsonFound': 'The AI returned a response but no valid simulation JSON was found. Check the console for the raw output.',
+  'create.noJsonFound': 'The AI did not finish its answer. Nothing was saved. Press Generate to try again.',
+  'create.noJsonFoundRemix': 'The AI did not finish its answer. Your simulation is unchanged. Press Generate to try again.',
   'create.aiNoAnswer': 'The AI did not answer. Wait a minute and try again.',
   'create.aiNoAnswerRemix': 'The AI did not answer. Your simulation is unchanged. Wait a minute and try again.',
   'create.remixNotConfigured': 'Remix endpoint is not configured (VITE_SIMULATION_REMIX_URL).',
-  'create.noChangesNeeded': "No changes needed — that edit didn't require any updates.",
+  'create.noChangesNeeded': 'The AI changed nothing. What you asked for may already be there. If it is not, ask in other words.',
 
   // DynamicSimulation page
   'dynamic.loading': 'Loading simulation...',

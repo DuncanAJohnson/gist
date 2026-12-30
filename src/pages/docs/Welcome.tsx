@@ -104,8 +104,15 @@ const STEPS: Step[] = [
           <div>{V_F} = {V_I} + <i>at</i> = 15 − 2.94 × 2 = <strong>9.12 m/s</strong></div>
         </div>
         <p>
-          The analytical calculation agrees with the simulation's numerical readout! Notice how our readout includes
-          the acceleration. If you do not see a readout that you want, use the <strong>Remix</strong> button and ask for it.
+          The analytical calculation agrees with the simulation's numerical readout! The two solve the same
+          problem in very different ways: the equation goes straight to the answer, while the simulation adds up
+          many tiny steps. So do not be surprised if the last digit is a little different.
+        </p>
+        <p>
+          Notice how our readout includes the acceleration. If you do not see a readout that you want,
+          press <strong>Remix</strong> and ask for it: <em>Show the horizontal acceleration values.</em> You get a
+          new simulation. Play it and go to 2.00s again. The acceleration reads 0.00 before the run and after the
+          box has stopped.
         </p>
       </>
     ),
@@ -118,11 +125,12 @@ const STEPS: Step[] = [
     text: (
       <>
         <p>
-          Press <strong>Remix</strong> and ask for something you want to change about the simulation. Ask for one change at a time. For instance, you can ask: <em>Show the horizontal acceleration values.</em>
-          You get a new simulation to try out. The old one can still be accessed with the back button or from the homepage.
+          Press <strong>Remix</strong> and ask for something you want to change about the simulation. Ask for
+          one change at a time. You get a new simulation. Press ▶ to run it. The old one is still there: use your
+          browser&apos;s Back button, or find it on the home page under <strong>My simulations</strong>.
         </p>
         <p>
-          Or try this one with your class: <em>Make the box twice as heavy.</em> Does it slide just as far?
+          Try this one with your class: <em>Make the box twice as heavy.</em> Does it slide just as far?
           To check the new mass, hold Shift and click the box.
         </p>
       </>
