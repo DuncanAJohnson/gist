@@ -8,6 +8,7 @@ import {
   StorageFullError,
   SimulationListItem,
 } from '../lib/simulationService';
+import WelcomeBanner from '../components/WelcomeBanner';
 import SimulationListItemComponent from '../components/SimulationListItem';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -58,6 +59,7 @@ function Home() {
     <div className="max-w-4xl mx-auto px-8 py-12">
       {/* Hero prompt */}
       <div className="text-center mb-8 mt-4">
+        <WelcomeBanner />
         <h1 className="text-4xl text-gray-800 mb-8 font-semibold">
           {t('home.heroPrompt')}
         </h1>

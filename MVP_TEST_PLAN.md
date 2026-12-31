@@ -62,6 +62,7 @@ below the bottom of the window.
 
 - [ ] Top bar: title with the Beta tag, Create New Simulation, Docs, DA / EN. No "Simulation Library".
 - [ ] Home: the prompt box, then "My simulations". No "Top Endorsed This Week".
+- [ ] Home, in a browser that is new to the site: "New to GIST? Start here" is above the heading and opens the Welcome page. It is still there when you come back. Press "All set": it goes, and stays gone after a reload.
 - [ ] Under the prompt box there is no "AI Provider" menu. Same in Create New Simulation and in Remix.
 - [ ] On a simulation: Edit JSON and Remix are the only buttons at the top right. No Publish, no heart, no Give Feedback.
 - [ ] Edit JSON opens a panel on the left, titled "Edit simulation JSON", with the simulation's text. Cancel closes it and nothing is saved.
@@ -187,6 +188,7 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 | 2026-12-30 | The changes from that drive | Welcome: how to reach 2 seconds, ask Remix for a readout that is missing (Bill's words; that request is not yet tried on SkoleGPT), the two prompts as text, the wall, Duration, checking the new mass, a complete amber picture. A link now opens a page at its top. When the AI does not answer, the site says so in plain words and keeps the typed request; the cause is in the browser console. Gate: 9 of 9 steps. Browser drive: 69 passed, 0 failed, with the failures faked in the page. |
 | 2026-12-30 | Picture library updated (Bill) | 265 pictures, was 263: `ball` and `boot` are new, ten are redrawn (the box among them), and the eight colored bicycles have the new bicycle's collision shape. No name was removed. Each new shape was drawn over its picture and fits; `ant` and `fishing_boat` are plain rectangles. The box example, `two-boxes` and `monkey-and-apple` give the same numbers as before; #1611 is the same on the ramp and lands differently (its B4 row). Browser drive: 69 passed, 0 failed. The collider hash is new, and the Welcome and tour pictures show the new box. |
 | 2026-12-30 | Asking Remix for a readout, and the AI not answering, driven by the test agent on the live site (`6720615`) | "Show the horizontal acceleration values." worked 3 of 3 times. Nothing was lost in 12 faked failures. Changed after it: plain messages when an answer is cut off and when Remix changes nothing, the request kept in the box both times, the words of steps 4 and 5 on the Welcome page, and the home page's heading (Bill; the Danish is a draft). Known and left: the page has no time limit if the server never replies; "5 meters above the floor" becomes the height of an object's middle. |
+| 2026-12-30 | Home page: a link to the Welcome page, and the prompt box centred (Bill) | "New to GIST? Start here" shows until the teacher presses "All set"; then it is hidden in that browser until its data is cleared. The Danish is a draft. The Welcome page's first picture is retaken. Gate: 9 of 9 steps. Browser drive: 77 passed, 0 failed. |
 
 ## Known and accepted on this branch
 
@@ -214,7 +216,7 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 - **Unsaved changes are dropped without a warning** on Back, reload or any
   link. Press "Save now" first. `bill_dev` does the same.
 - **The Danish text for the new strings** (My simulations, Delete, the
-  storage messages, Page not found, the AI did not answer) is a model's draft, like the beta
+  storage messages, Page not found, the AI did not answer, the Welcome link) is a model's draft, like the beta
   strings.
 - **`modal_functions/` is untouched.** It still contains the OpenAI path and
   the change-log function; the site no longer uses either. Nothing was

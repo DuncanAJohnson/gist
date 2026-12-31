@@ -7,6 +7,10 @@ export const da: Record<TranslationKey, string> = {
 
   // Home page
   'home.heroPrompt': 'Forestil dig en scene, der hjælper dine elever med at udforske fysikken bag kraft og bevægelse. Beskriv den.',
+  'home.welcomeNew': 'Ny bruger af GIST?',
+  'home.welcomeLink': 'Start her (på engelsk)',
+  'home.welcomeDismiss': 'Jeg er klar',
+  'home.welcomeDismissTitle': 'Skjul denne besked',
   'home.loading': 'Indlæser...',
   'home.mySimulations': 'Mine simuleringer',
   'home.mySimulationsNote': 'Gemt kun i denne browser. De vises ikke på en anden computer, og de forsvinder, hvis browserens data ryddes.',

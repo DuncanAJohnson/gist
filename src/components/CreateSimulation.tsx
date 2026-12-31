@@ -410,7 +410,7 @@ function CreateSimulation({
   if (compact) {
     // Compact version for popup
     return (
-      <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 min-w-[400px] max-w-[500px]">
+      <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-4 mx-auto min-w-[400px] max-w-[500px]">
         {extractedJSON && (
           <div className="mb-3 p-2 bg-green-50 border border-green-200 rounded text-sm text-green-800">
             {t('create.jsonDetected')}

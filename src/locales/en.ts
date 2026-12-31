@@ -5,6 +5,10 @@ export const en = {
 
   // Home page
   'home.heroPrompt': 'Imagine a scene that helps your students explore the physics of force and motion. Describe it.',
+  'home.welcomeNew': 'New to GIST?',
+  'home.welcomeLink': 'Start here',
+  'home.welcomeDismiss': 'All set',
+  'home.welcomeDismissTitle': 'Hide this message',
   'home.loading': 'Loading...',
   'home.mySimulations': 'My simulations',
   'home.mySimulationsNote': 'Saved in this browser only. They do not appear on another computer, and clearing the browser\'s data removes them.',

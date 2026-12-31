@@ -86,6 +86,17 @@ if (mode === 'offline') {
   ok('no Library, no Top Endorsed, no AI Provider', !/Simulation Library|Top Endorsed|AI Provider|OpenAI/i.test(t), t.slice(0, 300));
   ok('top bar is Create, Docs, DA, EN', JSON.stringify(b.filter((x) => ['Create New Simulation', 'Docs', 'DA', 'EN', 'Simulation Library'].includes(x))) === JSON.stringify(['Create New Simulation', 'Docs', 'DA', 'EN']), b.join(' / '));
   await shot('home_empty');
+  const banner = '!!document.querySelector("[data-testid=welcome-banner]")';
+  ok('the prompt box is centred under the heading', await js('(() => { const mid = (e) => { const b = e.getBoundingClientRect(); return b.x + b.width / 2; }; return Math.abs(mid(document.querySelector("h1")) - mid(document.querySelector("textarea").closest(".bg-white"))) < 1; })()'));
+  ok('the Welcome banner links to /docs/welcome', await js('document.querySelector("[data-testid=welcome-banner] a")?.getAttribute("href") === "/docs/welcome"'));
+  await js('document.querySelector("[data-testid=welcome-banner] a").click()'); await waitFor('location.pathname === "/docs/welcome"');
+  await nav('/'); ok('  it is still there after a visit to the page', await waitFor(banner, 5000));
+  await js('document.querySelector("[data-testid=welcome-dismiss]").click()'); await sleep(200);
+  const gone = !(await js(banner));
+  await send('Page.reload'); await sleep(800); await waitFor('document.body.innerText.includes("My simulations")');
+  ok('  "All set" hides it, and it stays hidden after a reload', gone && !(await js(banner)));
+  await js('localStorage.clear()'); await send('Page.reload'); await sleep(800);
+  ok('  clearing the browser\'s data brings it back', await waitFor(banner, 5000));
 
   console.log('\n== paste JSON: save, open, list, delete ==');
   const demo = fs.readFileSync(`${repo}/src/simulations/demo1733.json`, 'utf8');
