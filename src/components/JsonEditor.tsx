@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { findDuplicateObjectIds } from '../lib/objectIdGuard';
+import { findBlockingProblem } from '../lib/simulationFile';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface JsonEditorProps {
   initialJSON: any;
@@ -8,6 +10,7 @@ interface JsonEditorProps {
 }
 
 function JsonEditor({ initialJSON, onSave, onClose }: JsonEditorProps) {
+  const { t } = useLanguage();
   const [jsonText, setJsonText] = useState(() => {
     return JSON.stringify(initialJSON, null, 2);
   });
@@ -32,6 +35,13 @@ function JsonEditor({ initialJSON, onSave, onClose }: JsonEditorProps) {
           `Invalid JSON: duplicate object id(s) ${dupIds.map((d) => `"${d}"`).join(', ')} — ` +
             'object ids must be unique (controls/outputs/graphs target objects by id).',
         );
+        return;
+      }
+      // The same check as Import: refuse what would be saved and then open as
+      // a blank page.
+      const problem = findBlockingProblem(parsed);
+      if (problem) {
+        setError(t('import.wouldNotOpen', { problem }));
         return;
       }
       setError(null);

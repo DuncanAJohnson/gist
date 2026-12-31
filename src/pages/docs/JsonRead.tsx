@@ -332,7 +332,7 @@ function JsonRead() {
       <h2>The whole file</h2>
       <p>
         The same text in one piece, to copy. You can paste it into{' '}
-        <strong>Create New Simulation → Create from JSON</strong> to make your own copy of this
+        <strong>Create New Simulation → Import a simulation</strong> to make your own copy of this
         simulation.
       </p>
       <details className="not-prose my-4 rounded-lg border border-gray-200 bg-white px-4 py-2 shadow-sm">

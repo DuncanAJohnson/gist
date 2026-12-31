@@ -19,11 +19,23 @@ export const da: Record<TranslationKey, string> = {
   'storage.full': 'Browserens lager er fuldt. Slet gemte simuleringer på forsiden, og prøv igen.',
   'controls.lockedHint': 'Tryk på Reset (⟲) for at ændre disse indstillinger.',
 
+  // Importér en simulering (den anden side af opret-dialogen)
+  'import.button': 'Importér',
+  'import.buttonTitle': 'Åbn en simuleringsfil, som nogen har sendt dig',
+  'import.title': 'Importér en Simulering',
+  'import.subtitle': 'Åbn en fil, som en anden lærer har eksporteret fra GIST. Du får din egen kopi.',
+  'import.chooseFile': 'Vælg en fil',
+  'import.orPaste': 'Eller indsæt teksten til en simulering:',
+  'import.importText': 'Importér denne tekst',
+  'import.emptyFile': 'Der er ingen tekst i denne fil.',
+  'import.unreadable': 'Filen kunne ikke læses. Prøv at gemme den igen, og vælg den så igen.',
+  'import.wouldNotOpen': 'Denne simulering ville ikke kunne åbnes, så den blev ikke gemt: {problem}.',
+
   // Create simulation modal
   'create.modalTitle': 'Opret Ny Simulering',
   'create.modalSubtitle': 'Beskriv den fysiksimulering du gerne vil oprette',
   'create.toggleUseAi': 'Brug AI i stedet',
-  'create.toggleUseJson': 'Opret fra JSON',
+  'create.toggleUseJson': 'Importér en simulering',
   'create.emptyHeading': 'Opret en Simulering',
   'create.emptyBody': 'Beskriv den fysiksimulering du gerne vil oprette.',
   'create.examplePromptsLabel': 'Eksempler på prompts:',
@@ -35,7 +47,7 @@ export const da: Record<TranslationKey, string> = {
   'create.finalizing': 'Færdiggør…',
   'create.done': 'Færdig',
   'create.regeneratingFromScratch': 'Genererer forfra…',
-  'create.jsonPlaceholder': 'Indsæt JSON-simuleringskonfiguration her...',
+  'create.jsonPlaceholder': 'Indsæt simuleringens tekst (JSON) her...',
   'create.jsonMissingFields': 'JSON skal have felterne "title" og "objects"',
   'create.invalidJson': 'Ugyldig JSON: {message}',
   'create.unknownError': 'Ukendt fejl',
@@ -84,6 +96,8 @@ export const da: Record<TranslationKey, string> = {
   'time.yrsAgo': '{n} år siden',
 
   // Simulation header
+  'header.export': 'Eksportér',
+  'header.exportTitle': 'Gem denne simulering som en fil, som du kan beholde eller sende til en anden lærer',
   'header.remix': 'Remix',
   'header.editJson': 'Rediger JSON',
 

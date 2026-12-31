@@ -101,7 +101,7 @@ const stops = await inPage(`({
   controls: box(panel('Controls')),
   readouts: box([...document.querySelectorAll('*')].filter((e) => /^Box Stats/.test(e.innerText ?? '') && e.getBoundingClientRect().width > 600)[0]),
   graph: around(...['Velocity vs Time', 'Position vs Time'].map((t) => [...document.querySelectorAll('*')].filter((e) => (e.innerText ?? '').startsWith(t)).find((e) => getComputedStyle(e).backgroundColor === 'rgb(255, 255, 255)'))),
-  change: around(button('Edit JSON'), button('Remix')),
+  change: around(document.querySelector('[data-testid=export-sim]'), button('Remix')),
   scale: box([...document.querySelectorAll('div')].filter((e) => /^scale/i.test(e.innerText ?? '') && e.querySelector('input[type=range]')).find((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')),
   download: box(panel('Download Data')),
   debug: box(button('Debug Mode')),

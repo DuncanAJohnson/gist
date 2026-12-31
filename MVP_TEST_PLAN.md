@@ -20,7 +20,7 @@ Part A passes and every box in Part B is ticked or has a note beside it.
 ## Part A. Automated: `npm run check`
 
 Run it before every deploy and every handoff. It ends with one line,
-`CHECK PASSED: 9 of 9 steps` or `CHECK FAILED`.
+`CHECK PASSED: 10 of 10 steps` or `CHECK FAILED`.
 
 | Step | What it proves |
 |---|---|
@@ -64,7 +64,7 @@ below the bottom of the window.
 - [ ] Home: the prompt box, then "My simulations". No "Top Endorsed This Week".
 - [ ] Home, in a browser that is new to the site: "New to GIST? Start here" is above the heading and opens the Welcome page. It is still there when you come back. Press "All set": it goes, and stays gone after a reload.
 - [ ] Under the prompt box there is no "AI Provider" menu. Same in Create New Simulation and in Remix.
-- [ ] On a simulation: Edit JSON and Remix are the only buttons at the top right. No Publish, no heart, no Give Feedback.
+- [ ] On a simulation: Export, Edit JSON and Remix are the only buttons at the top right. No Publish, no heart, no Give Feedback.
 - [ ] Edit JSON opens a panel on the left, titled "Edit simulation JSON", with the simulation's text. Cancel closes it and nothing is saved.
 - [ ] On a laptop, open a simulation with a graph: the whole graph is on the page, with no sideways scroll.
 - [ ] Beside the canvas there is no "Import Experimental Data" button.
@@ -86,6 +86,9 @@ below the bottom of the window.
 - [ ] Drag an object, then press "Save now". Another number, another entry.
 - [ ] Delete one from the list. It asks first. Its old address then says it is not saved in this browser.
 - [ ] Open the site in a private window. "My simulations" is empty there.
+- [ ] Open a simulation and press Export. A file named after the simulation is in your downloads.
+- [ ] In the private window (or on another computer), press Import beside "My simulations" and choose that file. The same simulation opens and is in the list there. Play it: the readouts match the original.
+- [ ] Choose some other file, such as a picture. It says why it cannot be used, and nothing is added to the list.
 
 ### B3. The demo set (25 minutes)
 
@@ -189,6 +192,7 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 | 2026-12-30 | Picture library updated (Bill) | 265 pictures, was 263: `ball` and `boot` are new, ten are redrawn (the box among them), and the eight colored bicycles have the new bicycle's collision shape. No name was removed. Each new shape was drawn over its picture and fits; `ant` and `fishing_boat` are plain rectangles. The box example, `two-boxes` and `monkey-and-apple` give the same numbers as before; #1611 is the same on the ramp and lands differently (its B4 row). Browser drive: 69 passed, 0 failed. The collider hash is new, and the Welcome and tour pictures show the new box. |
 | 2026-12-30 | Asking Remix for a readout, and the AI not answering, driven by the test agent on the live site (`6720615`) | "Show the horizontal acceleration values." worked 3 of 3 times. Nothing was lost in 12 faked failures. Changed after it: plain messages when an answer is cut off and when Remix changes nothing, the request kept in the box both times, the words of steps 4 and 5 on the Welcome page, and the home page's heading (Bill; the Danish is a draft). Known and left: the page has no time limit if the server never replies; "5 meters above the floor" becomes the height of an object's middle. |
 | 2026-12-30 | Home page: a link to the Welcome page, and the prompt box centred (Bill) | "New to GIST? Start here" shows until the teacher presses "All set"; then it is hidden in that browser until its data is cleared. The Danish is a draft. The Welcome page's first picture is retaken. Gate: 9 of 9 steps. Browser drive: 77 passed, 0 failed. |
+| 2026-12-30 | Export and Import (M10) | Built, and driven by Bill the same day: a simulation exported to a real file and imported again works; copies with no `environment`, a missing comma and a missing value were each refused. Export, beside Edit JSON, saves the simulation as a file. Import, beside "My simulations", opens a file or pasted text as a new simulation; it replaces "Create from JSON". A file that would open as a blank page is refused with the reason, and nothing is saved; the rules come from opening 43 broken files in the built site. All 180 different simulations from the test drives and this branch are accepted. Gate: 10 of 10 steps (a new one checks simulation files). Edit JSON uses the same check before it saves (Bill). Browser drive: 88 passed, 0 failed, with the download caught in the page. |
 
 ## Known and accepted on this branch
 
@@ -200,7 +204,9 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
   Fixed on this branch (`CreateSimulation.tsx`) and, since 2026-12-20, on
   `bill_dev` (`b6423cb`).
 - **A saved simulation lives in one browser.** Its address does not open on
-  another computer. There is no export yet.
+  another computer. To share it, press Export and send the file; the other
+  teacher presses Import. The file holds the simulation as Edit JSON shows it:
+  slider positions and the prompt it was made from are not in it.
 - **Every edit saves a new simulation**, as it did with the database, so the
   list grows quickly while someone is dragging objects. When the browser's
   store is full the site says so and asks the teacher to delete some.
@@ -216,7 +222,7 @@ Removed: `ball-into-cup-drop`, `ball-into-cup-arc`, `projectile-launch-polar`,
 - **Unsaved changes are dropped without a warning** on Back, reload or any
   link. Press "Save now" first. `bill_dev` does the same.
 - **The Danish text for the new strings** (My simulations, Delete, the
-  storage messages, Page not found, the AI did not answer, the Welcome link) is a model's draft, like the beta
+  storage messages, Page not found, the AI did not answer, the Welcome link, Export and Import) is a model's draft, like the beta
   strings.
 - **`modal_functions/` is untouched.** It still contains the OpenAI path and
   the change-log function; the site no longer uses either. Nothing was

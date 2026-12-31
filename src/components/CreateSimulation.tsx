@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { createSimulation, StorageFullError } from '../lib/simulationService';
 import { AI_PROVIDER, AI_MODEL } from '../config/aiProviders';
 import { useLanguage } from '../contexts/LanguageContext';
-import { findDuplicateObjectIds } from '../lib/objectIdGuard';
+import { findBlockingProblem, parseSimulationText } from '../lib/simulationFile';
 
 interface CreateSimulationProps {
   isOpen: boolean;
@@ -14,6 +14,8 @@ interface CreateSimulationProps {
    *  Sent as `app_notes`; a backend that predates it ignores the field. */
   remixNotes?: readonly string[];
   compact?: boolean;
+  /** Opens the dialog on its import side: a file or pasted text, no AI. */
+  startWithImport?: boolean;
   // Notifies the parent when streaming starts/stops so the parent can lock
   // close-on-click-outside (or any other dismissal path) until the run ends.
   onStreamingChange?: (streaming: boolean) => void;
@@ -32,6 +34,7 @@ function CreateSimulation({
   existingJSON,
   remixNotes,
   compact = false,
+  startWithImport = false,
   onStreamingChange,
 }: CreateSimulationProps) {
   const navigate = useNavigate();
@@ -41,13 +44,13 @@ function CreateSimulation({
   const [extractedJSON, setExtractedJSON] = useState<any>(null);
   const [progress, setProgress] = useState(0);
   const [stageLabel, setStageLabel] = useState<string>('');
-  const [showJSONInput, setShowJSONInput] = useState(false);
+  const [showJSONInput, setShowJSONInput] = useState(startWithImport);
   const [jsonInput, setJsonInput] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
   const simulationAiUrl = (import.meta as any).env.VITE_SIMULATION_AI_URL;
   const simulationRemixUrl = (import.meta as any).env.VITE_SIMULATION_REMIX_URL;
 
-  // Reset state when modal closes
+  // Reset state when modal closes; open it on the side that was asked for
   useEffect(() => {
     if (!isOpen) {
       setInput('');
@@ -57,8 +60,10 @@ function CreateSimulation({
       setShowJSONInput(false);
       setJsonInput('');
       setJsonError(null);
+    } else {
+      setShowJSONInput(startWithImport);
     }
-  }, [isOpen]);
+  }, [isOpen, startWithImport]);
 
   // Surface streaming state to the parent so it can disable dismissal paths
   // (click-outside, close button) while a generation/remix is in flight.
@@ -107,36 +112,32 @@ function CreateSimulation({
   };
 
   // Handle creating from JSON paste
-  const handleCreateFromJSON = async () => {
-    if (!jsonInput.trim()) return;
+  // Import (M10): the pasted text, or the text of a chosen file.
+  const importText = async (text: string) => {
+    if (!text.trim()) {
+      setJsonError(t('import.emptyFile'));
+      return;
+    }
 
     setJsonError(null);
     try {
-      const parsed = JSON.parse(jsonInput.trim());
-      
+      const parsed: any = parseSimulationText(text);
+
       // Validate it has required fields for a simulation
-      if (!parsed.title || !parsed.objects) {
+      if (!parsed?.title || !parsed.objects) {
         setJsonError(t('create.jsonMissingFields'));
         return;
       }
 
-      // Duplicate object ids are unrenderable (adapters refuse duplicate body
-      // ids) — same commit-boundary rejection as the Tweak-JSON editor.
-      // Plain-English on purpose: JsonEditor's sibling message isn't
-      // localized either; localize both together if that changes.
-      const dupIds = Array.isArray(parsed.objects)
-        ? findDuplicateObjectIds(parsed.objects)
-        : [];
-      if (dupIds.length > 0) {
-        setJsonError(
-          `Duplicate object id(s) ${dupIds.map((d) => `"${d}"`).join(', ')} — ` +
-            'object ids must be unique.',
-        );
+      // Refuse what would be saved and then open as a blank page.
+      const problem = findBlockingProblem(parsed);
+      if (problem) {
+        setJsonError(t('import.wouldNotOpen', { problem }));
         return;
       }
 
-      // Create simulation (not from AI). Pasted JSON has no natural-language
-      // prompt, so user_prompt is null.
+      // Not from AI, and no parent: the original is in another browser. The
+      // file carries no prompt, so user_prompt is null.
       const simulationId = await createSimulation(parsed, false, null, null);
 
       // `onJSONExtracted` is not called here: this path has already saved the
@@ -150,6 +151,20 @@ function CreateSimulation({
         return;
       }
       setJsonError(t('create.invalidJson', { message: error instanceof Error ? error.message : t('create.unknownError') }));
+    }
+  };
+
+  const handleCreateFromJSON = () => importText(jsonInput);
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so the same file can be chosen again after a fix
+    if (!file) return;
+    try {
+      await importText(await file.text());
+    } catch (error) {
+      console.error('Failed to read the file:', error);
+      setJsonError(t('import.unreadable'));
     }
   };
 
@@ -494,15 +509,18 @@ function CreateSimulation({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black bg-opacity-50" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-4xl" style={{ height: 'calc(90vh - 100px)' }}>
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-4xl" style={showJSONInput ? undefined : { height: 'calc(90vh - 100px)' }}>
         <div className="bg-primary text-white px-6 py-4 flex justify-between items-center rounded-t-xl">
           <div>
-            <h2 className="text-2xl font-semibold">{t('create.modalTitle')}</h2>
-            <p className="text-sm opacity-90">{t('create.modalSubtitle')}</p>
+            <h2 className="text-2xl font-semibold">{t(showJSONInput ? 'import.title' : 'create.modalTitle')}</h2>
+            <p className="text-sm opacity-90">{t(showJSONInput ? 'import.subtitle' : 'create.modalSubtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setShowJSONInput(!showJSONInput)}
+              onClick={() => {
+                setJsonError(null);
+                setShowJSONInput(!showJSONInput);
+              }}
               className="text-sm text-white hover:text-gray-200 underline"
             >
               {showJSONInput ? t('create.toggleUseAi') : t('create.toggleUseJson')}
@@ -517,7 +535,7 @@ function CreateSimulation({
         </div>
         <div className="h-[calc(100%-80px)] flex flex-col">
           {/* Content Area */}
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className={showJSONInput ? 'hidden' : 'flex-1 overflow-y-auto p-6'}>
             {!existingJSON && (
               <div className="text-center text-gray-500 mt-12">
                 <h2 className="text-xl font-semibold mb-2">{t('create.emptyHeading')}</h2>
@@ -567,7 +585,18 @@ function CreateSimulation({
           {/* Input Area */}
           <div className="px-6 py-4 border-t border-gray-200">
             {showJSONInput ? (
-              <div>
+              <div data-testid="import-form">
+                <label className="inline-block cursor-pointer rounded-lg bg-primary px-6 py-3 font-medium text-white hover:opacity-90 focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+                  {t('import.chooseFile')}
+                  <input
+                    type="file"
+                    accept=".json,.txt,application/json,text/plain"
+                    onChange={handleImportFile}
+                    className="sr-only"
+                    data-testid="import-file"
+                  />
+                </label>
+                <p className="mb-2 mt-5 text-sm text-gray-600">{t('import.orPaste')}</p>
                 <textarea
                   value={jsonInput}
                   onChange={(e) => {
@@ -576,17 +605,17 @@ function CreateSimulation({
                   }}
                   placeholder={t('create.jsonPlaceholder')}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono text-sm"
-                  rows={10}
+                  rows={8}
                 />
                 {jsonError && (
-                  <div className="mt-2 text-sm text-red-600">{jsonError}</div>
+                  <div className="mt-2 text-sm text-red-600" role="alert" data-testid="import-error">{jsonError}</div>
                 )}
                 <button
                   onClick={handleCreateFromJSON}
                   disabled={!jsonInput.trim()}
                   className="mt-3 px-6 py-3 bg-primary text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed font-medium"
                 >
-                  {t('create.createSimulation')}
+                  {t('import.importText')}
                 </button>
               </div>
             ) : (

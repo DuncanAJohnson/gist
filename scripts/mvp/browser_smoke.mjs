@@ -9,6 +9,10 @@
  *   2. "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
  *        --remote-debugging-port=9333 --user-data-dir=/tmp/gist-smoke-profile about:blank
  *   3. node scripts/mvp/browser_smoke.mjs            (about 2 minutes)
+ *      node scripts/mvp/browser_smoke.mjs site       (the first half: everything but the built-in
+ *      node scripts/mvp/browser_smoke.mjs sims        simulations, then only those. To run both at
+ *                                                     once, give each its own browser: another port
+ *                                                     and profile in step 2, and CDP_URL here)
  *      node scripts/mvp/browser_smoke.mjs live       (one generation and one remix:
  *                                                     it calls the model, so it spends credit)
  *
@@ -76,7 +80,7 @@ async function playSim(path, label, wait = 2500) {
   return { title, info };
 }
 
-if (mode === 'offline') {
+if (mode === 'offline' || mode === 'site') {
   console.log('== Home ==');
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")');
   await js('localStorage.clear()'); await send('Page.reload'); await sleep(800);
@@ -101,15 +105,17 @@ if (mode === 'offline') {
   console.log('\n== paste JSON: save, open, list, delete ==');
   const demo = fs.readFileSync(`${repo}/src/simulations/demo1733.json`, 'utf8');
   await clickText('Create New Simulation'); await sleep(300);
-  ok('"Create from JSON" is offered in the Create dialog', await clickText('Create from JSON'));
-  await sleep(200); ok('JSON pasted', await setTextarea(demo, 'Paste JSON')); await sleep(200);
-  ok('"Create Simulation" pressed', await clickText('Create Simulation'));
+  ok('"Import a simulation" is offered in the Create dialog', await clickText('Import a simulation'));
+  await sleep(200); ok('JSON pasted', await setTextarea(demo, 'Paste the simulation')); await sleep(200);
+  ok('"Import this text" pressed', await clickText('Import this text'));
   ok('lands on /simulation/1', await waitFor('location.pathname === "/simulation/1"'), await js('location.pathname'));
   await waitFor('!!document.querySelector(\'button[title="Play"]\')', 20000);
   t = await text(); b = await buttons();
   ok('title carries the number', /Cart Collision\s*- #1/.test(t), t.slice(0, 120));
   ok('Remix is there; Publish, Give Feedback and Import Experimental Data are not', b.includes('Remix') && !b.some((x) => /Publish|Feedback|Experimental|♡|♥/.test(x)), b.join(' / '));
   ok('Edit JSON, beside Remix, opens the editor panel with this simulation\'s text', b.includes('Edit JSON') && await js('(() => { document.querySelector(\'[data-testid="edit-json"]\').click(); return true; })()') && await waitFor('(document.querySelector("textarea.font-mono")?.value ?? "").includes("\\"title\\"")', 4000));
+  { const broken = JSON.parse(demo); delete broken.environment; await js(`(() => { const ta = document.querySelector('textarea.font-mono'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, ${JSON.stringify(JSON.stringify(broken))}); ta.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await clickText('Save'); ok('  Save refuses text that would open as a blank page, with the reason', await waitFor('document.body.innerText.includes("would not open, so it was not saved: \\"environment\\" is missing")', 3000)); }
   ok('Cancel closes it and saves nothing', await clickText('Cancel') && await waitFor('!document.querySelector("textarea.font-mono")', 3000) && await js('JSON.parse(localStorage.getItem("gist.sims.index")).length === 1'));
   ok('localStorage holds the record', await js('!!localStorage.getItem("gist.sim.1") && JSON.parse(localStorage.getItem("gist.sims.index")).length === 1'));
   await js('document.querySelector(\'button[title="Play"]\').click()'); await sleep(3000);
@@ -127,8 +133,37 @@ if (mode === 'offline') {
   ok('its old address says it is not saved in this browser', (await text()).includes('not saved in this browser'), (await text()).slice(0, 200));
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")');
   await clickText('Create New Simulation'); await sleep(300);
-  await clickText('Create from JSON'); await sleep(200); await setTextarea(demo, 'Paste JSON'); await sleep(200); await clickText('Create Simulation');
+  await clickText('Import a simulation'); await sleep(200); await setTextarea(demo, 'Paste the simulation'); await sleep(200); await clickText('Import this text');
   ok('the next save is #2, not #1 again', await waitFor('location.pathname === "/simulation/2"'), await js('location.pathname'));
+  takeErrors();
+
+  console.log('\n== export to a file, import from a file ==');
+  // The download is caught in the page: its name and text, no file is written.
+  await waitFor('!!document.querySelector("[data-testid=export-sim]")', 20000);
+  await js(`(() => { const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((x) => { window.__file = x; }); return make.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; document.querySelector('[data-testid=export-sim]').click(); })()`);
+  await waitFor('!!window.__file', 3000);
+  const file = await js('window.__file'), fileName = await js('window.__name');
+  ok('Export makes a file named after the simulation', /^[^/]*Cart Collision[^/]*\.json$/.test(fileName ?? ''), String(fileName));
+  const chooseFile = (body) => js(`(() => { const f = document.querySelector('[data-testid=import-file]'); const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(body)}], 'from-a-colleague.json')); f.files = d.files; f.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const saved = 'JSON.parse(localStorage.getItem("gist.sims.index")).length';
+  await nav('/'); await waitFor('!!document.querySelector("[data-testid=import-sim]")');
+  await js('document.querySelector("[data-testid=import-sim]").click()');
+  ok('Import, beside "My simulations", opens the import dialog', await waitFor('!!document.querySelector("[data-testid=import-file]")', 3000));
+  await shot('import_dialog');
+  const before = await js(saved);
+  const says = (part) => waitFor(`(document.querySelector('[data-testid=import-error]')?.textContent ?? '').includes(${JSON.stringify(part)})`, 3000);
+  { const broken = JSON.parse(file); delete broken.environment; await chooseFile(JSON.stringify(broken));
+    ok('  a file that would open as a blank page is refused, with the reason', await says('"environment" is missing')); }
+  await chooseFile('Hello'); ok('  a file that is not a simulation is refused', await says('Invalid JSON'));
+  await chooseFile(''); ok('  an empty file is refused', await says('no text'));
+  ok('  nothing was saved by those three', await js(saved) === before);
+  await chooseFile(file);
+  ok('  the exported file opens as #3', await waitFor('location.pathname === "/simulation/3" && !!document.querySelector(\'button[title="Play"]\')', 20000), await js('location.pathname'));
+  ok('  it is the same simulation, word for word', await js(`JSON.stringify(JSON.parse(localStorage.getItem('gist.sim.3')).json, null, 2) === ${JSON.stringify(file)} && JSON.stringify(JSON.parse(localStorage.getItem('gist.sim.2')).json, null, 2) === ${JSON.stringify(file)}`));
+  { const e = takeErrors(); ok('  no page error', e.length === 0, e.join(' | ')); }
+  await clickText('Create New Simulation'); await sleep(300);
+  ok('Create New Simulation still opens on the prompt', await js('!document.querySelector("[data-testid=import-file]") && document.body.innerText.includes("Example prompts:")'));
   takeErrors();
 
   console.log('\n== pages ==');
@@ -204,6 +239,8 @@ if (mode === 'offline') {
   }
   takeErrors();
 
+}
+if (mode === 'offline' || mode === 'sims') {
   console.log('\n== every built-in simulation: open, Play, look for page errors ==');
   const app = fs.readFileSync(`${repo}/src/App.tsx`, 'utf8');
   const builtins = [...app.matchAll(/path="(\/simulation\/[a-z0-9-]+)"/g)].map((m) => m[1]).filter((p) => p !== '/simulation/dynamic');
@@ -212,7 +249,8 @@ if (mode === 'offline') {
     await playSim(p, p.replace('/simulation/', ''));
     if (p.includes('demo-') || /bowling|marble/.test(p)) await shot(p.replace('/simulation/', 'sim_'));
   }
-} else {
+}
+if (mode === 'live') {
   console.log('== one live generation and one remix (SkoleGPT through Modal) ==');
   await nav('/'); await waitFor('document.body.innerText.includes("My simulations")');
   await js('localStorage.clear()');

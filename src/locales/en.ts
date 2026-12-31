@@ -17,11 +17,23 @@ export const en = {
   'storage.full': 'Browser storage is full. Delete saved simulations on the home page and try again.',
   'controls.lockedHint': 'Press Reset (⟲) to change these settings.',
 
+  // Import a simulation (the other side of the create dialog)
+  'import.button': 'Import',
+  'import.buttonTitle': 'Open a simulation file that someone sent you',
+  'import.title': 'Import a Simulation',
+  'import.subtitle': 'Open a file that another teacher exported from GIST. You get your own copy.',
+  'import.chooseFile': 'Choose a file',
+  'import.orPaste': 'Or paste the text of a simulation:',
+  'import.importText': 'Import this text',
+  'import.emptyFile': 'There is no text in this file.',
+  'import.unreadable': 'This file could not be read. Try saving it again, then choose it again.',
+  'import.wouldNotOpen': 'This simulation would not open, so it was not saved: {problem}.',
+
   // Create simulation modal
   'create.modalTitle': 'Create New Simulation',
   'create.modalSubtitle': 'Describe the physics simulation you would like to create',
   'create.toggleUseAi': 'Use AI instead',
-  'create.toggleUseJson': 'Create from JSON',
+  'create.toggleUseJson': 'Import a simulation',
   'create.emptyHeading': 'Create a Simulation',
   'create.emptyBody': "Describe the physics simulation you'd like to create.",
   'create.examplePromptsLabel': 'Example prompts:',
@@ -33,7 +45,7 @@ export const en = {
   'create.finalizing': 'Finalizing…',
   'create.done': 'Done',
   'create.regeneratingFromScratch': 'Re-generating from scratch…',
-  'create.jsonPlaceholder': 'Paste JSON simulation configuration here...',
+  'create.jsonPlaceholder': 'Paste the simulation text (JSON) here...',
   'create.jsonMissingFields': 'JSON must have "title" and "objects" fields',
   'create.invalidJson': 'Invalid JSON: {message}',
   'create.unknownError': 'Unknown error',
@@ -82,6 +94,8 @@ export const en = {
   'time.yrsAgo': '{n} yrs ago',
 
   // Simulation header
+  'header.export': 'Export',
+  'header.exportTitle': 'Save this simulation as a file, to keep or to send to another teacher',
   'header.remix': 'Remix',
   'header.editJson': 'Edit JSON',
 

@@ -10,11 +10,13 @@ import {
 } from '../lib/simulationService';
 import WelcomeBanner from '../components/WelcomeBanner';
 import SimulationListItemComponent from '../components/SimulationListItem';
+import { useCreateSimulation } from '../contexts/CreateSimulationContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
 function Home() {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { openImport } = useCreateSimulation();
   const [mySimulations, setMySimulations] = useState<SimulationListItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -76,9 +78,20 @@ function Home() {
       {/* Simulations saved in this browser */}
       <div className="mt-16" data-testid="my-simulations">
         <div className="mb-4">
-          <h2 className="text-2xl font-semibold text-gray-800">
-            {t('home.mySimulations')}
-          </h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-2xl font-semibold text-gray-800">
+              {t('home.mySimulations')}
+            </h2>
+            <button
+              type="button"
+              onClick={openImport}
+              title={t('import.buttonTitle')}
+              data-testid="import-sim"
+              className="shrink-0 px-4 py-2 bg-white text-blue-600 border border-blue-500 rounded-lg hover:bg-blue-50 transition-colors font-medium text-sm"
+            >
+              {t('import.button')}
+            </button>
+          </div>
           <p className="mt-1 text-sm text-gray-500">{t('home.mySimulationsNote')}</p>
         </div>
         {loading ? (

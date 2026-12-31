@@ -9,7 +9,8 @@ readouts and graphs. This branch, `mvp_handoff`, is `bill_dev` at `b9bc403`
 
 - One AI: SkoleGPT (Gemma 4). The OpenAI option is removed from the site.
 - No simulation database. Simulations are saved in the browser's
-  localStorage and listed on the home page under "My simulations".
+  localStorage and listed on the home page under "My simulations". Teachers
+  share one as a file: Export on the simulation, Import on the home page.
 - No library page, no Publish, no endorsements, no Give Feedback, no Import
   Experimental Data.
 - Docs for teachers only: a quickstart (`/docs/welcome`), a tour of the
@@ -30,7 +31,7 @@ readouts and graphs. This branch, `mvp_handoff`, is `bill_dev` at `b9bc403`
 ```bash
 npm ci
 npm run dev        # the site, normally http://localhost:5173
-npm run check      # the gate: 9 steps, about 15 seconds
+npm run check      # the gate: 10 steps, about 15 seconds
 ```
 
 `.env.local` must define two addresses. They are inlined when the site is

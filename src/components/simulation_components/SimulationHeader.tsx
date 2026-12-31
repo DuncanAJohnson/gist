@@ -12,6 +12,8 @@ interface SimulationHeaderProps {
   remixNotes?: readonly string[];
   /** Opens the JSON editor panel. The same action as Debug Mode's "Tweak Simulation JSON". */
   onEditJSON?: () => void;
+  /** Saves `currentJSON` to the teacher's downloads as a file. */
+  onExport?: () => void;
 }
 
 function SimulationHeader({
@@ -22,6 +24,7 @@ function SimulationHeader({
   currentJSON,
   remixNotes,
   onEditJSON,
+  onExport,
 }: SimulationHeaderProps) {
   const { t } = useLanguage();
   const [showEditPopup, setShowEditPopup] = useState(false);
@@ -81,8 +84,18 @@ function SimulationHeader({
         </div>
       </div>
 
-      {/* Right side - Edit JSON and Remix buttons */}
+      {/* Right side - Export, Edit JSON and Remix buttons */}
       <div className="flex flex-row items-center justify-center gap-2 md:gap-3 xl:gap-4 px-3 py-2 md:px-5 md:py-3 xl:px-8 xl:py-4 relative">
+        {onExport && (
+          <button
+            onClick={onExport}
+            title={t('header.exportTitle')}
+            data-testid="export-sim"
+            className="px-4 py-2 bg-white text-blue-600 border border-blue-500 rounded-lg hover:bg-blue-50 transition-colors font-medium text-sm whitespace-nowrap"
+          >
+            {t('header.export')}
+          </button>
+        )}
         {onEditJSON && (
           <button
             onClick={onEditJSON}

@@ -64,6 +64,7 @@ const steps: Step[] = [
   { name: 'toggle writes', cmd: ['npx', 'tsx', 'scripts/controls/toggle_check.ts'], judge: passedCount },
   { name: 'control safety net', cmd: ['npx', 'tsx', 'scripts/controls/safety_net_check.ts'], judge: passedCount },
   { name: 'browser saves', cmd: ['npx', 'tsx', 'scripts/mvp/local_store_check.ts'], judge: passedCount },
+  { name: 'simulation files', cmd: ['npx', 'tsx', 'scripts/mvp/simulation_file_check.ts'], judge: passedCount },
   {
     name: 'collider hash',
     cmd: ['npx', 'tsx', 'scripts/facing/overcap_split.ts'],

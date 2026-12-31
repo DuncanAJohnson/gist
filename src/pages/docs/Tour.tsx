@@ -50,8 +50,8 @@ const STOPS: Stop[] = [
   },
   {
     at: 'change',
-    title: 'Edit JSON and Remix',
-    text: <>Two ways to change the simulation. With Remix you <Link to="/docs/facing#remix">ask the AI in words</Link>. With Edit JSON you <Link to="/docs/json-change">change the text yourself</Link>. Both make a new copy and keep this one.</>,
+    title: 'Export, Edit JSON and Remix',
+    text: <>Export saves the simulation as a file, to send to another teacher. They open it with <strong>Import</strong> on the home page. The other two change the simulation. With Remix you <Link to="/docs/facing#remix">ask the AI in words</Link>. With Edit JSON you <Link to="/docs/json-change">change the text yourself</Link>. Both make a new copy and keep this one.</>,
   },
   {
     at: 'scale',

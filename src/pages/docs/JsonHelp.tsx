@@ -35,7 +35,7 @@ const REFUSED: Row[] = [
     fix: <>Type straight double quotes around the word: <code>"baseball"</code>.</>,
   },
   {
-    see: <><Says>Invalid JSON: Missing required fields (title, objects)</Says><br />In Create from JSON: <Says>JSON must have "title" and "objects" fields</Says></>,
+    see: <><Says>Invalid JSON: Missing required fields (title, objects)</Says><br />In Import: <Says>JSON must have "title" and "objects" fields</Says></>,
     cause: <>The text has no <code>"title"</code> or no <code>"objects"</code>. Usually only part of a simulation was pasted, or one of the two names is misspelled.</>,
     fix: <>Paste the whole text, from the first <code>{'{'}</code> to the last <code>{'}'}</code>.</>,
   },
@@ -43,6 +43,11 @@ const REFUSED: Row[] = [
     see: <><Says>Invalid JSON: duplicate object id(s) "ball" — object ids must be unique …</Says></>,
     cause: <>Two things have the same <code>"id"</code>. This happens when you copy an object to make a second one.</>,
     fix: <>Give the copy its own id, such as <code>"ball2"</code>.</>,
+  },
+  {
+    see: <><Says>This simulation would not open, so it was not saved: "environment" is missing.</Says></>,
+    cause: <>A part that GIST cannot do without is missing, misspelled or the wrong kind. The end of the message names it.</>,
+    fix: <>Put that part back. Here, the text needs a line that begins <code>"environment": {'{'}</code>.</>,
   },
 ];
 
@@ -172,8 +177,8 @@ function JsonHelp() {
 
       <h2 id="blank">The page is blank</h2>
       <p>
-        After a Save the whole page turns white: no title, no simulation. The{' '}
-        <code>"environment"</code> part is missing, or its name is misspelled.
+        After a Save the whole page turns white: no title, no simulation. GIST checks for the causes
+        we know before it saves, so this should be rare.
       </p>
       <Note title="How to recover" tone="red">
         <ol className="list-decimal space-y-1 pl-5">
@@ -186,8 +191,7 @@ function JsonHelp() {
             <strong>My simulations</strong>: it is the newest entry.
           </li>
           <li>
-            Make the change again, and check that the text still has a line that begins{' '}
-            <code>"environment": {'{'}</code>.
+            Make the change again in smaller steps, and save after each one.
           </li>
         </ol>
       </Note>
@@ -207,7 +211,8 @@ function JsonHelp() {
         <li>Every readout shows a number, and every graph line is drawn.</li>
         <li>
           Remember that a saved simulation lives in this browser only. It does not appear on
-          another computer.
+          another computer. To give it to another teacher, press <strong>Export</strong> and send
+          them the file. They open it with <strong>Import</strong> on the home page.
         </li>
       </ul>
 

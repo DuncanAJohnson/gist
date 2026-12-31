@@ -12,6 +12,7 @@ import AdvancedDebugPanel from './simulation_components/AdvancedDebugPanel';
 import SimInfoBox from './simulation_components/SimInfoBox';
 import { useLanguage } from '../contexts/LanguageContext';
 import { buildRemixNotes, findSeating } from '../lib/simInfo';
+import { downloadSimulation } from '../lib/simulationFile';
 import { initialAirEnabled, isAirSwitch } from '../lib/airSwitch';
 import { findIgnoredContainerY } from '../lib/containerExpansion';
 import type { PhysicsEngineKind } from '../physics';
@@ -2397,6 +2398,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit, embedded = false,
         remixNotes={remixNotes}
         onEdit={canPersist ? handleEdit : undefined}
         onEditJSON={canPersist ? handleTweakJSON : undefined}
+        onExport={canPersist ? () => downloadSimulation(editedConfig) : undefined}
       />}
 
       {/* The information box: in the page flow above the whole simulation
