@@ -356,3 +356,40 @@ export function scaleManifestColliderToShape(
     }
   }
 }
+
+/**
+ * How far the collision shape reaches below the body's centre when the body is
+ * turned by `angleRad`: the height of the centre above a surface it just
+ * touches. Same mapping as `scaleManifestColliderToShape`, read off the outline
+ * without decomposing it (the parts tile the outline, so the lowest point is
+ * the same; safety_net_check.ts compares the two over the whole library).
+ */
+export function colliderReachBelow(
+  collider: ManifestCollider,
+  width: number,
+  height: number,
+  srcW: number = MANIFEST_VIEWBOX,
+  srcH: number = MANIFEST_VIEWBOX,
+  angleRad: number = 0,
+  mirrorX: boolean = false,
+): number {
+  const sx = width / srcW;
+  const sy = height / srcH;
+  if (collider.type === 'circle') return collider.radius * Math.min(sx, sy);
+  const outline: [number, number][] =
+    collider.type === 'box'
+      ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [
+          collider.center[0] + (i * collider.width) / 2,
+          collider.center[1] + (j * collider.height) / 2,
+        ])
+      : collider.vertices;
+  const sin = Math.sin(angleRad);
+  const cos = Math.cos(angleRad);
+  let lowest = Infinity;
+  for (const [vx, vy] of outline) {
+    const x = (vx - srcW / 2) * sx * (mirrorX ? -1 : 1);
+    const y = (srcH / 2 - vy) * sy;
+    lowest = Math.min(lowest, x * sin + y * cos);
+  }
+  return -lowest;
+}

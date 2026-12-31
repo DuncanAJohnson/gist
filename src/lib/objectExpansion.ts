@@ -60,6 +60,8 @@ import { makeBench, type Bench } from './bench';
 import { isPolarVector, completeVector, scaleObjectToSI } from './unitConversion';
 import { authoredControlValue, isExpansionControlProperty } from './controlWrites';
 import { reportDiagnostic } from './diagnosticsBus';
+import { getManifestItem } from './renderableManifest';
+import { colliderReachBelow } from '../physics/shapeHelpers';
 import { atControlPositions, findOffCanvasObjects, describeOffCanvas } from './offCanvas';
 import { resolveMirrored, facingRungs, NON_FLIPPING_SPRITES } from './facing';
 
@@ -327,7 +329,7 @@ function expandBenchObjects(objects: ObjectConfig[], sceneWidth: number): {
 /**
  * Flush pose on `ramp`'s surface for a rider whose CENTER x is `x` (Bill's
  * drag contract: x stays where you put it, y snaps). The contact point P is
- * found by backing the half-height normal offset out of x, clamping P onto
+ * found by backing the centre's normal offset out of x, clamping P onto
  * the surface span (SO4 — a clamp moves the center back on-surface), then
  * re-deriving the center. Equivalent to seatOnRamp's crest-distance
  * parameterization; the harness asserts the two agree.
@@ -335,11 +337,11 @@ function expandBenchObjects(objects: ObjectConfig[], sceneWidth: number): {
 function seatAtX(
   ramp: Ramp,
   x: number,
-  objHeight: number,
+  /** Height of the rider's centre above the surface (`seatedCentreHeight`). */
+  half: number,
 ): { x: number; y: number; angle: number; clamped: boolean } {
   const { crest, foot, angleRad, surfaceAngle, highSide } = ramp.dims;
   const dirX = highSide === 'left' ? 1 : -1;
-  const half = objHeight / 2;
   let px = x - half * dirX * Math.sin(angleRad);
   const lo = Math.min(crest.x, foot.x);
   const hi = Math.max(crest.x, foot.x);
@@ -380,32 +382,33 @@ const GROUND_SEAT_TARGET = 'ground';
  */
 const GROUND_LEVEL = 0;
 
-/**
- * Center y that rests an object's bounding box on the ground, honouring an
- * authored rotation. For an axis-aligned box this is just `height/2`; a rotated
- * box reaches lower, by exactly `(w·|sin θ| + h·|cos θ|) / 2`.
- *
- * DELIBERATELY bounding-box, not collider (2026-08-14). Two reasons:
- *   1. CONSISTENCY — ramp seating (`seatAtX`) also uses `objHeight / 2`, so
- *      both seatOn targets place a body the same way.
- *   2. NO MANIFEST AT THIS SEAM — a collider-flush seat needs the sprite's
- *      collider inset, and `expandObjects` runs in a JsonSimulation memo that
- *      can evaluate before `BaseSimulation` has finished gating on
- *      `loadManifest()`. Reading it here would make the seat depend on load
- *      order: bbox on first render, collider-aware later. Invariant #8 closed
- *      exactly that class of race and we are not reopening it.
- *
- * The residual is the collider's bottom inset — MILLIMETRES for real sprites
- * (measured 2026-08-14: sled 5.4 mm, dynamics_cart 24 mm), so the body settles
- * imperceptibly on the first step. Compare the bug this replaces: an LLM
- * writing `y: 0` buried the same sled 0.17 m THROUGH the floor.
- */
+/** Half the height a (possibly rotated) picture box takes up. */
 function restingHalfExtent(width: number, height: number, angleRad: number): number {
   return (Math.abs(width * Math.sin(angleRad)) + Math.abs(height * Math.cos(angleRad))) / 2;
 }
 
-function groundSeatY(width: number, height: number, angleRad: number): number {
-  return GROUND_LEVEL + restingHalfExtent(width, height, angleRad);
+/**
+ * Height of a seated object's CENTRE above the surface: its collision shape just
+ * touches (Bill, 2026-12-30). `angleRad` is its turn relative to the surface.
+ *
+ * Until then the PICTURE's edge was seated, which left the object hanging by
+ * the difference: `box` at 3.75 m started 36 mm up, slid 5 frames with no
+ * friction and landed with a bounce, and Rapier played that landing differently
+ * from one opening of a page to the next (43.51 m or 43.40 m, true 43.26).
+ *
+ * The collision shapes load with the manifest. Until they have, and for a
+ * picture with none (which gets a rectangle collider), this is the picture box.
+ * That cannot make a start depend on load order: JsonSimulation expands again
+ * when the manifest arrives, and no body is built before then (`isManifestLoaded`
+ * in renderableManifest.ts).
+ */
+function seatedCentreHeight(obj: ExpandedObjectConfig, angleRad: number, mirrored: boolean): number {
+  const item = getManifestItem(obj.svg);
+  const collider = item?.physical_properties.collider;
+  if (!collider) return restingHalfExtent(obj.width, obj.height, angleRad);
+  return colliderReachBelow(
+    collider, obj.width, obj.height, item?.viewBox?.width, item?.viewBox?.height, angleRad, mirrored,
+  );
 }
 
 /**
@@ -441,6 +444,10 @@ function seatRiders(
   hasBottomWall: boolean,
 ): ExpandedObjectConfig[] {
   const out: ExpandedObjectConfig[] = [];
+  // Which way it faces matters only to a tilted object on a flat surface: a
+  // mirrored shape has its low corner on the other side. The facing pass runs
+  // after this one and gives the same answer: a flat seat seeds no velocity.
+  const mirroredOnFlat = (o: ExpandedObjectConfig) => resolveMirrored(o, angleScale, false);
 
   for (const obj of objects) {
     if (!obj.seatOn) {
@@ -483,13 +490,13 @@ function seatRiders(
       // is flat, so an authored tilt is the author's business. It is honoured
       // in the extent instead: a rotated box reaches lower than height/2.
       const angleRad = (obj.angle ?? 0) * angleScale;
-      out.push({ ...obj, y: groundSeatY(obj.width, obj.height, angleRad) });
+      out.push({ ...obj, y: GROUND_LEVEL + seatedCentreHeight(obj, angleRad, mirroredOnFlat(obj)) });
       continue;
     }
 
     // BENCH SEATING (R6 BN6, 2026-09-15). A bench is a flat synthesized
     // surface, so this is ground seating lifted to the bench's top face:
-    // y derived by bounding-box extent (angle honoured in the extent, never
+    // y derived from the collision shape (angle honoured in its reach, never
     // set — the ground precedent), x authored and clamped into the span
     // (SO4 — the CENTER clamps to the edge, so a rider can start right at a
     // table's lip and still be on it), no velocity seeding (nothing to aim
@@ -531,7 +538,7 @@ function seatRiders(
           );
         }
       }
-      out.push({ ...obj, x, y: surfaceY + half });
+      out.push({ ...obj, x, y: surfaceY + seatedCentreHeight(obj, angleRad, mirroredOnFlat(obj)) });
       continue;
     }
 
@@ -556,7 +563,7 @@ function seatRiders(
 
     reportSeatFrictionMasking(obj, target.object.friction);
 
-    const pose = seatAtX(target, obj.x, obj.height);
+    const pose = seatAtX(target, obj.x, seatedCentreHeight(obj, 0, false));
     if (pose.clamped) {
       reportDiagnostic(
         `seat-off-span:${obj.id}`,

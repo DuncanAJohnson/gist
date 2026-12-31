@@ -470,13 +470,14 @@ function AuthoringJson() {
         adding a rule that has to out-argue an idiom the schema itself taught.
       </p>
       <p>
-        <strong>Bounding box, not collider — deliberately.</strong> The seat uses
-        the authored <code>height</code>, matching ramp seating, so the residual
-        is the sprite's collider inset: millimetres in practice (sled 5.4 mm,
-        dynamics_cart 24 mm), settled on the first step. A collider-flush seat
-        would need the manifest at the expansion seam, which can evaluate before{' '}
-        <code>BaseSimulation</code> finishes gating on <code>loadManifest()</code>
-        — reintroducing exactly the load-order race invariant #8 closed.
+        <strong>By collision shape (since 2026-12-30).</strong> The seat puts the
+        lowest point of the sprite's collider on the surface, for floor, bench and
+        ramp; a sprite with no collider, or an unknown name, uses its picture box.
+        Before that the picture's edge was seated, so an object with a smaller
+        collider started in the air and landed (a 3.75 m <code>box</code>: 36 mm).
+        Colliders come with the manifest, so the expansion runs again when it
+        arrives, before <code>BaseSimulation</code> builds the first body: the
+        start pose does not depend on load order.
       </p>
       <FieldTable
         rows={[

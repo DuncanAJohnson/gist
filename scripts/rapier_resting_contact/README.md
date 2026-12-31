@@ -15,7 +15,9 @@ collision with nothing. 56% of the sprite library in one scene. Planck is clean.
    (`JsonSimulation.tsx:732`). Rapier's own default is 4, and at 4 the truck looks
    fine. Rapier's TGS-soft treats iterations as additional *substeps*
    (`RapierAdapter.ts:309`), so the two multiply.
-2. **Replicate the SEAT.** `expandObjects` seats by BOUNDING BOX, not collider, so
+2. **Replicate the SEAT.** Since 2026-12-30 the app seats flush to the COLLIDER
+   (`SEAT=collider`); results before that used the box seat, which is still this
+   harness's default. Until then `expandObjects` seated by BOUNDING BOX, so
    every sprite starts a few mm above the floor and falls onto it. Seating flush to
    the collider hides the trigger.
 3. **One process per run.** Two Rapier worlds in one Node process share the
@@ -77,7 +79,7 @@ RAPIER_PATH=/abs/path/to/rapier.mjs npx tsx census_ab.ts truck 480
 |---|---|---|
 | `RAPIER_PATH` | *required* | absolute path to a `rapier.mjs`; picks the engine version |
 | `ITERS` | 8 | `numSolverIterations` |
-| `SEAT` | `box` | `box` = bounding-box seat (what the app does); `collider` = flush |
+| `SEAT` | `box` | `box` = bounding-box seat (the app until 2026-12-30); `collider` = flush (the app since) |
 | `MU` / `MASS` / `V0` | 0.05 / 1200 / 6 | scene parameters |
 | `SPLIT` | `area` | `area` = one density, `mass / total area` (shipped since 2026-12-10); `count` = the old even split by part count |
 | `BOUNCE_THRESHOLD` | off | m/s; emulates Planck/Box2D: below this approach speed a collider gets restitution 0 (2026-12-10) |

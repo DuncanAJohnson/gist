@@ -51,11 +51,12 @@ export const da: Record<TranslationKey, string> = {
   'create.placeholderSimulation': 'Beskriv din simulering...',
   'create.generate': 'Generér',
   'create.jsonDetected': '✓ JSON-simulering opdaget!',
-  'create.noJsonFound': 'AI\'en returnerede et svar, men ingen gyldig simulerings-JSON blev fundet. Tjek konsollen for det rå output.',
-  'create.aiCommunicationError': 'Beklager, der opstod en fejl i kommunikationen med AI\'en: {error}',
+  'create.noJsonFound': 'AI\'en blev ikke færdig med sit svar. Intet er gemt. Tryk på Generér for at prøve igen.',
+  'create.noJsonFoundRemix': 'AI\'en blev ikke færdig med sit svar. Din simulering er uændret. Tryk på Generér for at prøve igen.',
+  'create.aiNoAnswer': 'AI\'en svarede ikke. Vent et minut, og prøv igen.',
+  'create.aiNoAnswerRemix': 'AI\'en svarede ikke. Din simulering er uændret. Vent et minut, og prøv igen.',
   'create.remixNotConfigured': 'Remix-endepunktet er ikke konfigureret (VITE_SIMULATION_REMIX_URL).',
-  'create.noChangesNeeded': 'Ingen ændringer nødvendige — den redigering krævede ingen opdateringer.',
-  'create.errorPrefix': 'Fejl: {message}',
+  'create.noChangesNeeded': 'AI\'en ændrede ikke noget. Det, du bad om, er der måske allerede. Hvis ikke, så spørg med andre ord.',
 
   // DynamicSimulation page
   'dynamic.loading': 'Indlæser simulering...',

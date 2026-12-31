@@ -744,6 +744,10 @@ writes **literally correct**, in the vocabulary it already reaches for.
   sinking. Degenerates to `height/2` at θ = 0 and 180°.
 - Angle is read through `angleScale`, so a radians-authored sim seats correctly.
 
+**SUPERSEDED 2026-12-30: seating is by collision shape** (`seatedCentreHeight` in
+`objectExpansion.ts`). The expansion re-runs when the manifest arrives, before any
+body is built, which answers the load-order objection below.
+
 **Bounding box, not collider — a deliberate call.** Matches `seatAtX`, which
 also uses `objHeight / 2`, so both seatOn targets place a body the same way. A
 collider-flush seat would need the sprite's collider inset at the expansion

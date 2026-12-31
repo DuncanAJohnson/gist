@@ -16,6 +16,9 @@
  *      ignored (src/lib/containerExpansion.ts, `container-y-ignored`).
  *   6. the information box's seating and gravity lines (src/lib/simInfo.ts).
  *   7. the same facts reworded for the remix LLM (`buildRemixNotes`).
+ * And, 2026-12-30:
+ *   8. a seated object's collision shape touches the surface, at any size, tilt
+ *      or facing (src/lib/objectExpansion.ts `seatedCentreHeight`).
  *   8. a container `mode` written on the object instead of inside `container`
  *      is reported (`container-mode-misplaced`).
  * Calls the shipped code. Run: npx tsx scripts/controls/safety_net_check.ts
@@ -28,6 +31,11 @@ import { resolveControlWrites } from '../../src/lib/controlWrites';
 import { findMisplacedContainerMode } from '../../src/lib/containerExpansion';
 import { findSeating, describeSeating, describeGravity, buildRemixNotes } from '../../src/lib/simInfo';
 import { clearDiagnostics, getDiagnosticsSnapshot } from '../../src/lib/diagnosticsBus';
+import { registerImportedRenderable, getManifestItem, type ManifestItem } from '../../src/lib/renderableManifest';
+import { scaleManifestColliderToShape, colliderReachBelow } from '../../src/physics/shapeHelpers';
+import type { ShapeDescriptor } from '../../src/physics/types';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
 import { visibleLineColors, parseColorOnWhite, contrastOnWhite, MIN_CONTRAST } from '../../src/lib/graphLineColor';
 import type { ControlConfig, ExpandedObjectConfig, ObjectConfig } from '../../src/schemas/simulation';
 
@@ -266,6 +274,51 @@ ok('switch on, environment off: the switch is the starting setting', initialAirE
 yes('the switch writes nothing to a body',
   resolveControlWrites([airSw] as unknown as ControlConfig[], { 'Air Resistance': 1 }, () => undefined).length === 0 &&
   resolveControlWrites([airSw] as unknown as ControlConfig[], { 'Air Resistance': 0 }, () => undefined).length === 0);
+
+console.log('\n11. a seated object\'s collision shape touches the surface (Bill, 2026-12-30)');
+// Last on purpose: before this line no picture is loaded, as on a page whose manifest has not arrived.
+const seat = (o: object, extra: object[] = []) =>
+  quiet(() => expandObjects([...extra, { ...base, x: 10, y: 0, ...o }] as unknown as ObjectConfig[], env)).find((e) => e.id === (o as { id: string }).id)!;
+const shelf = { id: 'shelf', x: 0, y: 0, bench: { y: 3, from: 5, to: 15 } };
+const crate = { id: 'crate', svg: 'box', width: 3.75, height: 3.75, seatOn: 'ground' };
+ok('before the manifest loads: the picture box is seated', seat(crate).y, 1.875);
+const library = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../../public/renderables/manifest.json', import.meta.url)), 'utf8')).items as ManifestItem[];
+for (const item of library) registerImportedRenderable(item, '');
+/** Lowest point of the engine's own shape, turned by `a`, measured along the surface normal. */
+const low = (s: ShapeDescriptor, a: number): number =>
+  s.type === 'circle' ? -s.radius
+    : s.type === 'rectangle' ? -(Math.abs(s.width * Math.sin(a)) + Math.abs(s.height * Math.cos(a))) / 2
+      : s.type === 'polygon' ? Math.min(...s.vertices.map((v) => v.x * Math.sin(a) + v.y * Math.cos(a)))
+        : Math.min(...s.parts.map((p) => low(p, a)));
+const shapeOf = (name: string, w: number, h: number, m: boolean) => {
+  const it = getManifestItem(name)!;
+  return quiet(() => scaleManifestColliderToShape(it.physical_properties.collider!, w, h, it.viewBox?.width, it.viewBox?.height, name, m));
+};
+let worst = 0, compared = 0;
+for (const it of library) {
+  const col = it.physical_properties.collider;
+  if (!col) continue;
+  for (const [w, h] of [[1, 1], [3.75, 2], [0.3, 0.9]]) for (const m of [false, true]) {
+    const s = shapeOf(it.name, w, h, m);
+    for (const a of [0, 0.5, -1.2, Math.PI]) {
+      worst = Math.max(worst, Math.abs(low(s, a) + colliderReachBelow(col, w, h, getManifestItem(it.name)!.viewBox?.width, getManifestItem(it.name)!.viewBox?.height, a, m)));
+      compared++;
+    }
+  }
+}
+yes('reach agrees with the engine\'s shape: every picture, 3 sizes, both facings, 4 tilts', worst < 1e-9 && compared > 5000, `${compared} compared, worst ${worst.toExponential(1)}`);
+const gapOf = (e: ExpandedObjectConfig, surface = 0) => (e.y as number) + low(shapeOf(e.svg, e.width, e.height, e.mirrored === true), ((e.angle ?? 0) as number) * DEG) - surface;
+yes('box on the floor: no gap (it was 36 mm)', Math.abs(gapOf(seat(crate))) < 1e-9, `y ${seat(crate).y.toFixed(4)}`);
+yes('the same, tilted 20 degrees', Math.abs(gapOf(seat({ ...crate, angle: 20 }))) < 1e-9);
+yes('a car facing left, tilted: the mirrored shape is the one that touches', Math.abs(gapOf(seat({ ...crate, svg: 'car', width: 4, height: 2, angle: 15, velocity: { x: -3, y: 0 } }))) < 1e-9);
+yes('on a table: no gap', Math.abs(gapOf(seat({ ...crate, seatOn: 'shelf' }, [shelf]), 3)) < 1e-9);
+const slope = { id: 'slope', x: 10, y: 0, ramp: { angle: 30, rise: 5 } };
+const picture = { ...crate, svg: 'no_such_picture', seatOn: 'slope' };
+const onRamp = seat({ ...crate, seatOn: 'slope' }, [slope]), before = seat(picture, [slope]);
+// To a micrometre: a ramp rounds its own dimensions. Both sit at x 10, so the centres differ along the vertical by (difference in reach) / cos 30.
+yes('on a ramp: its shape is on the slope, not its picture',
+  Math.abs((before.y - onRamp.y) * Math.cos(30 * DEG) - (1.875 + low(shapeOf('box', 3.75, 3.75, false), 0))) < 1e-6);
+ok('a picture not in the library: the picture box, as before', seat({ ...crate, svg: 'no_such_picture' }).y, 1.875);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

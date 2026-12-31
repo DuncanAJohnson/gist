@@ -355,7 +355,8 @@ function CreateSimulation({
 
       if (streamError) {
         console.error('Pipeline error:', streamError);
-        alert(t('create.errorPrefix', { message: streamError }));
+        setInput(userInput); // keep the request, so it can be sent again
+        alert(t(isRemix ? 'create.aiNoAnswerRemix' : 'create.aiNoAnswer')); // the cause is in the console
         return;
       }
 
@@ -364,6 +365,7 @@ function CreateSimulation({
         // Detect the soft no-op case in remix mode: the router decided no
         // fills were needed, so the backend echoed the parent unchanged.
         if (isRemix && existingJSON && JSON.stringify(json) === JSON.stringify(existingJSON)) {
+          setInput(userInput); // keep the request, so it can be reworded
           alert(t('create.noChangesNeeded'));
           return;
         }
@@ -373,11 +375,13 @@ function CreateSimulation({
         }
       } else {
         console.warn('AI stream finished but no valid simulation JSON was found. Raw content:', assembledContent);
-        alert(t('create.noJsonFound'));
+        setInput(userInput); // keep the request, so it can be sent again
+        alert(t(isRemix ? 'create.noJsonFoundRemix' : 'create.noJsonFound'));
       }
     } catch (error) {
       console.error('Error calling chat API:', error);
-      alert(t('create.aiCommunicationError', { error: String(error) }));
+      setInput(userInput); // keep the request, so it can be sent again
+      alert(t(isRemix ? 'create.aiNoAnswerRemix' : 'create.aiNoAnswer'));
     } finally {
       setProgress(100);
       // Small delay to show 100% before hiding

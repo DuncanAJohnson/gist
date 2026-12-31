@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BaseSimulation, { type SimulationControls as BaseSimulationControls, CANVAS_HEIGHT, WALL_THICKNESS, SIMULATION_WIDTH, SIMULATION_HEIGHT } from './BaseSimulation';
 import type { PhysicsAdapter, PhysicsBody, Vec2 } from '../physics/types';
@@ -42,7 +42,7 @@ import DataDownload from './simulation_components/DataDownload';
 import ExperimentalDataModal, { type ExperimentalDataConfig, type ModalFormState, DEFAULT_MODAL_FORM_STATE } from './simulation_components/ExperimentalDataModal';
 // Debug "Import Object" (test SVG-generator exports in a live sim)
 import ImportObjectModal, { type ImportCandidate, type ImportControlPreset } from './simulation_components/ImportObjectModal';
-import { registerImportedRenderable, MANIFEST_VIEWBOX } from '../lib/renderableManifest';
+import { registerImportedRenderable, MANIFEST_VIEWBOX, isManifestLoaded, subscribeManifest } from '../lib/renderableManifest';
 import {
   expandObjects,
   applyEditCommitToObject,
@@ -455,6 +455,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     return out;
   }, [controls, controlValues]);
 
+  const manifestLoaded = useSyncExternalStore(subscribeManifest, isManifestLoaded);
   const expandedObjects = useMemo(() => {
     // Re-expansion = a new config generation: clear the seam diagnostics bus
     // so the debug-panel badge reflects THIS config, not a fixed (or newly
@@ -512,6 +513,7 @@ function JsonSimulation({ config, simulationId, localJsonEdit }: JsonSimulationP
     environment.airResistance?.enabled,
     environment.unit,
     unitScale,
+    manifestLoaded, // seating reads collision shapes
   ]);
 
   // Objects entirely outside the view. Computed ONCE here and read by both
